@@ -1480,6 +1480,8 @@ function cantoCampeao(vezes) {
 function startCer(info, fim) {
  const T = THREE; S.ph = 'cer'; S.cf = S.cf || [];
  pRoot.visible = false; ballM.visible = ringM.visible = coneM.visible = arrowG.visible = tgtM.visible = false;
+ // na festa aparecem todas as arquibancadas e o estádio inteiro (no 2º tempo a do fundo ficava escondida)
+ if (STANDS.n) STANDS.n.visible = STANDS.s.visible = true; if (SG) [...SG.userData.N, ...SG.userData.S].forEach(o => o.visible = true);
  const root = new T.Group(); scene.add(root);
  const PL = [{ x: 0, h: 26, w: 156, col: '#e8b923', n: 5, med: '#ffcf33', e: '🥇' }, { x: -168, h: 17, w: 124, col: '#aeb6c2', n: 3, med: '#e3e7ee', e: '🥈' }, { x: 168, h: 10, w: 124, col: '#c27a3a', n: 3, med: '#d08a45', e: '🥉' }];
  const G = info.top.map((id, i) => {
