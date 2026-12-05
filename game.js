@@ -62,8 +62,9 @@ const STG = ['Oitavas de final', 'Quartas de final', 'Semifinal', 'Final'];
 const SKIN = ['#f1c27d', '#e0ac69', '#c68642', '#8d5524', '#ffdbac', '#a0612d'], HAIR = ['#1b1b1b', '#3b2416', '#6b4423', '#d9b26a', '#111'];
 
 const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
-let opt = Object.assign({ p1: { nm: '', ph: '' }, p2: { nm: '', ph: '' }, d: 'f', m: 2, c: 'danca', ctl: { jm: 'livre', op: 1, sz: 1, cam: 'tv', gk: 'auto', pen: 'normal' } }, LS.get('ita-opt', {}));
-if (opt.camV !== 2) { opt.camV = 2; if (opt.ctl) opt.ctl.cam = 'tv'; }
+function CTL0() { return { jm: 'livre', op: .6, sz: .9, cam: 'longe', gk: 'auto', pen: 'frontal' }; }
+let opt = Object.assign({ p1: { nm: '', ph: '' }, p2: { nm: '', ph: '' }, d: 'f', m: 2, c: 'danca', ctl: CTL0() }, LS.get('ita-opt', {}));
+if (opt.camV !== 2) { if (LS.get('ita-opt', null) && opt.ctl) opt.ctl.cam = 'tv'; opt.camV = 2; }
 let rec = Object.assign({ w: 0, e: 0, l: 0, g: 0 }, LS.get('ita-rec', {}));
 const saveOpt = () => { LS.set('ita-opt', opt); LS.set('ita-rec', rec); };
 
@@ -98,7 +99,7 @@ const screen = id => SCR.forEach(s => $(s).classList.toggle('hidden', s !== id))
 const show = (ids, on) => ids.forEach(i => $(i).classList.toggle('hidden', !on));
 
 const CELS = [['danca', '🕺', 'Dancinha'], ['aviao', '✈️', 'Aviãozinho'], ['mortal', '🤸', 'Mortal'], ['joelho', '🧎', 'Joelhada'], ['robo', '🤖', 'Robô'], ['coracao', '❤️', 'Coração'], ['surpresa', '🎲', 'Surpresa']];
-function ctlOpt() { const d = { jm: 'livre', op: 1, sz: 1, cam: 'tv', gk: 'auto', pen: 'normal' }; opt.ctl = Object.assign(d, opt.ctl || {}); return opt.ctl; }
+function ctlOpt() { const d = CTL0(); opt.ctl = Object.assign(d, opt.ctl || {}); return opt.ctl; }
 function renderMenu() {
  for (const k of ['p1', 'p2']) { $('n_' + k).value = opt[k].nm; $('f_' + k).innerHTML = opt[k].ph ? `<img src="${esc(opt[k].ph)}" alt="">` : '<span>📷</span>'; }
  $('diff').innerHTML = Object.entries(DIFF).map(([k, v]) => `<button class="pill${k === opt.d ? ' sel' : ''}" data-k="${k}">${v.n}</button>`).join('');
@@ -418,6 +419,13 @@ function coneTarget(p, dx, dy) { let best = null, bs = -9; for (const t of S.P) 
 function steer(p, vx, vy, dt, a) { const k = Math.min(1, dt * (a || 7)); p.vx += (vx - p.vx) * k; p.vy += (vy - p.vy) * k; }
 function seek(p, tx, ty, sp, dt) { const dx = tx - p.x, dy = ty - p.y, d = hyp(dx, dy); if (d < 4) return steer(p, 0, 0, dt); const s = sp * Math.min(1, d / 45); steer(p, dx / d * s, dy / d * s, dt); }
 const dB = p => hyp(p.x - S.b.x, p.y - S.b.y);
+// troca de marcação: defendendo, passa logo para o mais perto da bola (menos folga e menos espera)
+function defTroca(team, c) {
+ const b = S.b, def = !!(b.o && b.o.team !== team) || (!b.o && b.last && b.last.team !== team);
+ if (!def) return [60, .5];
+ if (c && c.lunge > 0) return [9e9, .2];          // no meio do bote não troca
+ return [22, .22];
+}
 function nearest(team, excl) { let best = null, bd = 1e9; for (const p of S.P) { if (p.team !== team || p.role === 'gk' || p === excl || busy(p)) continue; const d = hyp(p.x - S.b.x - S.b.vx * .25, p.y - S.b.y - S.b.vy * .25); if (d < bd) { bd = d; best = p; } } return best; }
 function switchNear() { const n = nearest(HUMT, S.ctrl); if (n) { S.ctrl = n; S.swT = .5; } }
 function farCorner(p) { const gk = S.P.find(q => q.role === 'gk' && q.team !== p.team), gy = gk ? gk.y : H / 2 + rnd(-1, 1), o = GW * .36; return Math.abs(gy - (H / 2 - o)) > Math.abs(gy - (H / 2 + o)) ? H / 2 - o : H / 2 + o; }
@@ -969,8 +977,8 @@ function update(dt, now) {
  for (const p of S.P) { p.kc -= dt; p.sc -= dt; p.stun -= dt; p.prot -= dt; p.lc -= dt; p.recv -= dt; p.jy = 0; if (p.lunge > 0) p.lunge -= dt; }
  if (b.want && (b.o || b.want.recv <= 0)) b.want = null;
  if (b.o && b.o.team === 0) { if (b.o.role !== 'gk') S.ctrl = b.o; }
- else if (!(b.want && b.want.team === 0)) { S.swT -= dt; if (S.swT <= 0) { const n = nearest(0); if (n && n !== S.ctrl && (busy(S.ctrl) || dB(n) + 60 < dB(S.ctrl))) { S.ctrl = n; S.swT = .5; } } }
- if (NET.host) { if (b.o && b.o.team === 1) { if (b.o.role !== 'gk') S.ctrl2 = b.o; } else if (!(b.want && b.want.team === 1)) { S.swT2 = (S.swT2 || 0) - dt; if (S.swT2 <= 0) { const n = nearest(1); if (n && n !== S.ctrl2 && (!S.ctrl2 || busy(S.ctrl2) || dB(n) + 60 < dB(S.ctrl2))) { S.ctrl2 = n; S.swT2 = .5; } } } }
+ else if (!(b.want && b.want.team === 0)) { S.swT -= dt; if (S.swT <= 0) { const n = nearest(0), df = defTroca(0, S.ctrl); if (n && n !== S.ctrl && (busy(S.ctrl) || dB(n) + df[0] < dB(S.ctrl))) { S.ctrl = n; S.swT = df[1]; } } }
+ if (NET.host) { if (b.o && b.o.team === 1) { if (b.o.role !== 'gk') S.ctrl2 = b.o; } else if (!(b.want && b.want.team === 1)) { S.swT2 = (S.swT2 || 0) - dt; if (S.swT2 <= 0) { const n = nearest(1), df = defTroca(1, S.ctrl2); if (n && n !== S.ctrl2 && (!S.ctrl2 || busy(S.ctrl2) || dB(n) + df[0] < dB(S.ctrl2))) { S.ctrl2 = n; S.swT2 = df[1]; } } } }
  S.ch = [nearest(0, S.ctrl), nearest(1)];
  if (ctlOpt().gk === 'eu') { const g = S.P.find(p => p.team === 0 && p.role === 'gk'); if (g) {
   // só com a bola no pé do goleiro (saída de bola); soltou, volta pro time
