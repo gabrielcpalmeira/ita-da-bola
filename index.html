@@ -87,6 +87,18 @@ body.replay #ctl,body.replay #staW,body.hino #ctl,body.hino #staW{display:none!i
 #xC{right:calc(34px + var(--sr));bottom:calc(142px + var(--sb));width:76px;height:76px;background:radial-gradient(circle at 35% 30%,#ffc06b,#e06a00);font-size:12px}
 
 .btn.cd{opacity:.45}
+#sk.off{display:none}
+.sk{width:calc(64px * var(--bs));height:calc(64px * var(--bs));bottom:calc(var(--sb) + 240px * var(--bs));font-size:calc(9.5px * var(--bs));border-width:3px;color:#fff}
+.sk i{font-size:calc(19px * var(--bs))!important}
+.s1{right:calc(var(--sr) + 166px * var(--bs));background:radial-gradient(circle at 35% 30%,#c7a2ff,#6a32d6)}
+.s2{right:calc(var(--sr) + 94px * var(--bs));background:radial-gradient(circle at 35% 30%,#7ff0e6,#0f9a8e)}
+.s3{right:calc(var(--sr) + 22px * var(--bs));background:radial-gradient(circle at 35% 30%,#ffb87a,#e0621a)}
+#celP{position:fixed;left:50%;bottom:calc(16px + var(--sb));transform:translateX(-50%);z-index:8;background:#0b1120e6;border:1px solid #ffffff2a;border-radius:16px;padding:8px 10px;text-align:center;box-shadow:0 8px 24px #000a;animation:gbin .4s both}
+#celP b{display:block;font:15px 'Lilita One',Impact,sans-serif;color:var(--gold);margin-bottom:6px}
+#celP div{display:flex;gap:6px}
+#celP button{border:0;border-radius:12px;background:#ffffff1c;color:#fff;font-weight:900;font-size:11px;padding:6px 8px;min-width:62px;display:flex;flex-direction:column;align-items:center;gap:2px}
+#celP button span{font-size:24px}
+body:not(.playing) #celP{display:none}
 #pow{position:absolute;right:calc(140px + var(--sr));bottom:calc(112px + var(--sb));width:150px;height:16px;border-radius:9px;background:#000a;border:2px solid #fff;overflow:hidden}
 #pow i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3ccf5a,#ffd23f 60%,#ff4d4d)}
 #powL{position:absolute;right:calc(140px + var(--sr));bottom:calc(132px + var(--sb));font:900 13px Nunito,sans-serif;text-shadow:0 1px 3px #000}
@@ -232,6 +244,7 @@ h2{font-family:'Lilita One',Impact,sans-serif;font-weight:400;font-size:30px;mar
 <div id="who" class="hidden"><i id="whoC"></i><b id="whoN"></b><span id="whoL"></span><em id="whoT"></em></div>
 <div id="gbar" class="hidden"><div class="gl">GOL</div><div class="gc" id="gbC"></div><div class="gi"><b id="gbT"></b><small id="gbP"></small></div><div class="gm" id="gbM"></div></div>
 <div id="wipe"></div>
+<div id="celP" class="hidden"></div>
 <button class="ib hidden" id="bPause" aria-label="Pausar">⏸</button>
 <button class="ib hidden" id="bMute" aria-label="Som">🔊</button>
 <div id="ctl" class="hidden">
@@ -242,6 +255,7 @@ h2{font-family:'Lilita One',Impact,sans-serif;font-weight:400;font-size:30px;mar
  <div class="btn b2" id="b2"></div>
  <div class="btn b3" id="b3"></div>
  <div class="btn b4" id="b4"></div>
+ <div id="sk"><div class="btn sk s1" id="s1"><span><i>🌀</i>EFEITO</span></div><div class="btn sk s2" id="s2"><span><i>🪂</i>CAVADINHA</span></div><div class="btn sk s3" id="s3"><span><i>🎩</i>CHAPÉU</span></div></div>
 </div>
 
 <div class="screen" id="menu"><div class="wrap">
@@ -269,9 +283,7 @@ h2{font-family:'Lilita One',Impact,sans-serif;font-weight:400;font-size:30px;mar
   <div class="row" id="diff"></div>
   <span class="l">Tempo de jogo</span>
   <div class="row" id="dur"></div>
-  <span class="l">Comemoração do gol</span>
-  <div class="row" id="cel"></div>
-  <p class="help"><b>Ataque:</b> TOCAR (passe curto), PASSE FUNDO (lança na frente do companheiro), CHUTAR (segure para mais força) e CORRER (segure para correr, toque rápido para driblar). <b>Defesa:</b> PRESSIONAR (segure para caçar a bola), CARRINHO (por trás é falta!), TROCAR e CORRER. Ajuste tudo em Controles.<br>No computador: setas/WASD, ESPAÇO chuta, X toca, V passe fundo, C carrinho, SHIFT corre, P pausa.</p>
+  <p class="help"><b>Ataque:</b> TOCAR (passe curto), PASSE FUNDO (lança na frente do companheiro), CHUTAR (segure para mais força), ELÁSTICO, e os botões pequenos EFEITO, CAVADINHA e CHAPÉU. O jogador corre sozinho quando você empurra o joystick até o fim. <b>Defesa:</b> PRESSIONAR (segure para caçar a bola), CARRINHO (por trás é falta!) e TROCAR. Depois do gol, escolha a comemoração na tela. Ajuste tudo em Controles.<br>No computador: setas/WASD, ESPAÇO chuta, X toca, V passe fundo, C elástico/carrinho, Q efeito, E cavadinha, R chapéu, P pausa.</p>
  </div>
 </div></div>
 
