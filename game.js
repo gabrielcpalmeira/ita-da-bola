@@ -1510,7 +1510,7 @@ function onSave(gk) { if (gk.team === 0) { narrate('defNossa'); palmasLongas(1.2
 function onMiss(p) { if (!p) return; narrate('fora'); if (p.team === 0) uhh(); }
 function onPause() { if (S && S.ph === 'hino') { pararHino(); S.pt = 0; } }
 
-window.ita = { get S() { return S; }, canto: t => cantoNome(t), step(t) { for (let i = 0; i < t / .017; i++) if (S) update(.017, performance.now()); return clockTxt(); },
+window.ita = { get S() { return S; }, get dbg() { return { cam, R, scene }; }, canto: t => cantoNome(t), step(t) { for (let i = 0; i < t / .017; i++) if (S) update(.017, performance.now()); return clockTxt(); },
  // testes: um quadro completo (simulação + rede + desenho) sem depender do requestAnimationFrame
  frame(dt) { const ts = (last || performance.now()) + dt * 1000; loop.call(null, ts, true); } };
 // o app Android só aplica atualização baixada quando o menu está na tela
@@ -1767,5 +1767,5 @@ $('eqList').onchange = ev => {
 };
 $('eqReset').onclick = () => { delete ELEN[EQ.id]; saveElen(); EQ.sel = null; renderEqp(); };
 ctlOpt(); applyCtl();
-renderMenu(); if (!once) requestAnimationFrame(loop);
+renderMenu(); requestAnimationFrame(loop);
 })();
