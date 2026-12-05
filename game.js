@@ -391,7 +391,7 @@ function kickoff(side) {
  k.x = W / 2 - OFF * (side ? -1 : 1); k.y = H / 2; k.prot = 99; S.restart = { team: side, p: k, x: k.x, y: k.y, t: 0, box: false };
  S.ctrl = side === 0 ? k : (S.P.find(p => p.team === 0 && p.role === 'fwd') || S.P.find(p => p.team === 0 && p.role !== 'gk'));
  if (NET.host) S.ctrl2 = side === 1 ? k : (S.P.find(p => p.team === 1 && p.role === 'fwd') || S.P.find(p => p.team === 1 && p.role !== 'gk'));
- S.ph = 'ko'; S.pt = 1.4; S.sp = null; setMsg(side === 0 ? 'Sua saída!' : 'Saída deles', 1.3);
+ S.ph = 'ko'; S.pt = 1.4; S.sp = null; S.koC = 0; setMsg(side === 0 ? 'Sua saída!' : 'Saída deles', 1.3);
 }
 function kick(p, tx, ty, sp, vh) { const b = S.b, a = Math.atan2(ty - b.y, tx - b.x), gx = goalX(p), yAt = b.y + Math.tan(a) * (gx - b.x);
  b.shot = p.role !== 'gk' && sp >= 480 && Math.cos(a) * (gx - b.x) > 0 && Math.abs(gx - b.x) < 560 && Math.abs(yAt - H / 2) < GW * 1.3 ? p : null; if (b.shot && S.ph === 'play' && onShot) onShot(p); b.o = null; b.vx = Math.cos(a) * sp; b.vy = Math.sin(a) * sp; b.vh = vh || 0; b.h = Math.max(b.h, .1); b.rolled = false; b.last = p; b.want = null; p.kc = .3; p.prot = 0; p.dir = a; p.hold = 0; p.ka = .25; sKick(sp / 700); }
@@ -613,7 +613,7 @@ function setupSP() {
  for (const p of S.P) { p.x = cl(p.x, PR, W - PR); p.y = cl(p.y, PR, H - PR); }
  taker.dir = a; taker.x = sp.x - Math.cos(a) * OFF; taker.y = sp.y - Math.sin(a) * OFF;
  Object.assign(b, { x: sp.x, y: sp.y, vx: 0, vy: 0, h: 0, vh: 0, o: taker, want: null });
- sp.taker = taker; S.ph = 'sp'; S.pt = 1.4; lastMode = '';
+ sp.taker = taker; S.ph = 'sp'; S.pt = 1.4; S.spC = 0; lastMode = '';
  if (sp.type === 'pen') { S.penC = { bx: sp.x, by: sp.y, gx: vt === 0 ? W : 0 }; if (ctlOpt().pen === 'frontal') camSnap(); }
  if (vt === 1 && NET.host) S.ctrl2 = taker;
  if (vt === 0) { S.ctrl = taker; const M = { pen: ['Bata o pênalti!', 'Joystick escolhe o canto'], fk: ['Cobre a falta!', 'Segure CHUTE para mirar'], ck: ['Cobre o escanteio!', 'PASSE cruza na área'], ti: ['Cobre o lateral!', 'PASSE joga para um amigo'] }[sp.type]; setMsg(M[0], 1.8, M[1]); }
@@ -876,7 +876,10 @@ function update(dt, now) {
    if (!pen && m > .2 && !(ti && my * sy < .15 * m)) tk.dir = Math.atan2(my, mx);
    for (const r of S.rels) if (r.own && b.o === tk) doRelease(tk, ti ? Object.assign({}, r, { k: 'B' }) : r, ti && my * sy < 0 ? 0 : mx, ti && my * sy < 0 ? 0 : my, m, pen);
    if (b.o === tk) aimUpdate(tk, mx, my, m, pen); else S.aim = null;
-   S.pt -= dt; if (b.o === tk && !HOLD.A && !HOLD.B && S.pt < -12) spAI(tk); // ninguém cobrou em 12 s: cobra sozinho
+   S.pt -= dt;
+   // toda bola parada tem tempo: 8 s para cobrar (aviso nos últimos 3); depois cobra sozinho
+   if (b.o === tk) { const left = 8 + S.pt; if (left < 3 && left > 0 && Math.ceil(left) !== S.spC) { S.spC = Math.ceil(left); setMsg(`Cobre logo! ${S.spC}`, .9); }
+    if ((left <= 0 && !HOLD.A && !HOLD.B) || left <= -2.5) { S.spC = 0; spAI(tk); } }
   }; if (tk.team === 1) asGuest(spH); else spH(); } else { S.pt -= dt; if (S.pt <= 0) spAI(tk); }
   if (b.o === tk) { tk.vx = tk.vy = 0; tk.x = S.sp.x - Math.cos(tk.dir) * OFF; tk.y = S.sp.y - Math.sin(tk.dir) * OFF; }
   move(dt); ballPhys(dt);
@@ -909,6 +912,12 @@ function update(dt, now) {
   if (left < 3 && Math.ceil(left) !== S.gkC) { S.gkC = Math.ceil(left); setMsg(`Repõe a bola! ${S.gkC}`, .9); }
   if (left <= 0) { const g = b.o, sd = sgn(g), t = bestPass(g, sd, 0); if (t) passTo(g, t); else kick(g, g.x + sd * 420, rnd(150, H - 150), 640, 220); S.gkT = 0; S.gkC = 0; }
  } else { S.gkT = 0; S.gkC = 0; }
+ // saída de bola no meio-campo (e outros recomeços com a bola no pé): 6 s para sair jogando, depois toca sozinho
+ if (S.restart && !S.restart.box && b.o === S.restart.p && (b.o === S.ctrl || b.o === S.ctrl2)) {
+  const r = S.restart, left = 6 - (r.t + dt);
+  if (left < 3 && left > 0 && Math.ceil(left) !== S.koC) { S.koC = Math.ceil(left); setMsg(`Sai com a bola! ${S.koC}`, .9); }
+  if (left <= 0) { const g = b.o, sd = sgn(g), t = bestPass(g, sd, 0); S.koC = 0; if (t) passTo(g, t); else kick(g, g.x - sd * 160, g.y + rnd(-120, 120), 420, 0); }
+ }
  if (S.restart) { const r = S.restart; r.t += dt; if (b.o !== r.p || hyp(r.p.x - r.x, r.p.y - r.y) > 45 || r.t > 6) { if (r.p.prot > 1 && r.p.role !== 'gk') r.p.prot = .3; S.restart = null; } }
  for (const p of S.P) p === S.ctrl ? human(p, dt) : NET.host && p === S.ctrl2 ? asGuest(() => human(p, dt)) : ai(p, dt);
  S.press = []; S.rels = [];
