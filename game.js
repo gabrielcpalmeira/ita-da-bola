@@ -92,7 +92,7 @@ const shield = (t, sz) => `<span class="sh${sz ? ' ' + sz : ''}" style="backgrou
 const stars = r => r >= 86 ? 5 : r >= 81 ? 4 : r >= 78 ? 3 : r >= 75 ? 2 : 1;
 
 /* ================= telas ================= */
-const SCR = ['menu', 'pick', 'hub', 'pause', 'end', 'subs', 'ctls', 'eqp'];
+const SCR = ['menu', 'pick', 'hub', 'pause', 'end', 'subs', 'ctls', 'eqp', 'onl'];
 const screen = id => SCR.forEach(s => $(s).classList.toggle('hidden', s !== id));
 const show = (ids, on) => ids.forEach(i => $(i).classList.toggle('hidden', !on));
 
