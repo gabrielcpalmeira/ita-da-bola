@@ -753,7 +753,7 @@ function soResult(r, how) {
 }
 function renderSO() {
  const so = S.so; if (!so) return; const n = Math.max(5, so.g[0].length, so.g[1].length);
- const row = t => { const g = so.g[t]; let h = ''; for (let i = 0; i < n; i++) h += `<i class="${g[i] === 1 ? 'y' : g[i] === 0 ? 'n' : ''}"></i>`; return `<div><b>${TB[t ? S.op : S.me].a}</b>${h}</div>`; };
+ const row = t => { const g = so.g[t]; let h = ''; for (let i = 0; i < n; i++) h += `<i class="${g[i] === 1 ? 'y' : g[i] === 0 ? 'n' : ''}"></i>`; return `<div><b>${TB[t ? S.op : S.me].a}</b>${h}<span class="pn">${g.filter(x => x === 1).length}</span></div>`; }; // número de gols ao lado das bolinhas
  $('so').innerHTML = row(0) + row(1);
 }
 function outOfPlay(type, team, x, y, txt) {

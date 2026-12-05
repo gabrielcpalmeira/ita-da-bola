@@ -36,6 +36,8 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .tm{letter-spacing:1px}.sc{background:linear-gradient(#ffffff,#d9dfeb);color:#0b1222;font-size:21px;min-width:70px;justify-content:center}.clk{background:#070b16;color:var(--gold);font-size:16px;min-width:44px;justify-content:center;border-left:1px solid #ffffff22}
 .board .sw{width:5px;height:22px;border-radius:2px;border:0}
 #who{position:fixed;top:calc(52px + var(--st));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:7px;background:#0b1120d9;border:1px solid #ffffff22;border-radius:6px;padding:3px 10px 3px 4px;z-index:5;pointer-events:none;font-weight:900;font-size:13px;box-shadow:0 4px 10px #0007}
+#so .pn{min-width:30px;margin-left:8px;padding:0 6px;border-radius:6px;background:#ffffff1f;text-align:center;font:22px 'Lilita One',Impact,sans-serif;color:var(--gold);line-height:1.2}
+#so:not(.hidden)~#who{display:none!important} /* nos pênaltis o placar fica no lugar do nome do jogador */
 #who i{width:5px;height:18px;border-radius:2px}#who b{font-family:'Lilita One',Impact,sans-serif;font-weight:400;font-size:16px;color:var(--gold);min-width:18px;text-align:center}#who em{font-style:normal;opacity:.6;font-size:11px}
 body.replay #who,body.hino #who,body:not(.playing) #who,body:not(.playing) #gbar{display:none}
 #gbar{position:fixed;left:calc(16px + var(--sl));bottom:calc(150px + var(--sb));z-index:6;display:flex;align-items:stretch;pointer-events:none;filter:drop-shadow(0 6px 14px #000a)}
