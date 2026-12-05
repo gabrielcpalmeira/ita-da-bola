@@ -427,10 +427,10 @@ function dribble(p) {
   // chapéu: joga a bola por cima do marcador e passa por ele
   if (Math.random() < .55 + p.d.at.dri / 400) {
    kick(p, b.x + fx * 120, b.y + fy * 120, 255, 270); b.want = p; p.recv = 1.4; p.kc = .35; p.burst = .7; p.prot = 1; foe.stun = Math.max(foe.stun, .5);
-   setMsg('Chapéu!', .9); sCrowd(.45); if (talvez) talvez(.5, 'drible'); return;
+   setMsg('Chapéu!', .9); sCrowd(.45); if (narrate) narrate('chapeu'); return;
   }
   // elástico: puxa para um lado e sai pelo outro
-  const sd = Math.random() < .5 ? -1 : 1; p.dir += sd * .95; p.burst = .5; foe.stun = Math.max(foe.stun, .35); setMsg('Elástico!', .8); sCrowd(.3); return;
+  const sd = Math.random() < .5 ? -1 : 1; p.dir += sd * .95; p.burst = .5; foe.stun = Math.max(foe.stun, .35); setMsg('Elástico!', .8); sCrowd(.3); if (talvez) talvez(.8, 'elastico'); return;
  }
  p.burst = .45;
 }
@@ -454,10 +454,10 @@ function doRelease(p, r, mx, my, m, pen) {
     if (gk && !gk.hands && hyp(gk.x - b.x, gk.y - b.y) < 190 && Math.abs(gk.x - gx) > 55 && Math.abs(gx - b.x) < 330) { const ty = H / 2 + rnd(-1, 1) * GW * .2, d = hyp(gx - b.x, ty - b.y), dk = hyp(gk.x - b.x, gk.y - b.y) + 25;
      // escolhe velocidade e altura para passar por cima do goleiro e cair abaixo do travessão
      let bv = 300, bh = 420; for (let v = 600; v >= 280; v -= 20) { const tg = d * 1.12 / v, vh = (38 + 475 * tg * tg) / tg, tk = dk * 1.05 / v, hk = vh * tk - 475 * tk * tk; bv = v; bh = vh; if (hk >= 82) break; }
-     kick(p, gx, ty, bv, bh); if (Math.random() < .62 + p.d.at.chu / 400) gk.stun = Math.max(gk.stun || 0, .75 + p.d.at.chu / 400); setMsg('Cavadinha!', .9); return; }
+     kick(p, gx, ty, bv, bh); if (Math.random() < .62 + p.d.at.chu / 400) gk.stun = Math.max(gk.stun || 0, .75 + p.d.at.chu / 400); setMsg('Cavadinha!', .9); if (narrate) narrate('cavadinha'); return; }
     const ty = Math.abs(my) > .3 ? H / 2 + cl(my, -1, 1) * GW * .38 : farCorner(p), dist = Math.abs(gx - b.x);
     // colocado com efeito: mira por fora da trave e a bola curva para dentro
-    if (dist > 160) { const out = Math.sign(ty - H / 2) || 1, sp = 600 + c * 1.6, a0 = Math.atan2(ty + out * 34 - b.y, gx - b.x), dir = Math.sign(Math.cos(a0)) || 1; kick(p, gx, ty + out * 34 + rnd(-1, 1) * .04 * (1.35 - c / 100) * GW, sp, rnd(30, 90)); b.spin = -out * dir * (.35 + dist / 2600); }
+    if (dist > 160) { const out = Math.sign(ty - H / 2) || 1, sp = 600 + c * 1.6, a0 = Math.atan2(ty + out * 34 - b.y, gx - b.x), dir = Math.sign(Math.cos(a0)) || 1; kick(p, gx, ty + out * 34 + rnd(-1, 1) * .04 * (1.35 - c / 100) * GW, sp, rnd(30, 90)); b.spin = -out * dir * (.35 + dist / 2600); if (talvez) setTimeout(() => talvez(.45, 'efeito'), 450); }
     else kick(p, gx, ty + rnd(-1, 1) * .05 * (1.35 - c / 100) * GW, 610 + c * 2 + rnd(-15, 15), rnd(20, 100)); } else { const a = m > .12 ? Math.atan2(my, mx) : p.dir; kick(p, b.x + Math.cos(a) * 100, b.y + Math.sin(a) * 100, 600, 160); } }
   else { const pw = powOf(r.t), [dx, dy] = aimDir(p, 'A', mx, my, m), c = p.d.at.chu; kick(p, b.x + dx * 100, b.y + dy * 100, 430 + pw * (330 + c * 1.9), pw > .6 ? (pw - .6) * 520 : pw * 40); if (pw > .85) { setMsg('Bomba!', .7); } }
  } else {
@@ -1187,7 +1187,7 @@ function buildPlayers() {
  if (FLAGM) S.k.forEach((k, t) => { FLAGM[t][0].color.set(k.c1); FLAGM[t][1].color.set(cdist(k.c2, k.c1) > 60 ? k.c2 : '#ffffff'); });
  const T = THREE;
  if (pRoot) { scene.remove(pRoot); disposeTree(pRoot); }
- pRoot = new T.Group(); scene.add(pRoot); setLight(lightFor(S.me, S.op)); for (const n of NETS) n.t = 9;
+ pRoot = new T.Group(); scene.add(pRoot); setLight(lightFor(S.me, S.op)); vozPreload(); for (const n of NETS) n.t = 9;
  for (const p of S.P) { p.m = playerMesh(p); pRoot.add(p.m.g); }
  refM = mkBody({ tex: shirtTex('#f2e600', '#111', 'b', '#111', ''), shorts: '#111', sock: '#111', sleeve: '#f2e600', collar: '#111', boot: '#111', skin: '#c68642', hair: '#111', hs: 1 });
  const card = new T.Mesh(geos().card, new T.MeshBasicMaterial({ color: '#ffd400', side: T.DoubleSide })); card.position.set(0, -15, 2); refM.arms[1].add(card); refM.card = card;
@@ -1401,7 +1401,7 @@ function acharVoz() {
 }
 try { acharVoz(); speechSynthesis.onvoiceschanged = acharVoz; } catch (e) {}
 const vozNativa = () => { try { return !!(window.ItaVoz && ItaVoz.ok()); } catch (e) { return false; } };
-function falando() { try { return vozNativa() ? ItaVoz.busy() : speechSynthesis.speaking; } catch (e) { return false; } }
+function falando() { if (VOZ.cur && !VOZ.cur.paused && !VOZ.cur.ended) return true; try { return vozNativa() ? ItaVoz.busy() : speechSynthesis.speaking; } catch (e) { return false; } }
 function say(t, o) {
  o = o || {}; if (muted) return; const rate = o.rate || 1.08, pitch = o.pitch || 1.0, flush = o.flush !== false;
  falouEm = performance.now();
@@ -1415,6 +1415,20 @@ function say(t, o) {
 function speak(t) { netEv('sp', t); say(t, { rate: 1.12, pitch: 1.1 }); }
 
 /* ================= narração ================= */
+// narração gravada pela família (game/v_<código>.wav, lista em voz.js); o que não foi gravado usa a voz do celular
+const VOZK = { inicio: 'inicio', intervalo: 'intervalo', segundo: 'segundo', fimVit: 'fimvit', fimDer: 'fimder', fimEmp: 'fimemp', golNosso: 'gol', golDeles: 'goldeles', chute: 'chute', defesa: 'defesa', defNossa: 'defnossa', fora: 'fora', falta: 'falta', amarelo: 'amarelo', escanteio: 'escanteio', lateral: 'lateral', tiroMeta: 'tirometa', desarme: 'desarme', carrinho: 'carrinho', drible: 'drible', posse: 'posse', replay: 'replay', trinta: 'trinta', soGol: 'pengol', soGolDeles: 'pengoldeles', soDef: 'pendef', soDefDeles: 'pendefdeles', soFora: 'penfora', cavadinha: 'cavadinha', chapeu: 'chapeu', elastico: 'elastico', efeito: 'efeito', acresc: 'acresc' };
+const VOZ = { cur: null, cache: {}, last: {} };
+function vozArq(k, vars) {
+ const pre = VOZK[k], all = window.VOZES || []; if (!pre) return null;
+ const L = k === 'acresc' ? all.filter(c => c === 'acresc_' + (vars && vars.N)) : all.filter(c => c.startsWith(pre + '_'));
+ if (!L.length) return null; let i = Math.floor(Math.random() * L.length); if (L.length > 1 && L[i] === VOZ.last[k]) i = (i + 1) % L.length; VOZ.last[k] = L[i]; return L[i];
+}
+function vozAudio(c) { let a = VOZ.cache[c]; if (!a) { a = new Audio('v_' + c + '.wav'); a.preload = 'auto'; VOZ.cache[c] = a; } return a; }
+function vozPreload() { for (const c of window.VOZES || []) vozAudio(c); }
+function tocaVoz(c) {
+ const a = vozAudio(c);
+ try { if (VOZ.cur && VOZ.cur !== a) VOZ.cur.pause(); try { speechSynthesis.cancel(); } catch (e) {} a.currentTime = 0; a.volume = 1; const p = a.play(); if (p && p.catch) p.catch(() => {}); VOZ.cur = a; } catch (e) {}
+}
 const FALAS = {
  inicio: ['Rola a bola! Começa o jogo: {A} contra {B}!', 'Apita o árbitro, bola rolando!', 'Tá valendo! {A} e {B} em campo!', 'Começa a partida! Boa sorte, {A}!'],
  posse: ['Tá com {P}.', 'Lá vai {P}!', '{P} domina.', 'Bola com {P}, vai pra cima!', 'Olha {P} com ela!', '{P} puxa o contra-ataque!'],
@@ -1444,10 +1458,14 @@ const FALAS = {
  soGolDeles: ['Eles marcaram.', 'Gol deles.', 'Converteram.'],
  soDef: ['Defendeu! Que goleiro!', 'Pegou! Que defesa!', 'Pegou o pênalti!'],
  soDefDeles: ['O goleiro deles defendeu!', 'Ih, defendeu o goleiro!'],
- soFora: ['Pra fora!', 'Isolou!', 'Mandou longe!']
+ soFora: ['Pra fora!', 'Isolou!', 'Mandou longe!'],
+ cavadinha: ['Cavadinha! Que categoria!', 'Por cima do goleiro!'],
+ chapeu: ['Chapéu! Que lindo!', 'Deu um chapéu nele!'],
+ elastico: ['Elástico! Que drible!'],
+ efeito: ['Que efeito na bola!', 'Bateu colocado!']
 };
-const PRI = { acresc: 3, intervalo: 3, segundo: 3, inicio: 3, golNosso: 3, golDeles: 3, fimVit: 3, fimDer: 3, fimEmp: 3, chute: 2, defesa: 3, defNossa: 3, fora: 3, trinta: 2, replay: 2, soGol: 3, soGolDeles: 3, soDef: 3, soDefDeles: 3, soFora: 3, amarelo: 2, falta: 1 };
-const EMPOLGA = { golNosso: 1, chute: 1, defesa: 1, defNossa: 1, fora: 1, soGol: 1, soDef: 1, carrinho: 1, drible: 1, inicio: 1 };
+const PRI = { cavadinha: 3, chapeu: 3, elastico: 2, efeito: 2, acresc: 3, intervalo: 3, segundo: 3, inicio: 3, golNosso: 3, golDeles: 3, fimVit: 3, fimDer: 3, fimEmp: 3, chute: 2, defesa: 3, defNossa: 3, fora: 3, trinta: 2, replay: 2, soGol: 3, soGolDeles: 3, soDef: 3, soDefDeles: 3, soFora: 3, amarelo: 2, falta: 1 };
+const EMPOLGA = { cavadinha: 1, chapeu: 1, elastico: 1, efeito: 1, golNosso: 1, chute: 1, defesa: 1, defNossa: 1, fora: 1, soGol: 1, soDef: 1, carrinho: 1, drible: 1, inicio: 1 };
 const nomeP = p => p ? (p.d.lbl || `o camisa ${p.d.n}`) : '';
 function narrate(k, vars) {
  netEv('n', k, vars);
@@ -1455,6 +1473,7 @@ function narrate(k, vars) {
  const pr = PRI[k] || 0, now = performance.now();
  if (pr < 2 && (falando() || now - falouEm < 2600)) return;
  if (pr === 2 && falando() && now - falouEm < 900) return;
+ const arq = vozArq(k, vars); if (arq) { falouEm = now; tocaVoz(arq); return; }
  let i = Math.floor(Math.random() * L.length); if (L.length > 1 && i === ultimaFala[k]) i = (i + 1) % L.length; ultimaFala[k] = i;
  const mi = MYT ? S.op : S.me, ot = MYT ? S.me : S.op, v = Object.assign({ A: TB[mi].n, B: TB[ot].n, T: TB[mi].n, T2: TB[ot].n }, vars || {});
  const t = L[i].replace(/\{(\w+)\}/g, (_, x) => v[x] || '');
@@ -1644,7 +1663,7 @@ function onSave(gk) { if (gk.team === 0) { narrate('defNossa'); palmasLongas(1.2
 function onMiss(p) { if (!p) return; narrate('fora'); if (p.team === 0) uhh(); }
 function onPause() { if (S && S.ph === 'hino') { pararHino(); S.pt = 0; } }
 
-window.ita = { get S() { return S; }, get dbg() { return { cam, R, scene }; }, luz(m) { LIGHT.mode = ""; setLight(m); }, canto: t => cantoNome(t), step(t) { for (let i = 0; i < t / .017; i++) if (S) update(.017, performance.now()); return clockTxt(); },
+window.ita = { get S() { return S; }, get dbg() { return { cam, R, scene }; }, luz(m) { LIGHT.mode = ""; setLight(m); }, get voz() { return VOZ; }, narra(k, v) { narrate(k, v); }, canto: t => cantoNome(t), step(t) { for (let i = 0; i < t / .017; i++) if (S) update(.017, performance.now()); return clockTxt(); },
  // testes: um quadro completo (simulação + rede + desenho) sem depender do requestAnimationFrame
  frame(dt) { const ts = (last || performance.now()) + dt * 1000; loop.call(null, ts, true); } };
 // o app Android só aplica atualização baixada quando o menu está na tela

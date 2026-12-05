@@ -1,0 +1,2 @@
+// gerado por tools/tratar_voz.py: narrações gravadas disponíveis
+window.VOZES = ["acresc_1", "acresc_2", "acresc_3", "amarelo_01", "cavadinha_01", "chapeu_01", "chute_01", "defesa_01", "defnossa_01", "desarme_01", "efeito_01", "elastico_01", "escanteio_01", "falta_01", "fimder_01", "fimemp_01", "fimvit_01", "fora_01", "gol_01", "gol_02", "goldeles_01", "inicio_01", "intervalo_01", "pendef_01", "pengol_01", "replay_01", "segundo_01"];
