@@ -105,6 +105,7 @@ function renderMenu() {
  for (const k of ['p1', 'p2']) { $('n_' + k).value = opt[k].nm; $('f_' + k).innerHTML = opt[k].ph ? `<img src="${esc(opt[k].ph)}" alt="">` : '<span>📷</span>'; }
  $('diff').innerHTML = Object.entries(DIFF).map(([k, v]) => `<button class="pill${k === opt.d ? ' sel' : ''}" data-k="${k}">${v.n}</button>`).join('');
  $('est').innerHTML = [...ESTADIOS, { id: 'sorteio', n: 'Sorteio', ic: '🎲' }].map(e => `<button class="pill${e.id === (opt.est || 'sorteio') ? ' sel' : ''}" data-e="${e.id}"><span class="ce">${e.ic}</span>${e.n}${e.p ? `<small>${e.p}</small>` : ''}</button>`).join('');
+ $('clima').innerHTML = CLIMAS.map(([k, e, n]) => `<button class="pill${k === (opt.clima || 'auto') ? ' sel' : ''}" data-c="${k}"><span class="ce">${e}</span>${n}</button>`).join('');
  $('dur').innerHTML = DURS.map(m => `<button class="pill${m === opt.m ? ' sel' : ''}" data-m="${m}">${m} min</button>`).join('');
  const L = LS.get('ita-liga', null), C = LS.get('ita-copa', null);
  $('mLigaS').textContent = L ? (L.done ? 'Encerrado · ver tabela' : `Continuar · rodada ${L.r + 1} de ${L.rounds.length} com ${TB[L.my].n}`) : 'Pontos corridos, 20 times';
@@ -114,6 +115,7 @@ function renderMenu() {
 function goMenu() { stopMatch(); renderMenu(); screen('menu'); }
 $('diff').onclick = e => { const b = e.target.closest('button'); if (b) { opt.d = b.dataset.k; saveOpt(); renderMenu(); } };
 $('est').onclick = e => { const b = e.target.closest('button'); if (b) { opt.est = b.dataset.e; saveOpt(); renderMenu(); } };
+$('clima').onclick = e => { const b = e.target.closest('button'); if (b) { opt.clima = b.dataset.c; saveOpt(); renderMenu(); } };
 $('dur').onclick = e => { const b = e.target.closest('button'); if (b) { opt.m = +b.dataset.m; saveOpt(); renderMenu(); } };
 for (const k of ['p1', 'p2']) {
  $('n_' + k).oninput = e => { opt[k].nm = e.target.value.trim().slice(0, 12); saveOpt(); };
@@ -296,6 +298,7 @@ const ESTADIOS = [
  { id: 'varzea', n: 'Campo de Várzea', p: 'perto de casa', ic: '🌳', luz: 'tarde', grama: 'terra', seat: ['#6b4a2a', '#7a5532'], wall: '#7a5532', roof: null, ht: 120, ang: .55, dd: 40, board: ['#8a5a2a', '#ffd23f', '#3a7a2a', '#ffffff'], chao: '#3d5a24', torres: 0, extra: 'varzea', gente: 700, bandeiras: 260 }
 ].map(e => Object.assign({}, BASE_EST, e));
 const ESTB = {}; ESTADIOS.forEach(e => ESTB[e.id] = e);
+const CLIMAS = [['auto', '🔄', 'Automático'], ['dia', '☀️', 'Sol'], ['tarde', '🌅', 'Fim de tarde'], ['noite', '🌙', 'Noite'], ['chuva', '🌧️', 'Chuva'], ['neve', '❄️', 'Neve']];
 let SD = ESTADIOS[0], SG = null, SDid = '';
 function estDaPartida() { const e = opt.est || 'sorteio'; return ESTB[e] ? e : ESTADIOS[Math.random() * ESTADIOS.length | 0].id; }
 const sCrowd = v => (netEv('sc', v), crowdEx = Math.max(crowdEx, v), noise(2.8, 750, .4, .7 * v, 'bandpass', .25));
@@ -393,11 +396,11 @@ async function startMatch(me, op, ctx) {
  for (const d of r0) d.img = d.face ? await loadImg(d.face) : null;
  S = { ctx, me, op, k: [k0, k1], D: onl ? DIFF_ON : DIFF[opt.d], t: 0, dur: opt.m * 60, score: [0, 0], P: [...mkTeam(r0, 0), ...mkTeam(r1, 1)], bench: [r0.slice(5), r1.slice(5)], subs: [3, 3], sent: [0, 0],
   b: { x: W / 2, y: H / 2, px: W / 2, py: H / 2, vx: 0, vy: 0, h: 0, vh: 0, o: null, last: null, want: null }, ref: { x: W / 2, y: H / 2 + 170, vx: 0, vy: 0, dir: 0, cardT: 0, col: '#ffd400', ph: 0 },
-  est: ctx.est || estDaPartida(), ph: 'ko', pt: 1.5, ctrl: null, ctrl2: null, aim2: null, cf: [], swT: 0, idle: 0, msgT: 0, cardT: 0, lastGoal: 0, jump: 0, aim: null, ch: [null, null], sp: null, dive: null, aiSub: false, tiredHint: false };
+  est: ctx.est || estDaPartida(), clima: ctx.clima || opt.clima || 'auto', ph: 'ko', pt: 1.5, ctrl: null, ctrl2: null, aim2: null, cf: [], swT: 0, idle: 0, msgT: 0, cardT: 0, lastGoal: 0, jump: 0, aim: null, ch: [null, null], sp: null, dive: null, aiSub: false, tiredHint: false };
  if (!R) init3D();
  buildPlayers();
  kickoff(0); camSnap(); hud(); lastMode = ''; btns(); $('jh').style.display = '';
- if (onl) { const cd = d => Object.assign({}, d, { img: null, face: '' }); NET.sig = ''; netR({ t: 'start', me, op, k: [k0, k1], ro: [r0.map(cd), r1.map(cd)], dur: S.dur, est: S.est }); run = true; S.lineup = false; goPlay(); show(['bPause'], false); return; }
+ if (onl) { const cd = d => Object.assign({}, d, { img: null, face: '' }); NET.sig = ''; netR({ t: 'start', me, op, k: [k0, k1], ro: [r0.map(cd), r1.map(cd)], dur: S.dur, est: S.est, clima: S.clima }); run = true; S.lineup = false; goPlay(); show(['bPause'], false); return; }
  run = true; paused = true; S.lineup = true; subSel = { f: null, b: null }; renderSubs(); screen('subs');
  try { const de = document.documentElement; if (!document.fullscreenElement && de.requestFullscreen && matchMedia('(pointer:coarse)').matches) de.requestFullscreen().then(() => window.screen.orientation && window.screen.orientation.lock && window.screen.orientation.lock('landscape').catch(() => {})).catch(() => {}); } catch (e) {}
 }
@@ -847,7 +850,7 @@ function ballPhys(dt) {
  if (b.o) { const o = b.o, hd = o.hands; b.x = o.x + Math.cos(o.dir) * (hd ? 9 : OFF); b.y = o.y + Math.sin(o.dir) * (hd ? 9 : OFF); b.vx = o.vx; b.vy = o.vy; b.h = hd ? 24 : 0; b.vh = 0; if (b.y < GT + BR || b.y > GB - BR) b.x = cl(b.x, BR, W - BR); b.y = cl(b.y, BR, H - BR); checkGoal(); return; }
  if (b.h > 0 || b.vh > 0) { b.vh -= 950 * dt; b.h += b.vh * dt; if (b.h <= 0) { b.h = 0; if (b.vh < -90) { b.vh = -b.vh * .45; sBounce(); } else b.vh = 0; } }
  if (b.spin) { const r = b.spin * dt, c = Math.cos(r), sn = Math.sin(r), vx = b.vx; b.vx = vx * c - b.vy * sn; b.vy = vx * sn + b.vy * c; b.spin *= Math.exp(-(b.h > 0 ? .6 : 3) * dt); if (Math.abs(b.spin) < .02) b.spin = 0; }
- b.x += b.vx * dt; b.y += b.vy * dt; const f = Math.exp(-(b.h > 0 ? .3 : 1.1) * dt); b.vx *= f; b.vy *= f;
+ b.x += b.vx * dt; b.y += b.vy * dt; const f = Math.exp(-(b.h > 0 ? .3 : S.clima === 'chuva' ? .8 : S.clima === 'neve' ? 1.5 : 1.1) * dt); b.vx *= f; b.vy *= f;
  if (b.x >= BR && b.x <= W - BR) b.net = false;
  const live = S.ph === 'play';
  for (const side of [0, 1]) {
@@ -1111,7 +1114,7 @@ function buildStadium(def) {
  SG = new T.Group(); SG.userData.leds = []; SG.userData.tick = null; SG.userData.N = []; SG.userData.S = []; scene.add(SG); R.localClippingEnabled = true;
  CROWD.length = 0; FLAGS.length = 0; LIGHT.lamps = []; LIGHT.glows = []; LIGHT.standM = []; LIGHT.mode = '';
  const ft = tex(fieldCanvas(def.grama)); ft.anisotropy = R.capabilities.getMaxAnisotropy();
- const field = new T.Mesh(new T.PlaneGeometry(W + FM * 2, H + FM * 2), new T.MeshLambertMaterial({ map: ft })); field.rotation.x = -Math.PI / 2; field.receiveShadow = true; SG.add(field);
+ const field = new T.Mesh(new T.PlaneGeometry(W + FM * 2, H + FM * 2), new T.MeshLambertMaterial({ map: ft })); field.rotation.x = -Math.PI / 2; field.receiveShadow = true; SG.add(field); SG.userData.campoM = field.material;
  const ground = new T.Mesh(new T.PlaneGeometry(5000, 4000), new T.MeshLambertMaterial({ color: def.chao })); ground.rotation.x = -Math.PI / 2; ground.position.y = -.5; SG.add(ground);
  STADIO_PARTES(T);
  estExtra(def);
@@ -1216,6 +1219,21 @@ function STADIO_PARTES(T) {
   const gl = new T.Sprite(new T.SpriteMaterial({ map: glowT, color: '#fff3d0', transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false })); gl.scale.set(420, 420, 1); gl.position.set(x * .985, 640, z * .985); SG.add(gl); LIGHT.glows.push(gl);
  }
 }
+let WX = null;
+function wxBuild(kind) {
+ const T = THREE; if (WX) { scene.remove(WX.o); WX.o.geometry.dispose(); WX.o.material.dispose(); WX = null; } if (SG && SG.userData.campoM) { const m = SG.userData.campoM; m.color.set(kind === 'chuva' ? '#c8d4cc' : '#ffffff'); m.emissive.set(kind === 'neve' ? '#55605a' : '#000000'); } if (!kind) return;
+ const chuva = kind === 'chuva', n = chuva ? 2200 : 1600, Y = 800, pos = new Float32Array(n * (chuva ? 6 : 3));
+ for (let i = 0; i < n; i++) { const x = rnd(-1100, 1100), y = rnd(0, Y), z = rnd(-800, 800);
+  if (chuva) pos.set([x, y, z, x + 4, y + 22, z + 2], i * 6); else pos.set([x, y, z], i * 3); }
+ const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3));
+ const o = chuva ? new T.LineSegments(geo, new T.LineBasicMaterial({ color: '#cfd9e4', transparent: true, opacity: .42, depthWrite: false }))
+  : new T.Points(geo, new T.PointsMaterial({ color: '#ffffff', size: 11, transparent: true, opacity: .92, depthWrite: false }));
+ o.frustumCulled = false; scene.add(o);
+ WX = { o, tick(dt, now) { const a = geo.attributes.position.array;
+  if (chuva) { for (let i = 0; i < n; i++) { const k = i * 6, d = dt * 900; a[k + 1] -= d; a[k + 4] -= d; a[k] -= dt * 160; a[k + 3] -= dt * 160; if (a[k + 1] < 0) { const x = rnd(-1100, 1100), y = Y; a[k] = x; a[k + 1] = y; a[k + 3] = x + 4; a[k + 4] = y + 22; } } }
+  else for (let i = 0; i < n; i++) { const k = i * 3; a[k + 1] -= dt * (50 + (i % 7) * 6); a[k] += Math.sin(now + i) * dt * 14; if (a[k + 1] < 0) a[k + 1] += Y; }
+  geo.attributes.position.needsUpdate = true; } };
+}
 function useStadium(id) {
  const def = ESTB[id] || ESTADIOS[0]; if (def.id !== SDid) buildStadium(def);
  FLAGM && S && S.k.forEach((k, t) => { FLAGM[t][0].color.set(k.c1); FLAGM[t][1].color.set(cdist(k.c2, k.c1) > 60 ? k.c2 : '#ffffff'); });
@@ -1286,13 +1304,16 @@ function setLight(mode) {
  if (!LIGHT.sun || LIGHT.mode === mode) return; LIGHT.mode = mode;
  const L = { dia: { sky: ['#5aa6e8', '#a9d3f2', '#dfe9ee'], fog: '#b9d4e4', hs: '#e4f0ff', hg: '#2f5a35', hi: 1.25, sc: '#fff6e8', si: 2.3, sp: [-350, 800, 450], lamp: .35, exp: 1.05 },
   tarde: { sky: ['#2b3f7a', '#e0875a', '#ffcf8a'], fog: '#c9906c', hs: '#ffd6b0', hg: '#3a4a2a', hi: 1.05, sc: '#ffc48a', si: 2.4, sp: [-800, 420, 260], lamp: .7, exp: 1.08 },
+  chuva: { sky: ['#2e3640', '#4d5762', '#6e7984'], fog: '#5a646f', hs: '#c4ccd6', hg: '#26342a', hi: .95, sc: '#d8e0ea', si: 1.15, sp: [-200, 900, 300], lamp: .9, exp: 1.02 },
+  neve: { sky: ['#8fa3b8', '#c9d4df', '#e8edf2'], fog: '#d4dce4', hs: '#eef4ff', hg: '#c4ccd4', hi: 1.25, sc: '#ffffff', si: 1.8, sp: [-350, 800, 450], lamp: .45, exp: 1.04 },
   noite: { sky: ['#02040b', '#0a1430', '#16224a'], fog: '#0a1226', hs: '#b9c8ff', hg: '#1c2f22', hi: .62, sc: '#f4f6ff', si: 2.6, sp: [120, 950, 380], lamp: 1, exp: 1.15 } }[mode];
- const ceu = SD.ceu || L.sky; scene.background = skyTex(ceu[0], ceu[1], ceu[2], mode === 'noite' && !SD.ceu); scene.fog.color.set(SD.ceu ? SD.ceu[1] : L.fog);
+ const proprio = SD.ceu && mode !== 'chuva' && mode !== 'noite', ceu = proprio ? SD.ceu : L.sky; scene.background = skyTex(ceu[0], ceu[1], ceu[2], mode === 'noite'); scene.fog.color.set(proprio ? SD.ceu[1] : L.fog);
  LIGHT.hemi.color.set(L.hs); LIGHT.hemi.groundColor.set(L.hg); LIGHT.hemi.intensity = L.hi;
  LIGHT.sun.color.set(L.sc); LIGHT.sun.intensity = L.si; LIGHT.sun.position.set(...L.sp);
  for (const g of LIGHT.glows) { g.visible = mode !== 'dia'; g.material.opacity = L.lamp; }
  for (const l of LIGHT.lamps) l.material.color.set(mode === 'dia' ? '#d8dde6' : '#fffbe6');
- for (const m of LIGHT.standM) m.color.set(mode === 'noite' ? '#6c7596' : mode === 'tarde' ? '#e8c8a8' : '#ffffff');
+ for (const m of LIGHT.standM) m.color.set(mode === 'noite' ? '#6c7596' : mode === 'tarde' ? '#e8c8a8' : mode === 'chuva' ? '#a9b2bc' : '#ffffff');
+ for (const g of LIGHT.glows) if (mode === 'chuva' || mode === 'neve') g.visible = true;
  document.body.dataset.luz = mode;
  R.toneMappingExposure = L.exp;
 }
@@ -1391,7 +1412,7 @@ function buildPlayers() {
  if (FLAGM) S.k.forEach((k, t) => { FLAGM[t][0].color.set(k.c1); FLAGM[t][1].color.set(cdist(k.c2, k.c1) > 60 ? k.c2 : '#ffffff'); });
  const T = THREE;
  if (pRoot) { scene.remove(pRoot); disposeTree(pRoot); }
- useStadium(S.est); pRoot = new T.Group(); scene.add(pRoot); setLight(SD.luz === 'auto' ? lightFor(S.me, S.op) : SD.luz); vozPreload(); for (const n of NETS) n.t = 9;
+ useStadium(S.est); pRoot = new T.Group(); scene.add(pRoot); setLight(S.clima && S.clima !== 'auto' ? S.clima : SD.luz === 'auto' ? lightFor(S.me, S.op) : SD.luz); wxBuild(S.clima === 'chuva' || S.clima === 'neve' ? S.clima : null); vozPreload(); for (const n of NETS) n.t = 9;
  for (const p of S.P) { p.m = playerMesh(p); pRoot.add(p.m.g); }
  refM = mkBody({ tex: shirtTex('#f2e600', '#111', 'b', '#111', ''), shorts: '#111', sock: '#111', sleeve: '#f2e600', collar: '#111', boot: '#111', skin: '#c68642', hair: '#111', hs: 1 });
  const card = new T.Mesh(geos().card, new T.MeshBasicMaterial({ color: '#ffd400', side: T.DoubleSide })); card.position.set(0, -15, 2); refM.arms[1].add(card); refM.card = card;
@@ -1509,6 +1530,7 @@ function cerCap(st) {
 function cerTick(dt, now) {
  const C = CER, t = (C.t += dt), st = t < 3.4 ? 0 : t < 6.8 ? 1 : t < 10.4 ? 2 : 3;
  if (st !== C.st) { C.st = st; cerCap(st); }
+ if (WX) WX.tick(dt, now);
  // torcida pulando e bandeiras
  for (let i = 0; i < CROWD.length; i++) CROWD[i].offset.y = -Math.max(0, Math.sin(now * 12 + (i % 2) * 2.2 + (i >> 1))) * .015;
  for (const f of FLAGS) f.rotation.z = Math.sin(f.userData.ph + now * 5.4) * .85;
@@ -1594,7 +1616,7 @@ function sync(dt, now) {
  crowdEx = Math.max(0, crowdEx - dt * .3); const ex = S.ph === 'goal' || S.ph === 'replay' ? 1 : S.ph === 'hino' ? .15 : crowdEx, amp = .0035 + .012 * ex, sp = 7 + 5 * ex;
  for (let i = 0; i < CROWD.length; i++) CROWD[i].offset.y = -Math.max(0, Math.sin(now * sp + (i % 2) * 2.2 + (i >> 1))) * amp;
  for (const f of FLAGS) { const a = f.userData.ph + now * (2.4 + 3 * ex); f.rotation.z = Math.sin(a) * (.35 + .5 * ex); f.position.y += (Math.max(0, Math.sin(a * 2)) * 3 * ex - (f.userData.dy || 0)); f.userData.dy = Math.max(0, Math.sin(a * 2)) * 3 * ex; }
- netAnim(dt); tvHud(); if (SG && SG.userData.tick) SG.userData.tick(dt, now);
+ netAnim(dt); tvHud(); if (SG && SG.userData.tick) SG.userData.tick(dt, now); if (WX) WX.tick(dt, now);
  const T0 = camTarget(), a = Math.min(1, dt * 3.2); for (const k in T0) CAM[k] += (T0[k] - CAM[k]) * a;
  cam.position.set(CAM.x, CAM.y, CAM.z); cam.lookAt(CAM.lx, 0, CAM.lz);
  for (const p of S.P) {
@@ -2172,7 +2194,7 @@ function netGuestRoster(L) {
 function netGuestStart(m) {
  audio(); MYT = 1; NET.ro = m.ro; NET.snap = null; NET.lph = '';
  for (const r of m.ro) for (const d of r) d.img = null;
- S = { est: m.est, ctx: { mode: 'online' }, me: m.me, op: m.op, k: m.k, D: DIFF_ON, t: 0, dur: m.dur, score: [0, 0], P: [], bench: [m.ro[0].slice(5), m.ro[1].slice(5)], subs: [0, 0], sent: [0, 0],
+ S = { est: m.est, clima: m.clima || 'auto', ctx: { mode: 'online' }, me: m.me, op: m.op, k: m.k, D: DIFF_ON, t: 0, dur: m.dur, score: [0, 0], P: [], bench: [m.ro[0].slice(5), m.ro[1].slice(5)], subs: [0, 0], sent: [0, 0],
   b: { x: W / 2, y: H / 2, px: W / 2, py: H / 2, vx: 0, vy: 0, h: 0, vh: 0, o: null, last: null, want: null }, ref: { x: W / 2, y: H / 2 + 170, vx: 0, vy: 0, dir: 0, cardT: 0, col: '#ffd400', ph: 0 },
   ph: 'ko', pt: 0, ctrl: null, cf: [], msgT: 0, cardT: 0, lastGoal: 0, aim: null, sp: null, dive: null };
  S.P = FORM.map(([r, x, y], i) => netNewP(0, m.ro[0][i].n, r, x, y)).concat(FORM.map(([r, x, y], i) => netNewP(1, m.ro[1][i].n, r, W - x, y)));
