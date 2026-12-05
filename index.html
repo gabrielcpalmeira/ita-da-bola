@@ -27,9 +27,26 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #so{position:fixed;top:calc(52px + var(--st));left:50%;transform:translateX(-50%);z-index:5;background:#000a;border-radius:10px;padding:5px 10px;pointer-events:none}#so div{display:flex;align-items:center;gap:5px;margin:2px 0}#so b{width:44px;font-family:'Lilita One',Impact,sans-serif}#so i{width:14px;height:14px;border-radius:50%;border:2px solid #fff8}#so i.y{background:#2ecc40;border-color:#fff}#so i.n{background:#e3001b;border-color:#fff}
 .go.alt{background:#ffffff22;color:#fff;box-shadow:none}
 #hud{position:fixed;top:calc(8px + var(--st));left:0;right:0;display:flex;justify-content:center;pointer-events:none;z-index:5}
-.board{display:flex;border-radius:10px;overflow:hidden;box-shadow:0 4px 14px #0008;font-family:'Lilita One',Impact,sans-serif;font-size:19px}
-.board>div{display:flex;align-items:center;gap:6px;padding:4px 10px}
-.tm{background:#0b1a2aee}.sc{background:#fff;color:#111;font-size:22px;min-width:74px;justify-content:center}.clk{background:var(--gold);color:#3a2a00;font-size:17px}
+.board{display:flex;align-items:stretch;border-radius:7px;overflow:hidden;box-shadow:0 6px 18px #000b;font-family:'Lilita One',Impact,sans-serif;font-size:18px;background:linear-gradient(#202b48,#0b1120);border:1px solid #ffffff26;position:relative}
+.board::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent);opacity:.9}
+.board>div{display:flex;align-items:center;gap:7px;padding:4px 10px}
+.board .brand{background:linear-gradient(135deg,#ffd23f,#ff9f1a);color:#2a1a00;font-size:13px;line-height:.9;flex-direction:column;justify-content:center;gap:0;padding:3px 8px}.brand b{font-size:11px;font-weight:400}
+.tm{letter-spacing:1px}.sc{background:linear-gradient(#ffffff,#d9dfeb);color:#0b1222;font-size:21px;min-width:70px;justify-content:center}.clk{background:#070b16;color:var(--gold);font-size:16px;min-width:44px;justify-content:center;border-left:1px solid #ffffff22}
+.board .sw{width:5px;height:22px;border-radius:2px;border:0}
+#who{position:fixed;top:calc(52px + var(--st));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:7px;background:#0b1120d9;border:1px solid #ffffff22;border-radius:6px;padding:3px 10px 3px 4px;z-index:5;pointer-events:none;font-weight:900;font-size:13px;box-shadow:0 4px 10px #0007}
+#who i{width:5px;height:18px;border-radius:2px}#who b{font-family:'Lilita One',Impact,sans-serif;font-weight:400;font-size:16px;color:var(--gold);min-width:18px;text-align:center}#who em{font-style:normal;opacity:.6;font-size:11px}
+body.replay #who,body.hino #who,body:not(.playing) #who,body:not(.playing) #gbar{display:none}
+#gbar{position:fixed;left:calc(16px + var(--sl));bottom:calc(150px + var(--sb));z-index:6;display:flex;align-items:stretch;pointer-events:none;filter:drop-shadow(0 6px 14px #000a)}
+#gbar>*{display:flex;align-items:center;padding:6px 12px}
+#gbar .gl{background:linear-gradient(135deg,#ffd23f,#ff9f1a);color:#2a1a00;font:26px 'Lilita One',Impact,sans-serif;letter-spacing:2px;clip-path:polygon(0 0,100% 0,88% 100%,0 100%);padding-right:22px}
+#gbar .gi{background:linear-gradient(#202b48,#0b1120);flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;min-width:150px;border-top:1px solid #ffffff26;margin-left:-8px;padding-left:16px}
+#gbar .gi b{font-family:'Lilita One',Impact,sans-serif;font-weight:400;font-size:19px}#gbar .gi small{font-weight:800;opacity:.8;font-size:12px}
+#gbar .gc{width:6px;padding:0}#gbar .gm{background:#070b16;color:var(--gold);font:18px 'Lilita One',Impact,sans-serif}
+#gbar.in{animation:gbin .5s cubic-bezier(.2,1.4,.4,1) both}@keyframes gbin{from{transform:translateX(-120%);opacity:0}to{transform:none;opacity:1}}
+#wipe{position:fixed;inset:0;z-index:7;pointer-events:none;overflow:hidden;display:none}
+#wipe.go{display:block}#wipe::before{content:"";position:absolute;top:-20%;bottom:-20%;width:70%;left:0;background:linear-gradient(90deg,#ff9f1a,#ffd23f 40%,#fff 50%,#ffd23f 60%,#ff9f1a);transform:translateX(-120%) skewX(-20deg);animation:wp .75s ease-in-out both}
+#wipe::after{content:"ITA FC27";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(.6);font:clamp(36px,8vw,80px) 'Lilita One',Impact,sans-serif;color:#2a1a00;opacity:0;animation:wpt .75s ease-in-out forwards}
+@keyframes wp{0%{transform:translateX(-120%) skewX(-20deg)}100%{transform:translateX(190%) skewX(-20deg)}}@keyframes wpt{0%,25%{opacity:0;transform:translate(-50%,-50%) scale(.6)}45%,60%{opacity:1;transform:translate(-50%,-50%) scale(1)}80%,100%{opacity:0}}
 .sw{width:14px;height:14px;border-radius:50%;border:2px solid #fff}
 .ib{position:fixed;top:calc(8px + var(--st));z-index:6;width:44px;height:44px;border-radius:12px;border:0;background:#0b1a2acc;font-size:20px}
 #bPause{left:calc(10px + var(--sl))}#bMute{right:calc(10px + var(--sr))}
@@ -56,6 +73,7 @@ body.replay #ctl,body.replay #staW,body.hino #ctl,body.hino #staW{display:none!i
 .btn i{font-style:normal;font-size:26px;display:block}
 :root{--bs:1;--bo:1}
 .btn.off{display:none}
+#vig{position:fixed;inset:0;pointer-events:none;z-index:1;display:none}body.playing #vig{display:block}body[data-luz=noite] #vig{background:radial-gradient(ellipse at 50% 55%,transparent 55%,rgba(2,6,20,.55) 100%)}body[data-luz=tarde] #vig{background:radial-gradient(ellipse at 50% 55%,transparent 60%,rgba(60,20,0,.3) 100%)}body[data-luz=dia] #vig{background:radial-gradient(ellipse at 50% 55%,transparent 65%,rgba(0,0,0,.18) 100%)}
 .btn{opacity:var(--bo);font-size:calc(13px * var(--bs))}
 .btn i{font-size:calc(24px * var(--bs))}.btn small{display:block;font-size:.62em;opacity:.85;font-family:Nunito,sans-serif;font-weight:900}
 .b1{right:calc(var(--sr) + 150px * var(--bs));bottom:calc(var(--sb) + 132px * var(--bs));width:calc(80px * var(--bs));height:calc(80px * var(--bs));background:radial-gradient(circle at 35% 30%,#fff07a,#d9a400);color:#3a2a00;text-shadow:none}
@@ -199,17 +217,21 @@ h2{font-family:'Lilita One',Impact,sans-serif;font-weight:400;font-size:30px;mar
 </style>
 </head>
 <body>
-<canvas id="c"></canvas><canvas id="ov"></canvas>
+<canvas id="c"></canvas><div id="vig"></div><canvas id="ov"></canvas>
 <div id="msg" class="hidden"><div id="msgT"></div><div id="msgS"></div></div>
 <div id="so" class="hidden"></div>
 <div id="rpl" class="hidden"><b>⏪ REPLAY</b><span>toque para pular</span></div>
 <div id="card" class="hidden"><div class="cd2" id="cardC"></div><div><b id="cardT"></b><span id="cardS"></span></div></div>
 <div id="hud" class="hidden"><div class="board">
+ <div class="brand">ITA<b>FC27</b></div>
  <div class="tm"><span class="sw" id="sw0"></span><span id="n0">FLA</span></div>
  <div class="sc" id="sc">0 - 0</div>
  <div class="tm"><span id="n1">PAL</span><span class="sw" id="sw1"></span></div>
  <div class="clk" id="clk">0'</div>
 </div></div>
+<div id="who" class="hidden"><i id="whoC"></i><b id="whoN"></b><span id="whoL"></span><em id="whoT"></em></div>
+<div id="gbar" class="hidden"><div class="gl">GOL</div><div class="gc" id="gbC"></div><div class="gi"><b id="gbT"></b><small id="gbP"></small></div><div class="gm" id="gbM"></div></div>
+<div id="wipe"></div>
 <button class="ib hidden" id="bPause" aria-label="Pausar">⏸</button>
 <button class="ib hidden" id="bMute" aria-label="Som">🔊</button>
 <div id="ctl" class="hidden">
