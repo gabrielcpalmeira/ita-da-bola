@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b1322">
+<link rel="icon" href="icone.png">
+<link rel="apple-touch-icon" href="icone.png">
 <title>Ita FC27</title>
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
 <style>
@@ -155,6 +157,9 @@ body:not(.playing) #celP{display:none}
 .wrap{max-width:1040px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:22px;align-items:start}
 @media (max-width:700px){.wrap{grid-template-columns:1fr}}
 h1{font-family:'Lilita One',Impact,sans-serif;font-weight:400;font-size:clamp(44px,8vw,72px);line-height:.9;margin:4px 0 0;color:var(--gold);text-shadow:0 4px 0 #8a5a00,0 8px 18px #0008;transform:rotate(-3deg)}
+h1.logo{transform:none;margin:0 0 6px;line-height:0}
+h1.logo img{height:clamp(110px,30vh,190px);width:auto;border-radius:16%;box-shadow:0 10px 28px #000a,0 0 0 2px #2fe06a55;animation:logoIn .6s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes logoIn{from{transform:scale(.6) rotate(-6deg);opacity:0}to{transform:none;opacity:1}}
 h1 span{color:#fff;display:block;font-size:.62em;text-shadow:0 4px 0 #0b2a2a,0 8px 18px #0008}
 h2{font-family:'Lilita One',Impact,sans-serif;font-weight:400;font-size:30px;margin:0;line-height:1.05}
 .sub{opacity:.9;margin:12px 0 4px;font-weight:700}
@@ -260,7 +265,7 @@ h2{font-family:'Lilita One',Impact,sans-serif;font-weight:400;font-size:30px;mar
 
 <div class="screen" id="menu"><div class="wrap">
  <div>
-  <h1>Ita<span>FC27</span></h1>
+  <h1 class="logo"><img src="logo.png" alt="Ita FC27"></h1>
   <p class="sub">O futebol do Brasileirão na palma da mão!</p>
   <div class="modes">
    <button class="mode pri" id="mAmis"><span class="ic">⚽</span><span><b>Amistoso</b><small>Escolha dois times e jogue</small></span></button>
