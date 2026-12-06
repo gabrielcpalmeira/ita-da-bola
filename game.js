@@ -54,11 +54,22 @@ const TEAMS = [
  ['kor', 'Coreia do Sul', 'CDS', 78, '#d6001c', '#0a2a6b', '#111111', '#ffffff', 's'],
  ['chi', 'Chile', 'CHI', 77, '#d6001c', '#0a2a6b', '#0a2a6b', '#ffffff', 's'],
 ].map(([id, n, a, r, c1, c2, sh, t, p]) => ({ id, n, a, r, c1, c2, sh, t, p, g: 's' })))
- .concat(((window.ITA_DADOS || {}).times || []).map(([id, n, a, r, c1, c2, sh, t, p, g]) => ({ id, n, a, r, c1, c2, sh, t, p, g })));
+ .concat(((window.ITA_DADOS || {}).times || []).map(([id, n, a, r, c1, c2, sh, t, p, g]) => ({ id, n, a, r, c1, c2, sh, t, p, g })))
+ .concat([ // campeões de outros continentes para a Copa Intercontinental
+  ['cza', 'Cruz Azul', 'CAZ', 80, '#1a3c8c', '#ffffff', '#1a3c8c', '#ffffff', 's', 'am'], ['mty', 'Monterrey', 'MTY', 79, '#0b2a5b', '#ffffff', '#0b2a5b', '#ffffff', 'v', 'am'],
+  ['ahl', 'Al Ahly', 'AHL', 79, '#c8102e', '#ffffff', '#ffffff', '#ffffff', 's', 'aa'], ['hil', 'Al Hilal', 'HIL', 81, '#1d4ed8', '#ffffff', '#ffffff', '#ffffff', 's', 'aa'], ['ura', 'Urawa Reds', 'URA', 77, '#d7000f', '#111111', '#ffffff', '#ffffff', 's', 'aa'],
+ ].map(([id, n, a, r, c1, c2, sh, t, p, cf]) => ({ id, n, a, r, c1, c2, sh, t, p, g: 'w', cf })));
 const CATS = { c: 'Brasil', sa: 'América do Sul', eu: 'Europa', s: 'Seleções', m: 'Meus times' };
 const grupo = id => TEAMS.filter(t => t.g === (TB[id] ? TB[id].g : 'c'));
 TEAMS.sort((a, b) => a.n.localeCompare(b.n, 'pt')); // ordem alfabética na escolha de times
 const TB = {}; TEAMS.forEach(t => TB[t.id] = t);
+// "Meus times": times criados no jogo (escudo, cores, força). Os jogadores ficam no editor "Meu time".
+let MEUS = (() => { try { return JSON.parse(localStorage.getItem('ita-meus')) || []; } catch (e) { return []; } })();
+function regMeus() {
+ for (let i = TEAMS.length - 1; i >= 0; i--) if (TEAMS[i].g === 'm') { delete TB[TEAMS[i].id]; TEAMS.splice(i, 1); }
+ for (const t of MEUS) { const o = Object.assign({}, t, { g: 'm' }); TEAMS.push(o); TB[o.id] = o; }
+}
+regMeus();
 // fk: chance de o carrinho do seu time virar falta; sl: frequência de carrinhos do adversário
 const DIFF = { f: { n: 'Fácil', ai: .7, st: .45, err: .22, gk: .4, my: 1.3, re: .55, as: 1, fk: .6, sl: .25 }, m: { n: 'Médio', ai: .86, st: .9, err: .12, gk: .8, my: 1, re: .32, as: 0, fk: .85, sl: .5 }, d: { n: 'Difícil', ai: 1, st: 1.5, err: .06, gk: 1.1, my: .9, re: .18, as: 0, fk: 1, sl: .8 } };
 const DURS = [2, 4, 6];
@@ -97,11 +108,11 @@ function bgOf(t) {
   default: return `linear-gradient(180deg,${a} 70%,${b} 70%)`;
  }
 }
-const shield = (t, sz) => `<span class="sh${sz ? ' ' + sz : ''}" style="background:${bgOf(t)}"><b>${t.a}</b></span>`;
+const shield = (t, sz) => `<span class="sh${sz ? ' ' + sz : ''}${t.fm && t.fm !== 'e' ? ' f-' + t.fm : ''}" style="background:${bgOf(t)}">${t.ic ? `<i>${t.ic}</i>` : ''}<b>${t.a}</b></span>`;
 const stars = r => r >= 86 ? 5 : r >= 81 ? 4 : r >= 78 ? 3 : r >= 75 ? 2 : 1;
 
 /* ================= telas ================= */
-const SCR = ['menu', 'pick', 'hub', 'comp', 'pause', 'end', 'subs', 'ctls', 'eqp', 'onl'];
+const SCR = ['menu', 'pick', 'hub', 'comp', 'pause', 'end', 'subs', 'ctls', 'eqp', 'onl', 'cria'];
 const screen = id => SCR.forEach(s => $(s).classList.toggle('hidden', s !== id));
 const show = (ids, on) => ids.forEach(i => $(i).classList.toggle('hidden', !on));
 
@@ -114,7 +125,7 @@ function renderMenu() {
  $('prorr').innerHTML = [[false, '⏭️', 'Não, direto pros pênaltis'], [true, '⏱️', 'Sim, prorrogação']].map(([k, e, n]) => `<button class="pill${k === !!opt.prorr ? ' sel' : ''}" data-p="${k ? 1 : 0}"><span class="ce">${e}</span>${n}</button>`).join('');
  $('clima').innerHTML = CLIMAS.map(([k, e, n]) => `<button class="pill${k === (opt.clima || 'auto') ? ' sel' : ''}" data-c="${k}"><span class="ce">${e}</span>${n}</button>`).join('');
  $('dur').innerHTML = DURS.map(m => `<button class="pill${m === opt.m ? ' sel' : ''}" data-m="${m}">${m} min</button>`).join('');
- $('mCompS').textContent = TORS.length ? `${TORS.length} salva${TORS.length > 1 ? 's' : ''} · Brasileirão, Libertadores, Champions, Copa do Mundo...` : 'Brasileirão, Copa do Brasil, Libertadores, Champions, Copa do Mundo';
+ $('mCompS').textContent = TORS.length ? `${TORS.length} salva${TORS.length > 1 ? 's' : ''} · Brasileirão, Libertadores, Champions, Copa do Mundo...` : 'Carreira, Brasileirão, Copa do Brasil, Libertadores, Champions, Copa do Mundo';
  $('stats').textContent = `Vitórias ${rec.w} · Empates ${rec.e} · Derrotas ${rec.l} · Gols ${rec.g}`;
 }
 function goMenu() { stopMatch(); renderMenu(); screen('menu'); }
@@ -130,11 +141,59 @@ for (const k of ['p1', 'p2']) {
 $('mAmis').onclick = () => openPick('amis');
 $('mPen').onclick = () => openPick('pen');
 $('mComp').onclick = () => openComp();
+$('mCria').onclick = () => openCria(null);
+
+/* --- criar time novo --- */
+const ICS = ['⚽', '🦁', '🦅', '🐯', '🐺', '🦈', '🐉', '⭐', '🔥', '⚡', '👑', '🐊', '🦜', '🐂', '🌊', '🌵', '🐝', '🦊', '🚀', '🏰'];
+const FORCA = [73, 76, 79, 83, 88];
+let CR = null, crApArm = false;
+const semAc = x => x.normalize('NFD').replace(/[̀-ͯ]/g, '');
+const siglaDe = n => { const w = semAc(n).toUpperCase().replace(/[^A-Z0-9 ]/g, '').split(' ').filter(Boolean); return (w.length > 1 ? w.map(x => x[0]).join('') : (w[0] || 'NOV')).slice(0, 3).padEnd(3, 'X'); };
+function openCria(id) {
+ audio(); const t = id && MEUS.find(x => x.id === id);
+ CR = t ? Object.assign({}, t) : { id: null, n: '', a: '', r: 79, c1: '#1d4dff', c2: '#ffffff', sh: '#ffffff', t: '#ffffff', p: 's', ic: '⚽', fm: 'e' };
+ crApArm = false; renderCria(); screen('cria');
+}
+function renderCria() {
+ const c = CR, prev = Object.assign({}, c, { a: c.a || siglaDe(c.n || 'Novo') });
+ $('crLista').innerHTML = MEUS.length ? MEUS.map(t => `<button class="tb${t.id === c.id ? ' sel' : ''}" data-id="${t.id}">${shield(t)}<span>${esc(t.n)}</span></button>`).join('') : '<p class="hint">Você ainda não criou nenhum time.</p>';
+ $('crSh').innerHTML = shield(prev, 'big'); $('crShirt').style.background = bgOf(c); $('crShirt').style.color = c.t; $('crShorts').style.background = c.sh;
+ if (document.activeElement !== $('crN')) $('crN').value = c.n; if (document.activeElement !== $('crA')) $('crA').value = c.a; $('crA').placeholder = siglaDe(c.n || 'Novo');
+ $('crFm').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.f === c.fm));
+ $('crIc').innerHTML = ICS.map(e => `<button class="${e === c.ic ? 'sel' : ''}" data-e="${e}">${e}</button>`).join('');
+ $('crR').querySelectorAll('button').forEach((b, i) => b.classList.toggle('sel', FORCA[i] === c.r));
+ for (const [k, el] of [['c1', 'crC1'], ['c2', 'crC2'], ['sh', 'crSht'], ['t', 'crTx']]) $(el).value = c[k];
+ $('crP').textContent = (PATS.find(p => p[0] === c.p) || PATS[0])[1];
+ $('crT').textContent = c.id ? 'Editar time' : 'Criar time novo'; $('crApaga').classList.toggle('hidden', !c.id); $('crApaga').textContent = 'Apagar este time';
+}
+$('crN').oninput = e => { CR.n = e.target.value.slice(0, 16); renderCria(); };
+$('crA').oninput = e => { CR.a = semAc(e.target.value).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3); e.target.value = CR.a; renderCria(); };
+for (const [k, el] of [['c1', 'crC1'], ['c2', 'crC2'], ['sh', 'crSht'], ['t', 'crTx']]) $(el).oninput = e => { CR[k] = e.target.value; renderCria(); };
+$('crP').onclick = () => { const i = PATS.findIndex(p => p[0] === CR.p); CR.p = PATS[(i + 1) % PATS.length][0]; renderCria(); };
+$('crFm').onclick = e => { const b = e.target.closest('button'); if (b) { CR.fm = b.dataset.f; renderCria(); } };
+$('crIc').onclick = e => { const b = e.target.closest('button'); if (b) { CR.ic = b.dataset.e; renderCria(); } };
+$('crR').onclick = e => { const b = e.target.closest('button'); if (b) { CR.r = FORCA[+b.dataset.r]; renderCria(); } };
+$('crLista').onclick = e => { const b = e.target.closest('button'); if (b) openCria(b.dataset.id); };
+$('crNovo').onclick = () => openCria(null);
+$('crBack').onclick = goMenu;
+$('crSalva').onclick = () => {
+ const c = CR; if (!c.n.trim()) c.n = 'Meu Time'; c.n = c.n.trim(); c.a = c.a || siglaDe(c.n); if (!c.id) c.id = 'm' + Date.now().toString(36);
+ const o = { id: c.id, n: c.n, a: c.a, r: c.r, c1: c.c1, c2: c.c2, sh: c.sh, t: c.t, p: c.p, ic: c.ic, fm: c.fm };
+ const i = MEUS.findIndex(x => x.id === o.id); if (i >= 0) MEUS[i] = o; else MEUS.push(o);
+ LS.set('ita-meus', MEUS); regMeus();
+ if (ELEN[o.id] && ELEN[o.id].pk) { ELEN[o.id].pk = { c1: o.c1, c2: o.c2, sh: o.sh, t: o.t, p: o.p }; saveElen(); }
+ LS.set('ita-last', o.id); openEqp(); // agora monta os jogadores: nomes, números, visual e capitão
+};
+$('crApaga').onclick = () => {
+ if (!crApArm) { crApArm = true; $('crApaga').textContent = 'Toque de novo para apagar'; return; }
+ const id = CR.id; MEUS = MEUS.filter(x => x.id !== id); LS.set('ita-meus', MEUS); delete ELEN[id]; saveElen(); regMeus();
+ if (LS.get('ita-last', '') === id) LS.set('ita-last', 'fla'); openCria(null);
+};
 
 /* --- escolha de times --- */
 let PK = null;
 function openPick(mode, comp) {
- audio(); const l = LS.get('ita-last', 'fla'), cats = comp ? COMP[comp].cats : Object.keys(CATS).filter(c => TEAMS.some(t => t.g === c));
+ audio(); const l = LS.get('ita-last', 'fla'), cats = (comp ? COMP[comp].cats : Object.keys(CATS)).filter(c => TEAMS.some(t => t.g === c) && !(mode === 'online' && c === 'm'));
  const sel = TB[l] && cats.includes(TB[l].g) ? l : TEAMS.find(t => cats.includes(t.g)).id;
  PK = { mode, comp, cats, step: 'me', me: null, sel }; PK.cat = TB[PK.sel].g; renderPick(); screen('pick');
 }
@@ -153,7 +212,7 @@ $('pkGo').onclick = () => {
  if (PK.mode === 'online') { PKO.me = PK.sel; LS.set('ita-last', PK.sel); openOnl(); return; }
  if (PK.step === 'me') {
   PK.me = PK.sel; LS.set('ita-last', PK.me);
-  if (PK.mode === 'amis' || PK.mode === 'pen') { PK.step = 'opp'; PK.sel = shuffle(grupo(PK.me).filter(t => t.id !== PK.me))[0].id; renderPick(); return; }
+  if (PK.mode === 'amis' || PK.mode === 'pen') { PK.step = 'opp'; const gs = grupo(PK.me).filter(t => t.id !== PK.me); PK.sel = shuffle(gs.length ? gs : TEAMS.filter(t => t.g === 'c'))[0].id; PK.cat = TB[PK.sel].g; renderPick(); return; }
   if (PK.mode === 'tor') { const T = novoTorneio(PK.comp, PK.me); openHub(T.id); return; }
  }
  startMatch(PK.me, PK.sel, { mode: PK.mode });
@@ -166,10 +225,11 @@ function pens() { let a = 0, b = 0; for (let i = 0; i < 5; i++) { a += Math.rand
 
 /* ================= competições (várias salvas ao mesmo tempo) ================= */
 const COMP = {
- bra: { n: 'Brasileirão', ic: '🇧🇷', d: '20 clubes, 38 rodadas (turno e returno)', cats: ['c'] },
- cdb: { n: 'Copa do Brasil', ic: '🏆', d: 'Mata-mata com jogos de ida e volta', cats: ['c'] },
- lib: { n: 'Libertadores', ic: '🌎', d: '32 clubes: grupos e mata-mata, final em jogo único', cats: ['c', 'sa'] },
- ucl: { n: 'Champions League', ic: '⭐', d: '36 clubes: fase de liga, playoff e mata-mata', cats: ['eu'] },
+ car: { n: 'Carreira', ic: '🌟', d: 'Brasileirão → Libertadores → Copa Intercontinental, temporada após temporada', cats: ['c', 'm'] },
+ bra: { n: 'Brasileirão', ic: '🇧🇷', d: '20 clubes, 38 rodadas (turno e returno)', cats: ['c', 'm'] },
+ cdb: { n: 'Copa do Brasil', ic: '🏆', d: 'Mata-mata com jogos de ida e volta', cats: ['c', 'm'] },
+ lib: { n: 'Libertadores', ic: '🌎', d: '32 clubes: grupos e mata-mata, final em jogo único', cats: ['c', 'sa', 'm'] },
+ ucl: { n: 'Champions League', ic: '⭐', d: '36 clubes: fase de liga, playoff e mata-mata', cats: ['eu', 'm'] },
  wc: { n: 'Copa do Mundo', ic: '🌍', d: '48 seleções: 12 grupos, mata-mata até a final', cats: ['s'] },
 };
 let TORS = LS.get('ita-tors', []);
@@ -245,11 +305,14 @@ function proxMata(f, pernas, et, pernasFinal, etFinal) {
  return faseMata(NOMES_MATA[n] || 'Mata-mata', parear(w), n === 2 ? pernasFinal : pernas, n === 2 ? etFinal : et);
 }
 // regras de cada competição
+// os 20 do Brasileirão (um time criado entra no lugar do mais fraco)
+function clubesBR(my) { const ids = TEAMS.filter(t => t.g === 'c').map(t => t.id); if (!ids.includes(my)) { ids.sort((a, b) => TB[a].r - TB[b].r); ids[0] = my; } return ids; }
 const NOVO = {
- bra(my) { const ids = TEAMS.filter(t => t.g === 'c').map(t => t.id); return [faseLiga('Brasileirão', [ids], true)]; },
+ bra(my) { return [faseLiga('Brasileirão', [clubesBR(my)], true)]; },
+ car(my) { return [faseLiga('Brasileirão', [clubesBR(my)], true)]; },
  cdb(my) { const out = shuffle(TEAMS.filter(t => t.g === 'c' && t.id !== my).map(t => t.id)).slice(0, 15); return [faseMata('Oitavas de final', parear(shuffle([my, ...out])), 2, false)]; },
  lib(my) {
-  const br = [my, ...TEAMS.filter(t => t.g === 'c' && t.id !== my).sort((a, b) => b.r - a.r).map(t => t.id)].filter(id => TB[id].g === 'c').slice(0, 6), sa = TEAMS.filter(t => t.g === 'sa').map(t => t.id);
+  const br = [my, ...TEAMS.filter(t => t.g === 'c' && t.id !== my).sort((a, b) => b.r - a.r).map(t => t.id)].filter(id => id === my || TB[id].g === 'c').slice(0, 6), sa = TEAMS.filter(t => t.g === 'sa').map(t => t.id);
   let ids = [...new Set([...(TB[my].g === 'sa' ? [my] : []), ...br, ...sa])].slice(0, 32); if (!ids.includes(my)) ids[31] = my;
   return [faseLiga('Fase de grupos', potes(ids, 8), true)];
  },
@@ -261,7 +324,36 @@ const NOVO = {
   return [faseLiga('Fase de grupos', G, false)];
  },
 };
+const perdedor = t => t.w === t.a ? t.b : t.a;
+function campeaoEuropa() { const ids = TEAMS.filter(t => t.g === 'eu').map(t => t.id); if (!ids.length) return null; const U = { tipo: 'ucl', my: '-', fases: NOVO.ucl(ids[0]), fi: 0, done: false, champ: null, est: {}, ult: [] }; let n = 0; while (!U.done && n++ < 300) fechaDia(U); return U.champ || ids[0]; }
 const PROX = {
+ car(T, f) {
+  const my = T.my;
+  if (T.etapa === 'bra') {
+   const o = classif(f, ''), pos = o.indexOf(my) + 1; T.hist.push(`🇧🇷 Brasileirão: ${pos}º lugar`); if (pos === 1) T.tit.push(`🏆 Brasileirão (temporada ${T.temp})`);
+   if (pos > 6) { T.hist.push('Ficou fora do G-6: sem Libertadores nesta temporada'); return null; }
+   T.etapa = 'lib'; const ids = [...o.slice(0, 6), ...TEAMS.filter(t => t.g === 'sa').map(t => t.id)].slice(0, 32);
+   return faseLiga('Libertadores: grupos', potes(ids, 8), true);
+  }
+  if (T.etapa === 'lib') {
+   const nx = PROX.lib(T, f); if (nx) { nx.nome = 'Libertadores: ' + nx.nome; return nx; }
+   const fin = f.ties[0], w = fin.w;
+   if (w !== my) { T.hist.push(fin.a === my || fin.b === my ? '🌎 Libertadores: vice-campeão' : `🌎 Libertadores: eliminado (campeão: ${TB[w].n})`); return null; }
+   T.hist.push('🌎 Libertadores: CAMPEÃO!'); T.tit.push(`🏆 Libertadores (temporada ${T.temp})`);
+   T.etapa = 'int'; T.uclW = campeaoEuropa(); T.hist.push(`⭐ Campeão da Champions: ${TB[T.uclW] ? TB[T.uclW].n : '?'}`);
+   const am = shuffle(TEAMS.filter(t => t.cf === 'am'))[0];
+   return faseMata('Intercontinental: Dérbi das Américas', [[my, am.id]], 1, true, ['Dérbi das Américas']);
+  }
+  if (T.etapa === 'int') {
+   const w = f.ties[0].w;
+   if (f.nome.includes('Dérbi')) { if (w !== my) T.hist.push('🌍 Intercontinental: eliminado no Dérbi das Américas'); const aa = shuffle(TEAMS.filter(t => t.cf === 'aa'))[0]; return faseMata('Intercontinental: Desafio', [[w, aa.id]], 1, true, ['Desafio Intercontinental']); }
+   if (f.nome.includes('Desafio')) { if (w !== my && (f.ties[0].a === my || f.ties[0].b === my)) T.hist.push('🌍 Intercontinental: eliminado no Desafio'); return faseMata('Intercontinental: Final', [[w, T.uclW]], 1, true, ['Final Intercontinental']); }
+   if (w === my) { T.hist.push('🌍 Copa Intercontinental: CAMPEÃO DO MUNDO!'); T.tit.push(`🌍 Mundial (temporada ${T.temp})`); }
+   else T.hist.push(`🌍 Copa Intercontinental: campeão ${TB[w].n}`);
+   return null;
+  }
+  return null;
+ },
  bra: () => null,
  cdb: (T, f) => proxMata(f, 2, false, 2, false),
  lib(T, f) {
@@ -292,11 +384,15 @@ function podio(T) {
  if (f.tipo === 'liga') return classif(f, '').slice(0, 3);
  const fin = f.ties[f.ties.length - 1], vice = fin.w === fin.a ? fin.b : fin.a;
  if (f.nome === 'Finais') return [fin.w, vice, f.ties[0].w];
- const sf = T.fases[T.fases.length - 2]; let ter = null; if (sf && sf.tipo === 'mata') { const l = sf.ties.map(t => ({ l: t.w === t.a ? t.b : t.a, d: t.ag ? Math.abs(t.ag[0] - t.ag[1]) : 0 })).sort((x, y) => x.d - y.d || TB[y.l].r - TB[x.l].r); ter = l[0] && l[0].l; }
+ return podioMata(f, T.fases[T.fases.length - 2]);
+}
+function podioMata(f, sf) {
+ const fin = f.ties[f.ties.length - 1], vice = fin.w === fin.a ? fin.b : fin.a; let ter = null; if (sf && sf.tipo === 'mata') { const l = sf.ties.map(t => ({ l: t.w === t.a ? t.b : t.a, d: t.ag ? Math.abs(t.ag[0] - t.ag[1]) : 0 })).sort((x, y) => x.d - y.d || TB[y.l].r - TB[x.l].r); ter = l[0] && l[0].l; }
  return [fin.w, vice, ter].filter(Boolean);
 }
 function novoTorneio(tipo, my) {
  const T = { id: 't' + Date.now(), tipo, my, nome: COMP[tipo].n, fases: NOVO[tipo](my), fi: 0, done: false, champ: null, est: {}, ult: [], criado: Date.now() };
+ if (tipo === 'car') Object.assign(T, { etapa: 'bra', temp: 1, hist: [], tit: [], anos: [] });
  TORS.unshift(T); saveTors(); return T;
 }
 // registra o meu jogo (gols de verdade com artilheiro e assistência) e fecha a rodada
@@ -305,6 +401,23 @@ function registraMeu(T, a, c, pk, gols) {
  if (S && S.prDisp) m.pr = true;
  for (const g of gols || []) { if (g.i != null) marcaEst(T, g.t, g.i, 0); if (g.a != null) marcaEst(T, g.t, g.a, 1); }
  fechaDia(T);
+}
+// carreira: o que aconteceu quando uma etapa terminou (mensagem e cerimônia do título)
+function carEvento(T, et0) {
+ const my = T.my;
+ if (et0 === 'bra' && (T.etapa !== 'bra' || T.done)) {
+  const o = classif(T.fases[0], ''), pos = o.indexOf(my) + 1;
+  return { msg: `Fim do Brasileirão: ${pos}º lugar. ` + (T.etapa === 'lib' ? 'Vaga na Libertadores!' : 'Ficou fora da Libertadores.'), title: pos === 1 ? 'CAMPEÃO BRASILEIRO!' : T.etapa === 'lib' ? 'VAGA NA LIBERTADORES!' : null, emo: pos === 1 ? '🏆' : '🎉', cer: pos === 1 ? { top: o.slice(0, 3), nome: 'Brasileirão' } : null };
+ }
+ if (et0 === 'lib' && (T.etapa !== 'lib' || T.done)) {
+  const ls = T.fases.filter(f => f.nome.startsWith('Libertadores')), top = podioMata(ls[ls.length - 1], ls[ls.length - 2]), won = top[0] === my;
+  return { msg: won ? 'CAMPEÃO DA LIBERTADORES! Agora vem a Copa Intercontinental!' : `Campeão da Libertadores: ${TB[top[0]].n}.`, title: won ? 'CAMPEÃO DA LIBERTADORES!' : null, emo: '🏆', cer: won ? { top, nome: 'Libertadores' } : null };
+ }
+ if (et0 === 'int' && T.done) {
+  const is = T.fases.filter(f => f.nome.startsWith('Intercontinental')), fin = is[is.length - 1].ties[0], won = fin.w === my, top = [fin.w, perdedor(fin), perdedor(is[is.length - 2].ties[0])];
+  return { msg: won ? 'CAMPEÃO DO MUNDO! Seu time ganhou a Copa Intercontinental!' : `Campeão do mundo: ${TB[fin.w].n}.`, title: won ? 'CAMPEÃO DO MUNDO!' : null, emo: '🌍', cer: won ? { top, nome: 'Copa Intercontinental' } : null };
+ }
+ return null;
 }
 // eliminado: simula até o fim
 function simulaResto(T) { let n = 0; while (!T.done && n++ < 400) { const m = meuJogo(T); if (m && eliminado(T) === false) break; fechaDia(T); } }
@@ -329,6 +442,7 @@ function tabelaHTML(T, f, g, zonas) {
 const ZONAS = {
  bra: [(i, n) => i < 4 ? 'g4' : i < 6 ? 'g6' : i >= n - 4 ? 'z4' : '', 'Verde: Libertadores · Verde claro: pré-Libertadores · Vermelho: rebaixamento'],
  lib: [i => i < 2 ? 'g4' : '', 'Os 2 primeiros de cada grupo vão para as oitavas'],
+ carb: [(i, n) => i < 6 ? 'g4' : i >= n - 4 ? 'z4' : '', 'Verde: vaga na Libertadores (até o 6º) · Vermelho: rebaixamento'],
  wc: [i => i < 2 ? 'g4' : i === 2 ? 'g6' : '', 'Os 2 primeiros e os 8 melhores terceiros vão para o mata-mata'],
  ucl: [i => i < 8 ? 'g4' : i < 24 ? 'g6' : 'z4', 'Verde: oitavas direto · Verde claro: playoff · Vermelho: eliminado'],
 };
@@ -346,7 +460,7 @@ function estHTML(T, k) {
 function renderHub() {
  const T = torDe(HUB); if (!T) { goMenu(); return; }
  const my = TB[T.my], f = fase(T), m = meuJogo(T); let left = '';
- $('hubT').textContent = T.nome;
+ $('hubT').textContent = T.tipo === 'car' ? `Carreira · Temporada ${T.temp}` : T.nome;
  if (!T.done && m) {
   const n = nextOpp(), op = TB[n.op], dia = f.dias.length > 1 ? (f.tipo === 'liga' ? `Rodada ${f.d + 1} de ${f.dias.length}` : f.pernas === 2 ? (f.d ? 'Jogo de volta' : 'Jogo de ida') : 'Jogo único') : 'Jogo único';
   const info = n.dec ? (n.dec.agg[0] + n.dec.agg[1] || f.pernas === 2 ? `Ida: ${n.dec.agg[0]} x ${n.dec.agg[1]} · ` : '') + (n.dec.et ? 'empate: prorrogação e pênaltis' : 'empate no agregado: pênaltis') : '';
@@ -358,6 +472,8 @@ function renderHub() {
   left = `<div class="next"><div style="font-size:48px">😎</div><div class="big" style="font-size:28px">Seu time já está nas oitavas!</div><div class="rd">Os 8 primeiros da fase de liga folgam enquanto os outros jogam o playoff</div><button class="go" id="hubPula">Ver o playoff</button></div>`;
  } else if (!T.done) {
   left = `<div class="next"><div style="font-size:48px">😢</div><div class="big" style="font-size:28px">Seu time foi eliminado</div><div class="rd">Veja como termina a competição</div><button class="go" id="hubSim">Simular até o fim</button></div>`;
+ } else if (T.tipo === 'car') {
+  left = `<div class="next"><div style="font-size:48px">${T.tit.some(x => x.includes('temporada ' + T.temp + ')')) ? '🏆' : '📋'}</div><div class="big" style="font-size:28px">Fim da temporada ${T.temp}</div><div class="hist">${T.hist.map(x => `<div>${esc(x)}</div>`).join('')}</div>${T.tit.length ? `<span class="l">Títulos da carreira (${T.tit.length})</span><div class="hist">${T.tit.map(x => `<div>${esc(x)}</div>`).join('')}</div>` : ''}<button class="go" id="hubProx">Próxima temporada ▶</button></div>`;
  } else {
   const won = T.champ === T.my;
   left = `<div class="next"><div style="font-size:56px">${won ? '🏆' : '⚽'}</div><div class="big" style="font-size:30px">${won ? 'CAMPEÃO!' : 'Competição encerrada'}</div><div class="rd">Campeão: ${esc(TB[T.champ].n)}</div><button class="go" id="hubNew">Jogar de novo</button></div>`;
@@ -368,7 +484,7 @@ function renderHub() {
  const abas = T.fases.map((x, i) => [String(i), x.nome]).concat([['g', '⚽ Artilharia'], ['a', '👟 Assistências']]); if (HUBV == null) HUBV = String(T.fi);
  let right = `<div class="tabs hubt">${abas.map(([k, n]) => `<button data-v="${k}" class="${HUBV === k ? 'sel' : ''}">${esc(n)}</button>`).join('')}</div><div class="scroll">`;
  if (HUBV === 'g' || HUBV === 'a') right += estHTML(T, HUBV === 'a' ? 1 : 0);
- else { const fv = T.fases[+HUBV] || f, z = ZONAS[T.tipo];
+ else { const fv = T.fases[+HUBV] || f, z = ZONAS[T.tipo === 'car' ? (fv.nome === 'Brasileirão' ? 'carb' : 'lib') : T.tipo];
   if (fv.tipo === 'liga') { right += Object.keys(fv.tabs).map(g => tabelaHTML(T, fv, g, z && z[0])).join(''); if (z) right += `<div class="leg">${z[1]}</div>`; }
   else right += mataHTML(T, fv); }
  $('hubB').innerHTML = `<div>${left}</div><div>${right}</div></div>`;
@@ -379,13 +495,14 @@ $('hubB').onclick = e => {
  if (b.id === 'hubPlay') { const n = nextOpp(); startMatch(n.me, n.op, { mode: 'tor', tid: T.id, agg: n.dec ? n.dec.agg : null, decisivo: !!n.dec, prorr: !!(n.dec && n.dec.et) }); }
  if (b.id === 'hubPula') { while (!T.done && !meuJogo(T)) fechaDia(T); saveTors(); renderHub(); }
  if (b.id === 'hubSim') { simulaResto(T); saveTors(); renderHub(); }
+ if (b.id === 'hubProx') { T.anos.push({ temp: T.temp, hist: T.hist }); Object.assign(T, { temp: T.temp + 1, etapa: 'bra', hist: [], fases: NOVO.car(T.my), fi: 0, done: false, champ: null, est: {}, ult: [], uclW: null }); HUBV = null; saveTors(); renderHub(); return; }
  if (b.id === 'hubNew') { const nt = novoTorneio(T.tipo, T.my); openHub(nt.id); }
  if (b.id === 'hubQuit') { if (!quitArm) { quitArm = true; b.textContent = 'Toque de novo para apagar'; return; } TORS = TORS.filter(t => t !== T); saveTors(); openComp(); }
 };
 $('hubBack').onclick = () => openComp();
 // tela de competições: as salvas e as novas
 function openComp() {
- audio(); const fx = T => T.done ? (T.champ === T.my ? '🏆 Campeão!' : `Encerrada · campeão ${TB[T.champ].a}`) : eliminado(T) ? 'Eliminado · ver o resto' : `${fase(T).nome}${fase(T).tipo === 'liga' && fase(T).dias.length > 1 ? ` · rodada ${fase(T).d + 1}/${fase(T).dias.length}` : ''}`;
+ audio(); const fx = T => T.tipo === 'car' ? `Temporada ${T.temp} · ${T.done ? 'fim da temporada' : fase(T).nome}` : T.done ? (T.champ === T.my ? '🏆 Campeão!' : `Encerrada · campeão ${TB[T.champ].a}`) : eliminado(T) ? 'Eliminado · ver o resto' : `${fase(T).nome}${fase(T).tipo === 'liga' && fase(T).dias.length > 1 ? ` · rodada ${fase(T).d + 1}/${fase(T).dias.length}` : ''}`;
  $('compL').innerHTML = TORS.length ? TORS.filter(T => TB[T.my]).map(T => `<button class="mode" data-t="${T.id}"><span class="ic">${COMP[T.tipo] ? COMP[T.tipo].ic : '🏆'}</span>${shield(TB[T.my])}<span><b>${esc(T.nome)}</b><small>${esc(TB[T.my].n)} · ${fx(T)}</small></span></button>`).join('') : '<p class="hint">Nenhuma competição salva ainda. Escolha uma nova abaixo!</p>';
  $('compN').innerHTML = Object.entries(COMP).map(([k, c]) => `<button class="mode" data-n="${k}"><span class="ic">${c.ic}</span><span><b>${c.n}</b><small>${c.d}</small></span></button>`).join('');
  screen('comp');
@@ -1978,14 +2095,14 @@ function sync(dt, now) {
   else if (p.stun > 0) m.body.rotation.z = Math.sin(now * 22) * .18;
   if (S.ph === 'goal' && p.team === S.lastGoal && p.role !== 'gk') { m.arms[0].rotation.x = m.arms[1].rotation.x = -2.6; }
   if (S.ph === 'goal' && S.cel && S.cel.p === p) celPose(m, S.cel);
-  if (p.dv) { const D = p.dv, u = D.t > 0 ? 1 - D.t / D.dur : 1, ang = 1.45 * Math.min(1, u * 2.4), voo = D.t > 0 ? Math.sin(Math.min(1, u * 1.5) * Math.PI) : 0, lift = voo * 26, sd = Math.sign(D.side * -Math.sin(m.g.rotation.y)) || 1;
+  if (p.dv) { m.g.rotation.y = sgn(p) > 0 ? Math.PI / 2 : -Math.PI / 2; /* no pulo ele fica sempre de frente para o campo: cai de lado, nunca para frente/trás */ const D = p.dv, u = D.t > 0 ? 1 - D.t / D.dur : 1, ang = 1.45 * Math.min(1, u * 2.4), voo = D.t > 0 ? Math.sin(Math.min(1, u * 1.5) * Math.PI) : 0, lift = voo * 26, sd = Math.sign(D.side * -Math.sin(m.g.rotation.y)) || 1;
    const pou = D.t <= 0 && D.t > -.28 ? Math.sin(-D.t / .28 * Math.PI) * 4 : 0; // quique ao cair no chão
-   m.body.rotation.z = -sd * ang; m.body.position.y = lift + pou; m.body.rotation.x = -.3 * voo; m.arms[0].rotation.x = m.arms[1].rotation.x = -2.9;
+   m.body.rotation.z = -sd * ang; m.body.position.y = lift + pou; m.body.rotation.x = 0; m.arms[0].rotation.x = m.arms[1].rotation.x = -2.9;
    if (p.hands) { m.arms[0].rotation.z = .42; m.arms[1].rotation.z = -.42; }
    if (!p.hands) { const ab = .18 + .22 * voo; m.arms[0].rotation.z = -ab; m.arms[1].rotation.z = ab; } // mãos abertas buscando a bola
-   if (m.legs[0].knee) { m.legs[0].knee.rotation.x = .9 * voo; m.legs[1].knee.rotation.x = .2 * voo; }
+   if (m.legs[0].knee) { m.legs[0].knee.rotation.x = .45 * voo; m.legs[1].knee.rotation.x = .15; }
    if (S.ph === 'goal' && p.team !== S.lastGoal && !p.hands && D.t < -.35) { const q = Math.abs(Math.sin(now * 7)); m.arms[0].rotation.x = -2.9 + q * 1.1; m.arms[1].rotation.x = -2.9 + (1 - q) * 1.1; } // caído, bate no chão
-   m.legs[0].rotation.x = .3 + .55 * voo; m.legs[1].rotation.x = -.3 - .45 * voo; }
+   m.legs[0].rotation.x = .15 + .2 * voo; m.legs[1].rotation.x = -.1; const pl = .25 * voo; m.legs[0].rotation.z = -pl; m.legs[1].rotation.z = pl; }
   else if (p.enc > 0 && !p.hands) { const e = Math.sin(Math.min(1, (.55 - p.enc) / .2) * Math.PI / 2); m.body.position.y = -3 * e; m.body.rotation.x = .25 * e; m.arms[0].rotation.x = m.arms[1].rotation.x = -1.3 * e; if (m.arms[0].elbow) m.arms[0].elbow.rotation.x = m.arms[1].elbow.rotation.x = -.8 * e; if (m.legs[0].knee) { m.legs[0].knee.rotation.x = m.legs[1].knee.rotation.x = .7 * e; m.legs[0].rotation.x = m.legs[1].rotation.x = -.35 * e; } }
   else if (p.hands) { m.arms[0].rotation.x = m.arms[1].rotation.x = -1.35; if (m.arms[0].elbow) m.arms[0].elbow.rotation.x = m.arms[1].elbow.rotation.x = -.9; }
   for (const q of m.arms) if (q.elbow && q.rotation.x < -2) q.elbow.rotation.x = -.15; // braço levantado fica esticado
@@ -2082,10 +2199,12 @@ function finishMatch() {
  if (ctx.mode === 'tor') {
   const T = torDe(ctx.tid);
   if (T && !T.done && meuJogo(T)) {
-   const f0 = fase(T), nm = f0.nome; registraMeu(T, a, c, pk, S.gols); saveTors();
+   const f0 = fase(T), nm = f0.nome, et0 = T.etapa; registraMeu(T, a, c, pk, S.gols); saveTors();
    const vivo = !eliminado(T), ag = ctx.agg ? [a + ctx.agg[0], c + ctx.agg[1]] : null;
    msg = (ag ? `Agregado ${ag[0]} x ${ag[1]}. ` : '') + (pk ? `Pênaltis ${pk[0]} x ${pk[1]}. ` : '');
-   if (T.done) { msg += T.champ === T.my ? `Você é CAMPEÃO da ${T.nome}!` : `Campeão: ${TB[T.champ].n}.`; if (T.champ === T.my) { title = 'CAMPEÃO!'; emo = '🏆'; } cerInfo = { top: podio(T), nome: T.nome }; }
+   const cc = T.tipo === 'car' ? carEvento(T, et0) : null;
+   if (cc) { msg += cc.msg; if (cc.title) { title = cc.title; emo = cc.emo; } cerInfo = cc.cer; }
+   else if (T.done) { msg += T.champ === T.my ? `Você é CAMPEÃO da ${T.nome}!` : `Campeão: ${TB[T.champ].n}.`; if (T.champ === T.my) { title = 'CAMPEÃO!'; emo = '🏆'; } cerInfo = { top: podio(T), nome: T.nome }; }
    else if (fase(T).tipo === 'liga' && f0 === fase(T)) { const tb = Object.values(fase(T).tabs).find(x => x[T.my]); if (tb) { const pos = ordTab(tb).findIndex(x => x.id === T.my) + 1; msg += `Você está em ${pos}º lugar com ${tb[T.my].p} pontos.`; } }
    else if (!vivo) { msg += `Eliminado na fase: ${nm}.`; title = ctx.decisivo ? 'Eliminado!' : title; emo = '💪'; }
    else if (fase(T).nome !== nm) msg += `Classificado! Próxima fase: ${fase(T).nome}.`;
@@ -2625,6 +2744,7 @@ const lookDe = (id, i) => { const e = ELEN[id]; return Object.assign(lookPadrao(
 function renderEqp() {
  const id = EQ.id, t = TB[id], e = eqData(id), k = kitFor(id);
  $('eqTeam').innerHTML = `${shield(t)}<span>${esc(t.n)}</span><b>›</b>`;
+ $('eqCria').classList.toggle('hidden', t.g !== 'm');
  $('eqKit').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.k === e.kit));
  $('eqShirt').style.background = bgOf(k); $('eqShirt').style.color = k.t; $('eqShirt').textContent = e.num[e.cap] || 10; $('eqShorts').style.background = k.sh;
  $('eqPers').classList.toggle('hidden', e.kit !== 'pers');
@@ -2636,6 +2756,7 @@ function renderEqp() {
 }
 function openEqp() { audio(); const l = LS.get('ita-last', 'fla'); EQ = { id: TB[l] ? l : 'fla', sel: null }; $('eqPick').classList.add('hidden'); renderEqp(); screen('eqp'); }
 $('mEqp').onclick = openEqp;
+$('eqCria').onclick = () => { saveElen(); openCria(EQ.id); };
 $('eqBack').onclick = () => { saveElen(); goMenu(); };
 $('eqTeam').onclick = () => { $('eqPick').classList.toggle('hidden'); $('eqPick').innerHTML = Object.keys(CATS).filter(g => TEAMS.some(t => t.g === g)).map(g => `<h3>${CATS[g]}</h3><div class="tg">` + TEAMS.filter(t => t.g === g).map(t => `<button class="tb${t.id === EQ.id ? ' sel' : ''}" data-id="${t.id}">${shield(t)}<span>${esc(t.n)}</span></button>`).join('') + '</div>').join(''); };
 $('eqPick').onclick = ev => { const b = ev.target.closest('button'); if (!b) return; saveElen(); EQ = { id: b.dataset.id, sel: null }; $('eqPick').classList.add('hidden'); renderEqp(); };

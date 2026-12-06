@@ -229,6 +229,16 @@ body.var canvas{filter:saturate(.55) contrast(1.05)}
 .sh{flex:none;display:grid;place-items:center;width:44px;height:50px;clip-path:polygon(0 0,100% 0,100% 64%,50% 100%,0 64%);position:relative}
 .sh b{font:13px 'Lilita One',Impact,sans-serif;font-weight:400;background:#000b;color:#fff;padding:1px 4px;border-radius:5px;margin-top:-6px}
 .sh.big{width:64px;height:72px}.sh.big b{font-size:18px}
+.sh.f-r{clip-path:circle(50%)}.sh.f-q{clip-path:inset(4% round 22%)}
+.sh i{font-style:normal;font-size:18px;line-height:1;filter:drop-shadow(0 1px 1px #0008)}.sh:has(i){grid-template-rows:auto auto;align-content:center;gap:1px}.sh:has(i) b{margin-top:0;font-size:10px}
+.sh.big i{font-size:28px}.sh.big:has(i) b{font-size:14px}.sh.sm i{font-size:12px}.eqt .sh i{font-size:12px}.eqt .sh:has(i) b{display:none}
+.crw{display:flex;gap:16px;max-width:1040px;margin:auto;align-items:flex-start}.crf{flex:1.4;background:#0006;border-radius:16px;padding:14px}.crm{flex:1}
+.crp{display:flex;align-items:center;justify-content:center;gap:24px;margin-bottom:8px}.crp .kitp{display:flex;flex-direction:column;align-items:center}
+.crl{display:flex;flex-direction:column;gap:4px;font-weight:900;font-size:14px;margin-top:8px}.crl input{height:42px;border:0;border-radius:10px;padding:0 12px;font:900 18px Nunito,sans-serif;background:#ffffffe8;color:#222}
+.cric{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;margin-top:8px}.cric button{height:44px;border:3px solid transparent;border-radius:10px;background:#ffffff18;font-size:24px}.cric button.sel{border-color:#ffd23f;background:#ffd23f40}
+.crc{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-weight:900;font-size:13px}.crc label{display:flex;align-items:center;justify-content:space-between;background:#0006;border-radius:8px;padding:4px 6px}.crc input{width:34px;height:28px;border:0;padding:0;background:none}.crc .cyc{grid-column:1/-1}
+.crm .tg{display:grid;gap:6px}.hist{display:grid;gap:4px;margin-top:8px;text-align:left}.hist div{background:#00000030;border-radius:8px;padding:5px 10px;font-weight:800}
+@media (max-width:700px){.crw{flex-direction:column}.crf,.crm{width:100%;box-sizing:border-box}}
 .sh.sm{width:22px;height:25px}.sh.sm b{display:none}
 .tg{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;max-width:1040px;margin:auto}
 .tb{display:flex;flex-direction:column;align-items:center;gap:4px;border:3px solid transparent;border-radius:14px;background:#00000030;padding:8px 4px;font-weight:900;font-size:14px}
@@ -309,6 +319,7 @@ body.var canvas{filter:saturate(.55) contrast(1.05)}
    <button class="mode" id="mPen"><span class="ic">🥅</span><span><b>Pênaltis</b><small>Disputa de pênaltis direto</small></span></button>
   <button class="mode" id="mOnl"><span class="ic">🌐</span><span><b>Online com amigo</b><small>Crie uma sala ou entre com o código</small></span></button>
   <button class="mode" id="mEqp"><span class="ic">👕</span><span><b>Meu time</b><small>Nomes, números, escalação e camisa</small></span></button>
+  <button class="mode" id="mCria"><span class="ic">🛡️</span><span><b>Criar time</b><small>Seu próprio time: nome, escudo, cores e jogadores</small></span></button>
   <button class="mode" id="mCtl"><span class="ic">🎮</span><span><b>Controles</b><small>Botões, joystick, câmera e goleiro</small></span></button>
   </div>
   <div class="stats" id="stats"></div>
@@ -343,6 +354,24 @@ body.var canvas{filter:saturate(.55) contrast(1.05)}
  <div class="top"><button class="back" id="compBack" aria-label="Voltar">←</button><h2>Competições</h2></div>
  <div class="compw"><span class="l">Suas competições salvas</span><div id="compL" class="modes"></div><span class="l">Começar uma nova</span><div id="compN" class="modes"></div></div>
 </div>
+<div class="screen hidden" id="cria">
+ <div class="top"><button class="back" id="crBack" aria-label="Voltar">←</button><h2 id="crT">Criar time</h2></div>
+ <div class="crw">
+  <div class="crf">
+   <div class="crp"><span id="crSh"></span><div class="kitp"><div id="crShirt" class="shirt">10</div><div id="crShorts" class="shorts"></div></div></div>
+   <label class="crl">Nome do time <input id="crN" maxlength="16" placeholder="Ex.: Tubarões FC"></label>
+   <label class="crl">Sigla <input id="crA" maxlength="3"></label>
+   <span class="l">Escudo</span><div class="tabs" id="crFm"><button data-f="e">Escudo</button><button data-f="r">Redondo</button><button data-f="q">Quadrado</button></div>
+   <div class="cric" id="crIc"></div>
+   <span class="l">Uniforme</span>
+   <div class="crc"><label>Cor 1 <input type="color" id="crC1"></label><label>Cor 2 <input type="color" id="crC2"></label><label>Calção <input type="color" id="crSht"></label><label>Número <input type="color" id="crTx"></label><button class="cyc" id="crP"></button></div>
+   <span class="l">Força do time</span><div class="tabs" id="crR"><button data-r="0">★</button><button data-r="1">★★</button><button data-r="2">★★★</button><button data-r="3">★★★★</button><button data-r="4">★★★★★</button></div>
+   <button class="go" id="crSalva">Salvar e montar os jogadores ▶</button>
+   <button class="go red hidden" id="crApaga">Apagar este time</button>
+  </div>
+  <div class="crm"><span class="l">Seus times</span><div id="crLista" class="tg"></div><button class="go red" id="crNovo">＋ Criar outro time</button></div>
+ </div>
+</div>
 <div class="screen hidden" id="hub">
  <div class="top"><button class="back" id="hubBack" aria-label="Voltar">←</button><h2 id="hubT">Campeonato</h2></div>
  <div class="wrap" id="hubB"></div>
@@ -359,7 +388,7 @@ body.var canvas{filter:saturate(.55) contrast(1.05)}
 </div>
 
 <div class="screen hidden" id="eqp">
- <div class="top"><button class="back" id="eqBack" aria-label="Voltar">←</button><h2>Meu time</h2><button class="eqt" id="eqTeam"></button><button class="cb" id="eqReset" aria-label="Restaurar padrão">↺</button></div>
+ <div class="top"><button class="back" id="eqBack" aria-label="Voltar">←</button><h2>Meu time</h2><button class="eqt" id="eqTeam"></button><button class="cb hidden" id="eqCria" aria-label="Editar escudo e cores">🛡️</button><button class="cb" id="eqReset" aria-label="Restaurar padrão">↺</button></div>
  <div id="eqPick" class="hidden"></div>
  <div class="eqw">
   <div class="eqk">
