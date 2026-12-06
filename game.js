@@ -2189,13 +2189,16 @@ function btns() {
  $('b2').classList.toggle('cd', !!c && m !== 'a' && c.lc > 0); $('b4').classList.toggle('cd', !!c && m === 'a' && c.bc > 0); $('s3').classList.toggle('cd', !!c && m === 'a' && c.bc > 0); $('sk').classList.toggle('off', m !== 'a');
  if (m === lastMode) return; lastMode = m; btnHTML(m, $('ctl'));
 }
-function pauseGame() { if (!S || paused || (!run && !NET.guest)) return; if (onPause) onPause(); paused = true; $('pzWho').textContent = ''; screen('pause'); ambOff(); if (NET.on) netR({ t: 'pz', on: 1 }); }
-function resume() { paused = false; screen(null); audio(); ambOn(); last = performance.now(); if (NET.on) netR({ t: 'pz', on: 0 }); }
+// online: só quem pausou pode voltar ao jogo; o outro espera (pode fazer as trocas dele enquanto isso)
+var pzDono = null;
+function pzBotao() { const r = $('resume'), esp = NET.on && pzDono === 'amigo'; r.disabled = esp; r.style.opacity = esp ? .55 : 1; r.textContent = esp ? '⏳ Esperando seu amigo voltar...' : 'Continuar'; }
+function pauseGame() { if (!S || paused || (!run && !NET.guest)) return; if (onPause) onPause(); paused = true; pzDono = 'eu'; $('pzWho').textContent = ''; pzBotao(); screen('pause'); ambOff(); if (NET.on) netR({ t: 'pz', on: 1 }); }
+function resume() { if (NET.on && pzDono === 'amigo') return; paused = false; screen(null); audio(); ambOn(); last = performance.now(); if (NET.on && pzDono === 'eu') netR({ t: 'pz', on: 0 }); pzDono = null; pzBotao(); }
 // o amigo pausou / voltou (online)
 function netPause(on) {
  if (!S) return;
- if (on && !paused) { paused = true; $('pzWho').textContent = '⏸️ Seu amigo pausou o jogo'; subSel = { f: null, b: null }; screen('pause'); ambOff(); }
- else if (!on && paused) { paused = false; screen(null); ambOn(); last = performance.now(); setMsg('Valendo!', 1.2, 'Seu amigo voltou ao jogo'); }
+ if (on && !paused) { paused = true; pzDono = 'amigo'; $('pzWho').textContent = '⏸️ Seu amigo pausou o jogo. Só ele pode voltar — enquanto isso, você pode fazer suas trocas.'; subSel = { f: null, b: null }; pzBotao(); screen('pause'); ambOff(); }
+ else if (!on && paused && pzDono === 'amigo') { pzDono = null; pzBotao(); paused = false; screen(null); ambOn(); last = performance.now(); setMsg('Valendo!', 1.2, 'Seu amigo voltou ao jogo'); }
 }
 let endGo = null;
 function finishMatch() {
@@ -2232,7 +2235,7 @@ function finishMatch() {
 $('eGo').onclick = () => { const f = endGo; S = null; f && f(); };
 $('eMenu').onclick = () => { netClose(); goMenu(); };
 $('bPause').onclick = pauseGame; $('resume').onclick = resume;
-$('quit').onclick = () => { if (NET.on) netR({ t: 'pz', on: 0 }); netClose(); const m = S && S.ctx.mode, tid = S && S.ctx.tid; stopMatch(); if (m === 'tor') openHub(tid); else goMenu(); };
+$('quit').onclick = () => { if (NET.on && pzDono === 'eu') netR({ t: 'pz', on: 0 }); pzDono = null; pzBotao(); netClose(); const m = S && S.ctx.mode, tid = S && S.ctx.tid; stopMatch(); if (m === 'tor') openHub(tid); else goMenu(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); });
 window.onBack = () => { if (NET.on && S) { const n = performance.now(); if (n - NET.backAt < 2200) { netClose(); goMenu(); } else { NET.backAt = n; setMsg('Aperte voltar de novo para sair', 1.6); } return true; } if (!$('onl').classList.contains('hidden')) { netClose(); goMenu(); return true; } if (!$('ctls').classList.contains('hidden')) { $('cOk').click(); return true; } if (S && S.lineup) { $('subBack').click(); return true; } if (S && run && !paused) { pauseGame(); return true; } if (paused && !$('subs').classList.contains('hidden')) { screen('pause'); return true; } if (paused) { resume(); return true; } if (!$('menu').classList.contains('hidden')) return false; goMenu(); return true; };
 let last = 0, ck = '';
@@ -2563,7 +2566,7 @@ const netSt = (t, err) => { const e = $('onSt'); e.textContent = t; e.style.colo
 function netR(m) { try { if (NET.dr && NET.dr.readyState === 'open') NET.dr.send(JSON.stringify(m)); } catch (e) {} }
 function netU(m) { try { const c = NET.du && NET.du.readyState === 'open' ? NET.du : NET.dr; if (c && c.readyState === 'open') c.send(JSON.stringify(m)); } catch (e) {} }
 function netClose() {
- const was = NET.on; NET.on = NET.host = NET.guest = false; MYT = 0; NET.snap = null; NET.hi = null;
+ const was = NET.on; NET.on = NET.host = NET.guest = false; MYT = 0; NET.snap = null; NET.hi = null; if (pzDono) { pzDono = null; pzBotao(); }
  try { NET.dr && NET.dr.close(); } catch (e) {} try { NET.pc && NET.pc.close(); } catch (e) {} try { NET.ws && NET.ws.close(); } catch (e) {}
  NET.ws = NET.pc = NET.dr = NET.du = null; NET.cq = []; NET.evq = []; clearInterval(NET.hb); clearTimeout(NET.to);
  return was;
