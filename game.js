@@ -850,7 +850,9 @@ function goalKick(team) {
 }
 function ballPhys(dt) {
  const b = S.b; b.px = b.x; b.py = b.y;
- if (b.o) { const o = b.o, hd = o.hands; b.x = o.x + Math.cos(o.dir) * (hd ? 9 : OFF); b.y = o.y + Math.sin(o.dir) * (hd ? 9 : OFF); b.vx = o.vx; b.vy = o.vy; b.h = hd ? 24 : 0; b.vh = 0; if (b.y < GT + BR || b.y > GB - BR) b.x = cl(b.x, BR, W - BR); b.y = cl(b.y, BR, H - BR); checkGoal(); return; }
+ if (b.o) { const o = b.o, hd = o.hands; b.x = o.x + Math.cos(o.dir) * (hd ? 9 : OFF); b.y = o.y + Math.sin(o.dir) * (hd ? 9 : OFF); b.vx = o.vx; b.vy = o.vy; b.h = hd ? 24 : 0; b.vh = 0;
+  // goleiro deitado depois do mergulho: a bola fica nas mãos esticadas, perto do chão
+  if (hd && o.dv) { const D = o.dv, u = D.t > 0 ? 1 - D.t / D.dur : 1, ang = 1.45 * Math.min(1, u * 2.4), lift = D.t > 0 ? Math.sin(Math.min(1, u * 1.5) * Math.PI) * 18 : 0; b.x = o.x + Math.cos(o.dir) * 4; b.y = o.y + (D.side || 1) * Math.sin(ang) * 48; b.h = Math.max(0, lift + Math.cos(ang) * 48 - 3); } if (b.y < GT + BR || b.y > GB - BR) b.x = cl(b.x, BR, W - BR); b.y = cl(b.y, BR, H - BR); checkGoal(); return; }
  if (b.h > 0 || b.vh > 0) { b.vh -= 950 * dt; b.h += b.vh * dt; if (b.h <= 0) { b.h = 0; if (b.vh < -90) { b.vh = -b.vh * .45; sBounce(); } else b.vh = 0; } }
  if (b.spin) { const r = b.spin * dt, c = Math.cos(r), sn = Math.sin(r), vx = b.vx; b.vx = vx * c - b.vy * sn; b.vy = vx * sn + b.vy * c; b.spin *= Math.exp(-(b.h > 0 ? .6 : 3) * dt); if (Math.abs(b.spin) < .02) b.spin = 0; }
  b.x += b.vx * dt; b.y += b.vy * dt; const poca = b.h <= 0 && POCAS.length && naPoca(b.x, b.y), f = Math.exp(-(b.h > 0 ? .3 : poca ? 3.2 : S.clima === 'chuva' ? .8 : S.clima === 'neve' ? 1.5 : 1.1) * dt);
@@ -1482,7 +1484,7 @@ function penCam() {
  if (ctlOpt().pen !== 'frontal' || !S.penC) return null;
  const on = (S.ph === 'sp' && S.sp && S.sp.type === 'pen') || S.ph === 'sok' || (S.ph === 'soW' && S.so && S.so.g[0].length + S.so.g[1].length > 0) || S.penT > 0;
  if (!on) return null; const { bx, by, gx } = S.penC, u = Math.sign(gx - bx) || 1;
- return { x: bx - W / 2 - u * 230, y: 92, z: by - H / 2 + 40, lx: gx - W / 2 + u * 40, lz: 0 };
+ return { x: bx - W / 2 - u * 380, y: 150, z: by - H / 2 + 55, lx: gx - W / 2 + u * 10, lz: 0 };
 }
 function camTarget() {
  if (S.ph === 'replay') return camReplay();
@@ -1656,8 +1658,10 @@ function sync(dt, now) {
  netAnim(dt); tvHud(); if (SG && SG.userData.tick) SG.userData.tick(dt, now); if (WX) WX.tick(dt, now);
  const T0 = camTarget(), a = Math.min(1, dt * 3.2); for (const k in T0) CAM[k] += (T0[k] - CAM[k]) * a;
  cam.position.set(CAM.x, CAM.y, CAM.z); cam.lookAt(CAM.lx, 0, CAM.lz);
+ const pcm = penCam(), pu = pcm ? Math.sign(S.penC.gx - S.penC.bx) || 1 : 0;
  for (const p of S.P) {
   const m = p.m, sp = hyp(p.vx, p.vy); animBody(m, p.x, p.y, p.dir, sp, dt, p);
+  m.g.visible = !(pcm && (S.penC.bx - p.x) * pu > 28); // na câmera do pênalti, quem está atrás do batedor não tapa a visão
   if (p.ka > 0) kickPose(m, p.ka);
   if (p.lunge > 0) m.body.rotation.x = .85;
   if (p.burst > 0) m.body.rotation.y = Math.sin(now * 30) * .5;
