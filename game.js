@@ -758,7 +758,7 @@ async function startMatch(me, op, ctx) {
  if (!R) init3D();
  buildPlayers();
  kickoff(0); camSnap(); hud(); lastMode = ''; btns(); $('jh').style.display = '';
- if (onl) { const cd = d => Object.assign({}, d, { img: null, face: '' }); NET.sig = ''; netR({ t: 'start', me, op, k: [k0, k1], ro: [r0.map(cd), r1.map(cd)], dur: S.dur, est: S.est, clima: S.clima, prorr: S.prorr }); run = true; S.lineup = false; goPlay(); show(['bPause'], false); return; }
+ if (onl) { const cd = d => Object.assign({}, d, { img: null, face: '' }); NET.sig = ''; netR({ t: 'start', me, op, k: [k0, k1], ro: [r0.map(cd), r1.map(cd)], dur: S.dur, est: S.est, clima: S.clima, prorr: S.prorr }); run = true; S.lineup = false; goPlay(); return; }
  run = true; paused = true; S.lineup = true; subSel = { f: null, b: null }; renderSubs(); screen('subs');
  try { const de = document.documentElement; if (!document.fullscreenElement && de.requestFullscreen && matchMedia('(pointer:coarse)').matches) de.requestFullscreen().then(() => window.screen.orientation && window.screen.orientation.lock && window.screen.orientation.lock('landscape').catch(() => {})).catch(() => {}); } catch (e) {}
 }
@@ -2148,25 +2148,26 @@ function drawOv() {
 /* ================= substituições ================= */
 let subSel = { f: null, b: null };
 function prow(d, sel, dis) {
- const a = d.at, k = S.k[0];
+ const a = d.at || {}, k = S.k[MYT];
  return `<button class="pr${sel ? ' sel' : ''}" ${dis ? 'disabled' : ''} data-n="${d.n}"><img class="rf" src="${rostoURL(d.look || lookPadrao('n' + d.n))}" alt=""><span class="num" style="background:${k.c1};color:${k.t}">${d.n}</span><span class="pi"><b>${esc(nomeD(d) || d.pos)}${nomeD(d) ? ' · ' + d.pos : ''} ${d.y ? '🟨' : ''}</b><small>${d.role === 'gk' ? `Goleiro ${a.gk}` : `VEL ${a.vel} · CHU ${a.chu} · PAS ${a.pas} · DRI ${a.dri} · DEF ${a.def}`}</small><span class="bar"><i style="width:${d.sta * 100}%;background:${staCol(d.sta)}"></i></span></span><span class="ovr">${ovrOf(d)}</span></button>`;
 }
 function renderSubs() {
- const field = S.P.filter(p => p.team === 0).map(p => p.d), lu = !!S.lineup, left = lu ? 99 : S.subs[0];
+ const T = MYT, field = S.P.filter(p => p.team === T).map(p => p.d), lu = !!S.lineup, left = lu ? 99 : S.subs[T];
  $('subH').textContent = lu ? 'Escalação' : 'Substituições'; $('subPlay').classList.toggle('hidden', !lu);
  $('subL1').textContent = lu ? 'Titulares: toque em quem vai para o banco' : 'Em campo: toque em quem sai'; $('subL2').textContent = lu ? 'Reservas: toque em quem entra' : 'Banco: toque em quem entra';
  $('subN').textContent = lu ? '' : left ? `${left} troca${left > 1 ? 's' : ''} restante${left > 1 ? 's' : ''}` : 'Sem trocas';
  $('subF').innerHTML = field.map(d => prow(d, d === subSel.f, d.role === 'gk' || !left)).join('');
- $('subB').innerHTML = S.bench[0].map(d => prow(d, d === subSel.b, !left)).join('');
+ $('subB').innerHTML = S.bench[MYT].map(d => prow(d, d === subSel.b, !left)).join('');
  $('subGo').disabled = !(subSel.f && subSel.b && left); $('subGo').style.opacity = $('subGo').disabled ? .5 : 1;
 }
 $('bSubs').onclick = () => { if (!S) return; subSel = { f: null, b: null }; renderSubs(); screen('subs'); };
 $('subBack').onclick = () => { if (S && S.lineup) { const m = S.ctx.mode, S0tid = S.ctx.tid; stopMatch(); if (m === 'tor') openHub(S0tid); else goMenu(); } else screen('pause'); };
 $('subPlay').onclick = () => { if (S && S.lineup) goPlay(); };
-$('subF').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; subSel.f = S.P.find(p => p.team === 0 && p.d.n === +b.dataset.n).d; renderSubs(); };
-$('subB').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; subSel.b = S.bench[0].find(d => d.n === +b.dataset.n); renderSubs(); };
+$('subF').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; subSel.f = S.P.find(p => p.team === MYT && p.d.n === +b.dataset.n).d; renderSubs(); };
+$('subB').onclick = e => { const b = e.target.closest('button'); if (!b || b.disabled) return; subSel.b = S.bench[MYT].find(d => d.n === +b.dataset.n); renderSubs(); };
 $('subGo').onclick = () => {
  const p = S.P.find(q => q.d === subSel.f); if (!p || !subSel.b) return;
+ if (NET.guest) { netR({ t: 'sub', f: p.d.n, b: subSel.b.n }); subSel = { f: null, b: null }; $('subN').textContent = 'Trocando...'; return; } // quem roda o jogo é o anfitrião
  const out = p.d.n, inn = subSel.b.n, lu = S.lineup; doSub(0, p, subSel.b); if (lu) S.subs[0]++; subSel = { f: null, b: null }; renderSubs();
  if (!lu) setMsg('Substituição', 1.6, `sai ${out}, entra ${inn}`);
 };
@@ -2188,8 +2189,14 @@ function btns() {
  $('b2').classList.toggle('cd', !!c && m !== 'a' && c.lc > 0); $('b4').classList.toggle('cd', !!c && m === 'a' && c.bc > 0); $('s3').classList.toggle('cd', !!c && m === 'a' && c.bc > 0); $('sk').classList.toggle('off', m !== 'a');
  if (m === lastMode) return; lastMode = m; btnHTML(m, $('ctl'));
 }
-function pauseGame() { if (!S || !run || paused || NET.on) return; if (onPause) onPause(); paused = true; screen('pause'); ambOff(); }
-function resume() { paused = false; screen(null); audio(); ambOn(); last = performance.now(); }
+function pauseGame() { if (!S || paused || (!run && !NET.guest)) return; if (onPause) onPause(); paused = true; $('pzWho').textContent = ''; screen('pause'); ambOff(); if (NET.on) netR({ t: 'pz', on: 1 }); }
+function resume() { paused = false; screen(null); audio(); ambOn(); last = performance.now(); if (NET.on) netR({ t: 'pz', on: 0 }); }
+// o amigo pausou / voltou (online)
+function netPause(on) {
+ if (!S) return;
+ if (on && !paused) { paused = true; $('pzWho').textContent = '⏸️ Seu amigo pausou o jogo'; subSel = { f: null, b: null }; screen('pause'); ambOff(); }
+ else if (!on && paused) { paused = false; screen(null); ambOn(); last = performance.now(); setMsg('Valendo!', 1.2, 'Seu amigo voltou ao jogo'); }
+}
 let endGo = null;
 function finishMatch() {
  if (S.fim) return; S.fim = true; run = false; ambOff(); const [a, c] = S.score, ctx = S.ctx, me = S.me, op = S.op;
@@ -2225,7 +2232,7 @@ function finishMatch() {
 $('eGo').onclick = () => { const f = endGo; S = null; f && f(); };
 $('eMenu').onclick = () => { netClose(); goMenu(); };
 $('bPause').onclick = pauseGame; $('resume').onclick = resume;
-$('quit').onclick = () => { netClose(); const m = S && S.ctx.mode, tid = S && S.ctx.tid; stopMatch(); if (m === 'tor') openHub(tid); else goMenu(); };
+$('quit').onclick = () => { if (NET.on) netR({ t: 'pz', on: 0 }); netClose(); const m = S && S.ctx.mode, tid = S && S.ctx.tid; stopMatch(); if (m === 'tor') openHub(tid); else goMenu(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); });
 window.onBack = () => { if (NET.on && S) { const n = performance.now(); if (n - NET.backAt < 2200) { netClose(); goMenu(); } else { NET.backAt = n; setMsg('Aperte voltar de novo para sair', 1.6); } return true; } if (!$('onl').classList.contains('hidden')) { netClose(); goMenu(); return true; } if (!$('ctls').classList.contains('hidden')) { $('cOk').click(); return true; } if (S && S.lineup) { $('subBack').click(); return true; } if (S && run && !paused) { pauseGame(); return true; } if (paused && !$('subs').classList.contains('hidden')) { screen('pause'); return true; } if (paused) { resume(); return true; } if (!$('menu').classList.contains('hidden')) return false; goMenu(); return true; };
 let last = 0, ck = '';
@@ -2624,8 +2631,8 @@ function netHostTx(now) {
  if (NET.evq.length) { netR({ t: 'e', e: NET.evq }); NET.evq = []; }
  if (now - NET.lastTx < 1 / 30) return; NET.lastTx = now;
  const b = S.b, r = S.ref, ix = p => p ? S.P.indexOf(p) : -1, f2 = v => Math.round(v * 100) / 100;
- const sig = S.P.map(p => p.team + ':' + p.d.n).join(',');
- if (sig !== NET.sig) { NET.sig = sig; netR({ t: 'ro', P: S.P.map(p => [p.team, p.d.n, p.role, p.hx, p.hy]) }); }
+ const sig = S.P.map(p => p.team + ':' + p.d.n).join(',') + '|' + S.subs;
+ if (sig !== NET.sig) { NET.sig = sig; netR({ t: 'ro', P: S.P.map(p => [p.team, p.d.n, p.role, p.hx, p.hy]), bn: S.bench.map(b => b.map(d => d.n)), sb: S.subs }); }
  const A = S.aim2;
  netU({ t: 's', q: ++NET.seq, ph: S.ph,
   P: S.P.map(p => [p.x | 0, p.y | 0, f2(p.dir), p.vx | 0, p.vy | 0, p.ka > 0 ? f2(p.ka) : 0, p.lunge > 0 ? 1 : 0, p.burst > 0 ? 1 : 0, p.slide > 0 ? 1 : 0, p.fall > 0 ? 1 : 0, p.stun > 0 ? 1 : 0, p.dv ? [f2(p.dv.t), p.dv.dur, p.dv.y | 0, p.dv.side] : 0, p.hands ? 1 : 0, f2(p.d.sta)]),
@@ -2637,6 +2644,8 @@ function netHostRx(m) {
  if (m.t === 'hi') { NET.hi = m; if (!S) startMatch(PKO.me, TB[m.team] ? m.team : 'fla', { mode: 'online', e1: m.e, nm1: m.nm }); }
  else if (m.t === 'i') { const R = NET.rin, n = performance.now(); R.v = { x: cl(+m.v[0] || 0, -1, 1), y: cl(+m.v[1] || 0, -1, 1) }; const h = {}; for (const k in m.h) h[k] = { t0: n - m.h[k][0], own: !!m.h[k][1] }; R.hold = h; if (m.p) R.pq.push(...m.p); if (m.r) R.rq.push(...m.r); }
  else if (m.t === 'cel' && S && S.cel && S.cel.p && S.cel.p.team === 1 && CELS.some(c => c[0] === m.k)) celApply(m.k);
+ else if (m.t === 'pz') netPause(!!m.on);
+ else if (m.t === 'sub' && S) { const p = S.P.find(q => q.team === 1 && q.d.n === +m.f), d = S.bench[1].find(x => x.n === +m.b); if (p && d && p.role !== 'gk') { doSub(1, p, d); setMsg('Substituição do amigo', 1.6, `sai ${m.f}, entra ${m.b}`); } }
  else if (m.t === 'again' && !run) startMatch(PKO.me, NET.hi.team, { mode: 'online', e1: NET.hi.e, nm1: NET.hi.nm });
 }
 // ---- convidado ----
@@ -2646,7 +2655,8 @@ function netGuestRx(m) {
  if (m.t === 'start') netGuestStart(m);
  else if (!S) return;
  else if (m.t === 's') { if (!NET.snap || m.q > NET.snap.q) { NET.snap = m; NET.sAt = performance.now() / 1000; } }
- else if (m.t === 'ro') netGuestRoster(m.P);
+ else if (m.t === 'ro') netGuestRoster(m.P, m.bn, m.sb);
+ else if (m.t === 'pz') netPause(!!m.on);
  else if (m.t === 'e') for (const e of m.e) netGuestEv(e);
  else if (m.t === 'end') netGuestEnd(m);
 }
@@ -2662,9 +2672,11 @@ function netNewP(team, n, role, hx, hy) {
  const d = NET.ro[team].find(x => x.n === n) || NET.ro[team][0];
  return { team, role, hx, hy, d, x: hx, y: hy, vx: 0, vy: 0, dir: team ? Math.PI : 0, kc: 0, sc: 0, stun: 0, prot: 0, lunge: 0, lc: 0, think: 0, hold: 0, recv: 0, ka: 0, ph: Math.random() * 6, jy: 0, slide: 0, fall: 0, burst: 0, bc: 0, slid: false, spr: false };
 }
-function netGuestRoster(L) {
+function netGuestRoster(L, bn, sb) {
+ if (bn) S.bench = bn.map((ns, t) => ns.map(n => NET.ro[t].find(d => d.n === n)).filter(Boolean)); if (sb) S.subs = sb.slice();
  const old = S.P; S.P = L.map(([team, n, role, hx, hy]) => { const p = old.find(q => q.team === team && q.d.n === n && q.role === role); return p || netNewP(team, n, role, hx, hy); });
  buildPlayers();
+ if (!$('subs').classList.contains('hidden')) renderSubs();
 }
 function netGuestStart(m) {
  audio(); MYT = 1; NET.ro = m.ro; NET.snap = null; NET.lph = '';
@@ -2675,7 +2687,7 @@ function netGuestStart(m) {
  S.P = FORM.map(([r, x, y], i) => netNewP(0, m.ro[0][i].n, r, x, y)).concat(FORM.map(([r, x, y], i) => netNewP(1, m.ro[1][i].n, r, W - x, y)));
  if (!R) init3D();
  buildPlayers(); camSnap(); hud(); lastMode = ''; $('jh').style.display = '';
- run = false; paused = false; screen(null); show(['hud', 'ctl', 'bMute'], true); show(['bPause'], false); document.body.classList.add('playing'); ambOn(); last = performance.now();
+ run = false; paused = false; screen(null); show(['hud', 'ctl', 'bMute', 'bPause'], true); document.body.classList.add('playing'); ambOn(); last = performance.now();
 }
 function netGuestFrame(dt, now) {
  // comandos do convidado (joystick espelhado, porque a câmera dele está virada)
