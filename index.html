@@ -113,8 +113,8 @@ body:not(.playing) #celP{display:none}
 #card .cd2{width:42px;height:58px;border-radius:6px;transform:rotate(-10deg);box-shadow:0 4px 10px #0008;border:2px solid #fff}
 #card b{font:26px 'Lilita One',Impact,sans-serif;font-weight:400;display:block}
 #card span{font-weight:900;opacity:.9}
-.plist{display:grid;gap:6px}
-.pr{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:3px solid transparent;border-radius:14px;background:#ffffff14;padding:7px 10px;min-height:56px}
+.plist{display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.pr{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:3px solid transparent;border-radius:14px;background:#ffffff14;padding:5px 10px;min-height:50px}
 .pr[disabled]{opacity:.45;cursor:default}
 .num{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font:18px 'Lilita One',Impact,sans-serif;border:2px solid #fff}
 .pi{flex:1;min-width:0}.pi b{font-size:15px}
@@ -345,7 +345,7 @@ h2{font-family:'Lilita One',Impact,sans-serif;font-weight:400;font-size:30px;mar
     <button class="cyc" id="ppat"></button>
    </div>
   </div>
-  <div class="eql"><p class="hint">Toque em ⇅ em dois jogadores para trocar de posição. Os 5 primeiros jogam; os outros ficam no banco. Toque no <b>C</b> para escolher o capitão (faixa no braço).</p><div id="eqList"></div></div>
+  <div class="eql"><p class="hint">Toque em ⇅ em dois jogadores para trocar de posição. Os 11 primeiros jogam; os outros 10 ficam no banco. Toque no <b>C</b> para escolher o capitão (faixa no braço).</p><div id="eqList"></div></div>
  </div>
 </div>
 
