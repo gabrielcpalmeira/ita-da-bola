@@ -58,6 +58,7 @@ const TB = {}; TEAMS.forEach(t => TB[t.id] = t);
 // fk: chance de o carrinho do seu time virar falta; sl: frequência de carrinhos do adversário
 const DIFF = { f: { n: 'Fácil', ai: .7, st: .45, err: .22, gk: .4, my: 1.3, re: .55, as: 1, fk: .6, sl: .25 }, m: { n: 'Médio', ai: .86, st: .9, err: .12, gk: .8, my: 1, re: .32, as: 0, fk: .85, sl: .5 }, d: { n: 'Difícil', ai: 1, st: 1.5, err: .06, gk: 1.1, my: .9, re: .18, as: 0, fk: 1, sl: .8 } };
 const DURS = [2, 4, 6];
+const FIMT = [45, 90, 105, 120]; // minuto em que acaba cada tempo (3 e 4 = prorrogação)
 const FORM = [['gk', 40, H / 2, 1], ['def', 300, H / 2 - 150, 4], ['def', 300, H / 2 + 150, 3], ['fwd', 555, H / 2 - 140, 9], ['fwd', 555, H / 2 + 140, 10]];
 const STG = ['Oitavas de final', 'Quartas de final', 'Semifinal', 'Final'];
 const SKIN = ['#f1c27d', '#e0ac69', '#c68642', '#8d5524', '#ffdbac', '#a0612d'], HAIR = ['#1b1b1b', '#3b2416', '#6b4423', '#d9b26a', '#111'];
@@ -105,6 +106,7 @@ function renderMenu() {
  for (const k of ['p1', 'p2']) { $('n_' + k).value = opt[k].nm; $('f_' + k).innerHTML = opt[k].ph ? `<img src="${esc(opt[k].ph)}" alt="">` : '<span>📷</span>'; }
  $('diff').innerHTML = Object.entries(DIFF).map(([k, v]) => `<button class="pill${k === opt.d ? ' sel' : ''}" data-k="${k}">${v.n}</button>`).join('');
  $('est').innerHTML = [...ESTADIOS, { id: 'sorteio', n: 'Sorteio', ic: '🎲' }].map(e => `<button class="pill${e.id === (opt.est || 'sorteio') ? ' sel' : ''}" data-e="${e.id}"><span class="ce">${e.ic}</span>${e.n}${e.p ? `<small>${e.p}</small>` : ''}</button>`).join('');
+ $('prorr').innerHTML = [[false, '⏭️', 'Não, direto pros pênaltis'], [true, '⏱️', 'Sim, prorrogação']].map(([k, e, n]) => `<button class="pill${k === !!opt.prorr ? ' sel' : ''}" data-p="${k ? 1 : 0}"><span class="ce">${e}</span>${n}</button>`).join('');
  $('clima').innerHTML = CLIMAS.map(([k, e, n]) => `<button class="pill${k === (opt.clima || 'auto') ? ' sel' : ''}" data-c="${k}"><span class="ce">${e}</span>${n}</button>`).join('');
  $('dur').innerHTML = DURS.map(m => `<button class="pill${m === opt.m ? ' sel' : ''}" data-m="${m}">${m} min</button>`).join('');
  const L = LS.get('ita-liga', null), C = LS.get('ita-copa', null);
@@ -115,6 +117,7 @@ function renderMenu() {
 function goMenu() { stopMatch(); renderMenu(); screen('menu'); }
 $('diff').onclick = e => { const b = e.target.closest('button'); if (b) { opt.d = b.dataset.k; saveOpt(); renderMenu(); } };
 $('est').onclick = e => { const b = e.target.closest('button'); if (b) { opt.est = b.dataset.e; saveOpt(); renderMenu(); } };
+$('prorr').onclick = e => { const b = e.target.closest('button'); if (b) { opt.prorr = b.dataset.p === '1'; saveOpt(); renderMenu(); } };
 $('clima').onclick = e => { const b = e.target.closest('button'); if (b) { opt.clima = b.dataset.c; saveOpt(); renderMenu(); } };
 $('dur').onclick = e => { const b = e.target.closest('button'); if (b) { opt.m = +b.dataset.m; saveOpt(); renderMenu(); } };
 for (const k of ['p1', 'p2']) {
@@ -372,7 +375,7 @@ let MYT = 0, HUMT = 0, GV = null;
 const NET = { on: false, host: false, guest: false, ws: null, pc: null, dr: null, du: null, code: '', rin: { v: { x: 0, y: 0 }, hold: {}, press: [], rels: [], pq: [], rq: [] }, snap: null, sAt: 0, evq: [], seq: 0, lastTx: 0, sig: '', ro: null, lph: '', backAt: 0, hi: null };
 const DIFF_ON = { n: 'Online', ai: .975, st: .9, err: .12, gk: 1, my: 1, re: .32, as: 1, fk: .85, sl: .5 };
 // vista virada: convidado (time 1) e/ou segundo tempo
-const VF = () => ((MYT ? 1 : 0) ^ (S && S.half === 2 ? 1 : 0)) === 1;
+const VF = () => ((MYT ? 1 : 0) ^ (S && S.half % 2 === 0 ? 1 : 0)) === 1;
 const penCamOn = () => !!(S && ctlOpt().pen === 'frontal' && S.penC && ((S.ph === 'sp' && S.sp && S.sp.type === 'pen') || S.ph === 'sok' || (S.ph === 'soW' && S.so) || S.penT > 0));
 function netEv(...a) { if (NET.host && S) NET.evq.push(a); }
 const sgn = p => p.team ? -1 : 1, goalX = p => p.team ? 0 : W, ownX = p => p.team ? W : 0;
@@ -396,11 +399,11 @@ async function startMatch(me, op, ctx) {
  for (const d of r0) d.img = d.face ? await loadImg(d.face) : null;
  S = { ctx, me, op, k: [k0, k1], D: onl ? DIFF_ON : DIFF[opt.d], t: 0, dur: opt.m * 60, score: [0, 0], P: [...mkTeam(r0, 0), ...mkTeam(r1, 1)], bench: [r0.slice(5), r1.slice(5)], subs: [3, 3], sent: [0, 0],
   b: { x: W / 2, y: H / 2, px: W / 2, py: H / 2, vx: 0, vy: 0, h: 0, vh: 0, o: null, last: null, want: null }, ref: { x: W / 2, y: H / 2 + 170, vx: 0, vy: 0, dir: 0, cardT: 0, col: '#ffd400', ph: 0 },
-  est: ctx.est || estDaPartida(), clima: ctx.clima || opt.clima || 'auto', ph: 'ko', pt: 1.5, ctrl: null, ctrl2: null, aim2: null, cf: [], swT: 0, idle: 0, msgT: 0, cardT: 0, lastGoal: 0, jump: 0, aim: null, ch: [null, null], sp: null, dive: null, aiSub: false, tiredHint: false };
+  est: ctx.est || estDaPartida(), clima: ctx.clima || opt.clima || 'auto', prorr: ctx.prorr != null ? ctx.prorr : !!opt.prorr, ph: 'ko', pt: 1.5, ctrl: null, ctrl2: null, aim2: null, cf: [], swT: 0, idle: 0, msgT: 0, cardT: 0, lastGoal: 0, jump: 0, aim: null, ch: [null, null], sp: null, dive: null, aiSub: false, tiredHint: false };
  if (!R) init3D();
  buildPlayers();
  kickoff(0); camSnap(); hud(); lastMode = ''; btns(); $('jh').style.display = '';
- if (onl) { const cd = d => Object.assign({}, d, { img: null, face: '' }); NET.sig = ''; netR({ t: 'start', me, op, k: [k0, k1], ro: [r0.map(cd), r1.map(cd)], dur: S.dur, est: S.est, clima: S.clima }); run = true; S.lineup = false; goPlay(); show(['bPause'], false); return; }
+ if (onl) { const cd = d => Object.assign({}, d, { img: null, face: '' }); NET.sig = ''; netR({ t: 'start', me, op, k: [k0, k1], ro: [r0.map(cd), r1.map(cd)], dur: S.dur, est: S.est, clima: S.clima, prorr: S.prorr }); run = true; S.lineup = false; goPlay(); show(['bPause'], false); return; }
  run = true; paused = true; S.lineup = true; subSel = { f: null, b: null }; renderSubs(); screen('subs');
  try { const de = document.documentElement; if (!document.fullscreenElement && de.requestFullscreen && matchMedia('(pointer:coarse)').matches) de.requestFullscreen().then(() => window.screen.orientation && window.screen.orientation.lock && window.screen.orientation.lock('landscape').catch(() => {})).catch(() => {}); } catch (e) {}
 }
@@ -416,7 +419,7 @@ function showCard(col, p) {
  if (red) speak('Cartão vermelho!');
 }
 function clockTxt() {
- const half = S.half || 1, hEnd = half === 1 ? S.dur / 2 : S.dur, base = half === 1 ? 45 : 90;
+ const half = S.half || 1, base = FIMT[half - 1], hEnd = S.dur * base / 90;
  if (S.t < hEnd) return `${Math.min(base - 1, Math.floor(S.t / S.dur * 90))}'`;
  return `${base}+${Math.min(S.add || 1, Math.floor((S.t - hEnd) / (S.dur / 90)) + 1)}'`;
 }
@@ -850,7 +853,8 @@ function ballPhys(dt) {
  if (b.o) { const o = b.o, hd = o.hands; b.x = o.x + Math.cos(o.dir) * (hd ? 9 : OFF); b.y = o.y + Math.sin(o.dir) * (hd ? 9 : OFF); b.vx = o.vx; b.vy = o.vy; b.h = hd ? 24 : 0; b.vh = 0; if (b.y < GT + BR || b.y > GB - BR) b.x = cl(b.x, BR, W - BR); b.y = cl(b.y, BR, H - BR); checkGoal(); return; }
  if (b.h > 0 || b.vh > 0) { b.vh -= 950 * dt; b.h += b.vh * dt; if (b.h <= 0) { b.h = 0; if (b.vh < -90) { b.vh = -b.vh * .45; sBounce(); } else b.vh = 0; } }
  if (b.spin) { const r = b.spin * dt, c = Math.cos(r), sn = Math.sin(r), vx = b.vx; b.vx = vx * c - b.vy * sn; b.vy = vx * sn + b.vy * c; b.spin *= Math.exp(-(b.h > 0 ? .6 : 3) * dt); if (Math.abs(b.spin) < .02) b.spin = 0; }
- b.x += b.vx * dt; b.y += b.vy * dt; const f = Math.exp(-(b.h > 0 ? .3 : S.clima === 'chuva' ? .8 : S.clima === 'neve' ? 1.5 : 1.1) * dt); b.vx *= f; b.vy *= f;
+ b.x += b.vx * dt; b.y += b.vy * dt; const poca = b.h <= 0 && POCAS.length && naPoca(b.x, b.y), f = Math.exp(-(b.h > 0 ? .3 : poca ? 3.2 : S.clima === 'chuva' ? .8 : S.clima === 'neve' ? 1.5 : 1.1) * dt);
+ if (poca && R) { const sp = Math.hypot(b.vx, b.vy); b.spT = (b.spT || 0) - dt; if (sp > 60 && b.spT <= 0) { b.spT = .12; respingo(b.x, b.y, Math.min(1.4, sp / 400)); } } b.vx *= f; b.vy *= f;
  if (b.x >= BR && b.x <= W - BR) b.net = false;
  const live = S.ph === 'play';
  for (const side of [0, 1]) {
@@ -908,7 +912,7 @@ function celebrate(dt, now) {
  move(dt);
 }
 function celMove(p, c, dt) {
- c.t += dt; const t = c.t, toCam = ((p.team === 1) !== (S.half === 2) ? -1 : 1) * Math.PI / 2; p.jy = 0;
+ c.t += dt; const t = c.t, toCam = ((p.team === 1) !== ((S.half || 1) % 2 === 0) ? -1 : 1) * Math.PI / 2; p.jy = 0;
  if (c.k === 'aviao') { if (t < .05) p.dir = Math.atan2(H / 2 - p.y, W / 2 - p.x); p.dir += dt * 2.3 * c.a; p.vx = Math.cos(p.dir) * 200; p.vy = Math.sin(p.dir) * 200; return; }
  if (c.k === 'joelho') { if (t < .45) { const a = Math.atan2(cl(p.y + 120, 0, H) - p.y, (W / 2 - p.x) * .3); p.vx = Math.cos(a) * 300; p.vy = Math.sin(a) * 300; } else { const f = Math.exp(-2.2 * dt); p.vx *= f; p.vy *= f; } return; }
  if (c.k === 'mortal' && t < .5) { const a = Math.atan2(H / 2 - p.y, W / 2 - p.x); steer(p, Math.cos(a) * 190, Math.sin(a) * 190, dt); return; }
@@ -984,7 +988,7 @@ function update(dt, now) {
  refUpdate(dt); if (S.penT > 0) S.penT -= dt;
  if (S.ph === 'ko') { S.pt -= dt; if (S.pt <= 0) { S.ph = 'play'; sWhistle(1); } return; }
  if (S.ph === 'goal') { S.pt -= dt; celebrate(dt, now); ballPhys(dt); if (S.pt <= 0) { if (S.rec && S.rec.length > 30) startReplay(); else kickoff(S.lastGoal === 0 ? 1 : 0); } return; }
- if (S.ph === 'ht') { S.pt -= dt; for (const p of S.P) steer(p, 0, 0, dt); move(dt); if (S.pt <= 0) { for (const p of S.P) p.d.sta = Math.min(1, p.d.sta + .35); kickoff(1); camSnap(); setMsg('Começa o 2º tempo!', 1.6, 'Os times trocaram de lado'); if (narrate) narrate('segundo'); } return; }
+ if (S.ph === 'ht') { S.pt -= dt; for (const p of S.P) steer(p, 0, 0, dt); move(dt); if (S.pt <= 0) { for (const p of S.P) p.d.sta = Math.min(1, p.d.sta + .35); const h = S.half; kickoff(h === 3 ? 0 : 1); camSnap(); if (h === 2) { setMsg('Começa o 2º tempo!', 1.6, 'Os times trocaram de lado'); if (narrate) narrate('segundo'); } else setMsg(h === 3 ? 'Começa a prorrogação!' : '2º tempo da prorrogação!', 1.8, h === 4 ? 'Os times trocaram de lado' : ''); } return; }
  if (S.ph === 'end') { S.pt -= dt; for (const p of S.P) steer(p, 0, 0, dt); move(dt); if (b.o) ballPhys(dt); if (S.pt <= 0) { if (needSO()) startShootout(); else finishMatch(); } return; }
  if (S.ph === 'soW') { S.pt -= dt; for (const p of S.P) steer(p, 0, 0, dt); move(dt); if (S.pt <= 0) nextKick(); return; }
  if (S.ph === 'sok') {
@@ -1016,14 +1020,17 @@ function update(dt, now) {
  }
  S.t += dt;
  // dois tempos de 45' + acréscimo que o juiz dá no fim de cada tempo
- const half = S.half || 1, hEnd = half === 1 ? S.dur / 2 : S.dur, mSec = S.dur / 90;
+ const half = S.half || 1, hEnd = S.dur * FIMT[half - 1] / 90, mSec = S.dur / 90;
  if (S.t >= hEnd && S.add == null) {
-  const gols = S.score[0] + S.score[1] - (half === 2 ? S.golsHT : 0);
-  S.add = cl(Math.round(1 + gols * .6 + (S.cards || 0) * .5 + Math.random() * 2 + (half === 2 ? 1 : 0)), 1, 6); S.cards = 0;
+  const gols = S.score[0] + S.score[1] - (half > 1 ? S.golsHT : 0);
+  S.add = cl(Math.round(1 + gols * .6 + (S.cards || 0) * .5 + Math.random() * 2 + (half === 2 ? 1 : 0)), 1, half > 2 ? 3 : 6); S.cards = 0;
   setMsg(`Acréscimo: +${S.add}`, 2.2); if (narrate) narrate('acresc', { N: S.add });
  }
  if (S.add != null && S.t >= hEnd + S.add * mSec) {
-  if (half === 1) { S.ph = 'ht'; S.pt = 3.6; S.aim = null; S.half = 2; S.add = null; S.t = S.dur / 2; S.golsHT = S.score[0] + S.score[1]; setMsg('Intervalo!', 3.4); sWhistle(2); hud(); if (narrate) narrate('intervalo'); return; }
+  const vaiProrr = half === 2 && S.prorr && needSO();
+  if (half === 1 || half === 3 || vaiProrr) { S.ph = 'ht'; S.pt = vaiProrr ? 4.2 : half === 3 ? 2.6 : 3.6; S.aim = null; S.half = half + 1; S.add = null; S.t = hEnd; S.golsHT = S.score[0] + S.score[1];
+   if (vaiProrr) { setMsg('Prorrogação!', 4, 'Empate: mais dois tempos de 15 minutos'); speak('Vai ter prorrogação!'); } else if (half === 3) setMsg('Fim do 1º tempo da prorrogação', 2.4); else { setMsg('Intervalo!', 3.4); if (narrate) narrate('intervalo'); }
+   sWhistle(2); hud(); return; }
   S.ph = 'end'; S.pt = 2.6; S.aim = null; setMsg('Fim de jogo!', 2.6); sWhistle(3); hud(); if (narrate) narrate(S.score[0] > S.score[1] ? 'fimVit' : S.score[0] < S.score[1] ? 'fimDer' : 'fimEmp'); return; }
  for (const p of S.P) { p.kc -= dt; p.sc -= dt; p.stun -= dt; p.prot -= dt; p.lc -= dt; p.recv -= dt; p.jy = 0; if (p.lunge > 0) p.lunge -= dt; }
  if (b.want && (b.o || b.want.recv <= 0)) b.want = null;
@@ -1219,9 +1226,21 @@ function STADIO_PARTES(T) {
   const gl = new T.Sprite(new T.SpriteMaterial({ map: glowT, color: '#fff3d0', transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false })); gl.scale.set(420, 420, 1); gl.position.set(x * .985, 640, z * .985); SG.add(gl); LIGHT.glows.push(gl);
  }
 }
-let WX = null;
+let WX = null; const POCAS = [];
+// a bola está dentro de alguma poça?
+function naPoca(x, y) { for (const p of POCAS) { const dx = x - p.x, dy = y - p.y, c = Math.cos(-p.giro), s = Math.sin(-p.giro), u = dx * c - dy * s, v = dx * s + dy * c; if ((u / p.rx) ** 2 + (v / p.rz) ** 2 < 1) return true; } return false; }
+// respingo de água quando a bola passa pela poça
+let SPL = null;
+function respingo(x, y, forca) {
+ const T = THREE; if (!SPL) { const n = 120, geo = new T.BufferGeometry(), pos = new Float32Array(n * 3).fill(-999); geo.setAttribute('position', new T.BufferAttribute(pos, 3)); const o = new T.Points(geo, new T.PointsMaterial({ color: '#dceaf7', size: 6, transparent: true, opacity: .85, depthWrite: false })); o.frustumCulled = false; scene.add(o);
+  const v = new Float32Array(n * 3), vida = new Float32Array(n); let k = 0;
+  SPL = { o, add(x, y, f) { for (let i = 0; i < 10; i++) { const j = k++ % n, a = Math.random() * Math.PI * 2, s = (40 + Math.random() * 90) * f; pos.set([x - W / 2, 2, y - H / 2], j * 3); v.set([Math.cos(a) * s, 80 + Math.random() * 120 * f, Math.sin(a) * s], j * 3); vida[j] = .6; } },
+   tick(dt) { for (let j = 0; j < n; j++) { if (vida[j] <= 0) continue; vida[j] -= dt; const q = j * 3; v[q + 1] -= 600 * dt; pos[q] += v[q] * dt; pos[q + 1] += v[q + 1] * dt; pos[q + 2] += v[q + 2] * dt; if (pos[q + 1] < 0 || vida[j] <= 0) { pos[q + 1] = -999; vida[j] = 0; } } geo.attributes.position.needsUpdate = true; } };
+ }
+ SPL.add(x, y, forca);
+}
 function wxBuild(kind) {
- const T = THREE; if (WX) { scene.remove(WX.o); WX.o.geometry.dispose(); WX.o.material.dispose(); WX = null; } if (SG && SG.userData.campoM) { const m = SG.userData.campoM; m.color.set(kind === 'chuva' ? '#c8d4cc' : '#ffffff'); m.emissive.set(kind === 'neve' ? '#55605a' : '#000000'); } if (!kind) return;
+ const T = THREE; POCAS.length = 0; if (WX) { if (WX.poc) scene.remove(WX.poc); scene.remove(WX.o); WX.o.geometry.dispose(); WX.o.material.dispose(); WX = null; } if (SG && SG.userData.campoM) { const m = SG.userData.campoM; m.color.set(kind === 'chuva' ? '#c8d4cc' : '#ffffff'); m.emissive.set(kind === 'neve' ? '#55605a' : '#000000'); } if (!kind) return;
  const chuva = kind === 'chuva', n = chuva ? 2200 : 1600, Y = 800, pos = new Float32Array(n * (chuva ? 6 : 3));
  for (let i = 0; i < n; i++) { const x = rnd(-1100, 1100), y = rnd(0, Y), z = rnd(-800, 800);
   if (chuva) pos.set([x, y, z, x + 4, y + 22, z + 2], i * 6); else pos.set([x, y, z], i * 3); }
@@ -1229,10 +1248,28 @@ function wxBuild(kind) {
  const o = chuva ? new T.LineSegments(geo, new T.LineBasicMaterial({ color: '#cfd9e4', transparent: true, opacity: .42, depthWrite: false }))
   : new T.Points(geo, new T.PointsMaterial({ color: '#ffffff', size: 11, transparent: true, opacity: .92, depthWrite: false }));
  o.frustumCulled = false; scene.add(o);
+ // poças d'água espalhadas no gramado (sempre nos mesmos lugares), com anéis de pingos
+ let poc = null; POCAS.length = 0;
+ if (chuva) {
+  poc = new T.Group(); scene.add(poc); let sd = 7; const rr = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const agua = new T.MeshBasicMaterial({ color: '#7d9cb8', transparent: true, opacity: .55, depthWrite: false }), brilho = new T.MeshBasicMaterial({ color: '#dfeaf5', transparent: true, opacity: .35, depthWrite: false });
+  const anelM = new T.MeshBasicMaterial({ color: '#e8f0f8', transparent: true, opacity: .6, depthWrite: false }), anelG = new T.RingGeometry(.8, 1, 20); anelG.rotateX(-Math.PI / 2);
+  for (let i = 0; i < 14; i++) {
+   const x = 90 + rr() * (W - 180), y = 60 + rr() * (H - 120), rx = 28 + rr() * 34, rz = rx * (.45 + rr() * .4), giro = rr() * Math.PI;
+   const g = new T.CircleGeometry(1, 28); g.rotateX(-Math.PI / 2);
+   const m = new T.Mesh(g, agua); m.scale.set(rx, 1, rz); m.rotation.y = giro; m.position.set(x - W / 2, .7, y - H / 2); m.renderOrder = 2; poc.add(m);
+   const r = new T.Mesh(g, brilho); r.scale.set(rx * .5, 1, rz * .3); r.rotation.y = giro; r.position.set(x - W / 2 + rx * .2, .8, y - H / 2 - rz * .2); r.renderOrder = 3; poc.add(r);
+   const aneis = []; for (let k = 0; k < 3; k++) { const a = new T.Mesh(anelG, anelM.clone()); a.position.set(x - W / 2, .9, y - H / 2); a.renderOrder = 4; a.userData.t = rr(); poc.add(a); aneis.push(a); }
+   POCAS.push({ x, y, rx, rz, giro, aneis });
+  }
+ }
  WX = { o, tick(dt, now) { const a = geo.attributes.position.array;
   if (chuva) { for (let i = 0; i < n; i++) { const k = i * 6, d = dt * 900; a[k + 1] -= d; a[k + 4] -= d; a[k] -= dt * 160; a[k + 3] -= dt * 160; if (a[k + 1] < 0) { const x = rnd(-1100, 1100), y = Y; a[k] = x; a[k + 1] = y; a[k + 3] = x + 4; a[k + 4] = y + 22; } } }
   else for (let i = 0; i < n; i++) { const k = i * 3; a[k + 1] -= dt * (50 + (i % 7) * 6); a[k] += Math.sin(now + i) * dt * 14; if (a[k + 1] < 0) a[k + 1] += Y; }
-  geo.attributes.position.needsUpdate = true; } };
+  geo.attributes.position.needsUpdate = true;
+  for (const p of POCAS) for (const r of p.aneis) { let t = r.userData.t + dt * .9; if (t > 1) { t -= 1; const q = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * .7; r.position.x = p.x - W / 2 + Math.cos(q) * d * p.rx; r.position.z = p.y - H / 2 + Math.sin(q) * d * p.rz; } r.userData.t = t; r.scale.setScalar(2 + t * 14); r.material.opacity = .6 * (1 - t); }
+  if (SPL) SPL.tick(dt); } };
+ WX.poc = poc;
 }
 function useStadium(id) {
  const def = ESTB[id] || ESTADIOS[0]; if (def.id !== SDid) buildStadium(def);
@@ -2194,7 +2231,7 @@ function netGuestRoster(L) {
 function netGuestStart(m) {
  audio(); MYT = 1; NET.ro = m.ro; NET.snap = null; NET.lph = '';
  for (const r of m.ro) for (const d of r) d.img = null;
- S = { est: m.est, clima: m.clima || 'auto', ctx: { mode: 'online' }, me: m.me, op: m.op, k: m.k, D: DIFF_ON, t: 0, dur: m.dur, score: [0, 0], P: [], bench: [m.ro[0].slice(5), m.ro[1].slice(5)], subs: [0, 0], sent: [0, 0],
+ S = { est: m.est, clima: m.clima || 'auto', prorr: !!m.prorr, ctx: { mode: 'online' }, me: m.me, op: m.op, k: m.k, D: DIFF_ON, t: 0, dur: m.dur, score: [0, 0], P: [], bench: [m.ro[0].slice(5), m.ro[1].slice(5)], subs: [0, 0], sent: [0, 0],
   b: { x: W / 2, y: H / 2, px: W / 2, py: H / 2, vx: 0, vy: 0, h: 0, vh: 0, o: null, last: null, want: null }, ref: { x: W / 2, y: H / 2 + 170, vx: 0, vy: 0, dir: 0, cardT: 0, col: '#ffd400', ph: 0 },
   ph: 'ko', pt: 0, ctrl: null, cf: [], msgT: 0, cardT: 0, lastGoal: 0, aim: null, sp: null, dive: null };
  S.P = FORM.map(([r, x, y], i) => netNewP(0, m.ro[0][i].n, r, x, y)).concat(FORM.map(([r, x, y], i) => netNewP(1, m.ro[1][i].n, r, W - x, y)));
