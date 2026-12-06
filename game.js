@@ -74,8 +74,9 @@ regMeus();
 const DIFF = { f: { n: 'Fácil', ai: .7, st: .45, err: .22, gk: .4, my: 1.3, re: .55, as: 1, fk: .6, sl: .25 }, m: { n: 'Médio', ai: .86, st: .9, err: .12, gk: .8, my: 1, re: .32, as: 0, fk: .85, sl: .5 }, d: { n: 'Difícil', ai: 1, st: 1.5, err: .06, gk: 1.1, my: .9, re: .18, as: 0, fk: 1, sl: .8 } };
 const DURS = [2, 4, 6];
 const FIMT = [45, 90, 105, 120]; // minuto em que acaba cada tempo (3 e 4 = prorrogação)
-const FORM = [['gk', 40, H / 2, 1], ['def', 390, H / 2 - 470, 2], ['def', 345, H / 2 - 165, 3], ['def', 345, H / 2 + 165, 4], ['def', 390, H / 2 + 470, 6],
- ['mid', 640, H / 2, 5], ['mid', 770, H / 2 - 250, 8], ['mid', 790, H / 2 + 250, 10], ['fwd', 985, H / 2 - 440, 7], ['fwd', 1010, H / 2 + 20, 9], ['fwd', 985, H / 2 + 440, 11]];
+/* posições no campo grande (meio-campo em x = 1080): zaga fora da área, meio espalhado, ataque perto do meio */
+const FORM = [['gk', 40, H / 2, 1], ['def', 490, H / 2 - 450, 2], ['def', 445, H / 2 - 170, 3], ['def', 445, H / 2 + 170, 4], ['def', 490, H / 2 + 450, 6],
+ ['mid', 720, H / 2, 5], ['mid', 830, H / 2 - 260, 8], ['mid', 850, H / 2 + 260, 10], ['fwd', 1000, H / 2 - 430, 7], ['fwd', 1010, H / 2 + 20, 9], ['fwd', 1000, H / 2 + 430, 11]];
 const STG = ['Oitavas de final', 'Quartas de final', 'Semifinal', 'Final'];
 const SKIN = ['#f1c27d', '#e0ac69', '#c68642', '#8d5524', '#ffdbac', '#a0612d'], HAIR = ['#1b1b1b', '#3b2416', '#6b4423', '#d9b26a', '#111'];
 
@@ -785,7 +786,9 @@ function kickoff(side) {
  S.vl = null; S.vr = false; for (const p of S.P) { p.x = p.hx; p.y = p.hy; p.vx = p.vy = 0; p.dir = p.team ? Math.PI : 0; p.kc = p.sc = p.stun = p.lunge = p.prot = p.recv = p.jy = p.slide = p.fall = p.burst = p.enc = 0; p.dv = null; }
  const meio = t => S.P.filter(p => p.team === t && p.role !== 'gk').sort((a, c) => hyp(a.hx - W / 2, a.hy - H / 2) - hyp(c.hx - W / 2, c.hy - H / 2))[0], b = S.b, k = meio(side);
  Object.assign(b, { x: W / 2, y: H / 2, vx: 0, vy: 0, h: 0, vh: 0, want: null, last: null, o: k, net: false }); S.rec = [];
- k.x = W / 2 - OFF * (side ? -1 : 1); k.y = H / 2; k.prot = 99; S.restart = { team: side, p: k, x: k.x, y: k.y, t: 0, box: false };
+ k.x = W / 2 - OFF * (side ? -1 : 1); k.y = H / 2; k.prot = 99;
+ /* regra da saída: só quem bate fica dentro do círculo central; os outros esperam fora dele, no próprio campo */
+ for (const p of S.P) { if (p === k) continue; const dy = p.y - H / 2, R0 = CCR + 24; if (hyp(p.x - W / 2, dy) < R0) p.x = W / 2 - sgn(p) * Math.sqrt(Math.max(0, R0 * R0 - dy * dy)); } S.restart = { team: side, p: k, x: k.x, y: k.y, t: 0, box: false };
  S.ctrl = side === 0 ? k : meio(0);
  if (NET.host) S.ctrl2 = side === 1 ? k : meio(1);
  S.ph = 'ko'; S.pt = 1.4; S.sp = null; S.koC = 0; setMsg(side === 0 ? 'Sua saída!' : 'Saída deles', 1.3);
@@ -2698,8 +2701,10 @@ function netGuestRx(m) {
  else if (m.t === 'end') netGuestEnd(m);
 }
 function netGuestEv(e) {
- const [k, a, b, c] = e;
- if (k === 'm') { const sub = SWAPM[c] || c; if (S) { S.msgT = b; $('msgT').textContent = SWAPM[a] || a; $('msgS').textContent = sub || ''; const el = $('msg'); el.classList.remove('hidden', 'pop'); void el.offsetWidth; el.classList.add('pop'); } }
+ let [k, a, b, c] = e;
+ if (k === 'm') { let sub = SWAPM[c] || c; /* pênalti: quem bate e quem defende veem avisos diferentes */
+  if (a === 'Bata o pênalti!') { a = 'Pênalti contra!'; sub = penCamOn() ? 'Joystick para um lado escolhe o pulo do goleiro' : 'Joystick para cima ou para baixo escolhe o pulo'; }
+  else if (a === 'Pênalti contra!' || a === 'Defenda!') { a = 'Bata o pênalti!'; sub = 'Joystick para um lado escolhe o canto; no meio, bate no meio'; } if (S) { S.msgT = b; $('msgT').textContent = SWAPM[a] || a; $('msgS').textContent = sub || ''; const el = $('msg'); el.classList.remove('hidden', 'pop'); void el.offsetWidth; el.classList.add('pop'); } }
  else if (k === 'sk') sKick(a); else if (k === 'st') sTackle(); else if (k === 'sb') sBounce(); else if (k === 'ss') sSwoosh(); else if (k === 'sc') sCrowd(a);
  else if (k === 'w') sWhistle(a); else if (k === 'cf') confetti(); else if (k === 'n') narrate(SWAPN[a] || a, b);
  else if (k === 'cn') cantoNome(a); else if (k === 'uh') uhh(); else if (k === 'pl') palmasLongas(a, b); else if (k === 'ca') canto(); else if (k === 'bt') batucada(); else if (k === 'sp') speak(a);
