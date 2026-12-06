@@ -663,7 +663,7 @@ function clockTxt() {
 }
 function kickoff(side) {
  if (S) { S.offs = null; S.varOff = null; S.varPen = null; }
- for (const p of S.P) { p.x = p.hx; p.y = p.hy; p.vx = p.vy = 0; p.dir = p.team ? Math.PI : 0; p.kc = p.sc = p.stun = p.lunge = p.prot = p.recv = p.jy = p.slide = p.fall = p.burst = 0; }
+ for (const p of S.P) { p.x = p.hx; p.y = p.hy; p.vx = p.vy = 0; p.dir = p.team ? Math.PI : 0; p.kc = p.sc = p.stun = p.lunge = p.prot = p.recv = p.jy = p.slide = p.fall = p.burst = p.enc = 0; p.dv = null; }
  const meio = t => S.P.filter(p => p.team === t && p.role !== 'gk').sort((a, c) => hyp(a.hx - W / 2, a.hy - H / 2) - hyp(c.hx - W / 2, c.hy - H / 2))[0], b = S.b, k = meio(side);
  Object.assign(b, { x: W / 2, y: H / 2, vx: 0, vy: 0, h: 0, vh: 0, want: null, last: null, o: k, net: false }); S.rec = [];
  k.x = W / 2 - OFF * (side ? -1 : 1); k.y = H / 2; k.prot = 99; S.restart = { team: side, p: k, x: k.x, y: k.y, t: 0, box: false };
@@ -881,6 +881,11 @@ function keeper(p, dt) {
  if (p.dv) { if (p.dv.t > 0) seek(p, p.x, p.dv.y, p.team ? 250 + 130 * S.D.gk : 380, dt); else steer(p, 0, 0, dt, 10); return; }
  if (S.dive && S.dive.gk === p && S.dive.t > 0) { seek(p, p.x, S.dive.y, 340, dt); return; }
  if (!b.o && b.shot && b.shot.team !== p.team && b.vx * s < -300) { const t = (gx - b.x) / b.vx; if (t > 0 && t < .42) { const yAt = b.y + b.vy * t; if (Math.abs(yAt - p.y) > 24 && Math.abs(yAt - H / 2) < GW * .75) { const acc = NET.on ? .5 : p.team ? ({ f: .3, m: .5, d: .72 }[opt.d] || .5) : rm * .85, err = Math.random() < acc ? 0 : (Math.random() < .5 ? -1 : 1) * rnd(45, 80); p.dv = { t: .55, dur: .55, y: cl(yAt + err, GT - 20, GB + 20), side: Math.sign(yAt - p.y) || 1 }; sSwoosh(); return; } } }
+ if (!b.o && b.shot && b.shot.team !== p.team && b.vx * s < -300 && !p.dv) {
+  // a bola já passou: ele se estica atrás dela só para enfeitar (não toca na bola, não muda o gol)
+  if ((b.x - p.x) * s < 2 && Math.abs(b.y - p.y) > 18 && Math.abs(b.y - H / 2) < GW * 1.3) { p.dv = { t: .5, dur: .5, y: cl(b.y + b.vy * .1, GT - 30, GB + 30), side: Math.sign(b.y - p.y) || 1, fx: true }; sSwoosh(); return; }
+  const t = (gx - b.x) / b.vx; if (t > 0 && t < .3 && Math.abs(b.y + b.vy * t - p.y) <= 24) p.enc = .55; // bola no corpo: encaixa
+ }
  if (b.o === p) { p.hold -= dt; seek(p, gx + s * 25, H / 2, 90, dt); if (p.hold <= 0) { const t = bestPass(p, s, 0); if (t) passTo(p, t); else kick(p, p.x + s * 400, rnd(150, H - 150), 620, 200); } return; }
  let tx = gx, ty = H / 2 + (b.y - H / 2) * .55;
  if (!b.o && b.vx * s < -60) { const t = (gx - b.x) / b.vx; if (t > 0 && t < 1.5) ty = b.y + b.vy * t; }
@@ -1090,7 +1095,7 @@ function contacts(dt) {
  }
  let best = null, bd = 1e9; const sp = hyp(b.vx, b.vy);
  for (const p of S.P) {
-  if (p.kc > 0 || busy(p)) continue; const gk = p.role === 'gk'; if (b.h > (gk ? (p.dv ? BAR + 4 : 58) : 20)) continue;
+  if (p.kc > 0 || busy(p) || (p.dv && p.dv.fx)) continue; const gk = p.role === 'gk'; if (b.h > (gk ? (p.dv ? BAR + 4 : 58) : 20)) continue;
   const r = PR + BR + 3 + (gk ? 14 * (p.team ? D.gk : D.my) * p.d.at.gk / 80 + (p.dv && p.dv.t > -.1 ? 12 : 0) : 0), d = segD(p.x, p.y, b.px, b.py, b.x, b.y);
   if (d < r && d < bd) { if (!gk && sp > 560 && b.last && p.team !== b.last.team) { b.vx *= -.35; b.vy *= .6; b.vh = 90; p.kc = .25; sBounce(); continue; } best = p; bd = d; }
  }
@@ -1117,6 +1122,7 @@ function goalKick(team) {
  gk.x = team ? W - 45 : 45; gk.y = H / 2; gk.vx = gk.vy = 0; gk.dir = team ? Math.PI : 0;
  Object.assign(b, { o: gk, vx: 0, vy: 0, h: 0, vh: 0, want: null }); gk.hold = 1.3; gk.prot = 99; S.restart = { team, p: gk, x: gk.x, y: gk.y, t: 0, box: true };
 }
+const _hA = new THREE.Vector3(), _hB = new THREE.Vector3();
 function ballPhys(dt) {
  const b = S.b; b.px = b.x; b.py = b.y;
  if (b.o) { const o = b.o, hd = o.hands; b.x = o.x + Math.cos(o.dir) * (hd ? 9 : OFF); b.y = o.y + Math.sin(o.dir) * (hd ? 9 : OFF); b.vx = o.vx; b.vy = o.vy; b.h = hd ? 24 : 0; b.vh = 0;
@@ -1177,6 +1183,7 @@ $('celP').onclick = e => { const b = e.target.closest('button'); if (!b) return;
 function celebrate(dt, now) {
  const b = S.b, s = S.lastGoal;
  for (const p of S.P) {
+  if (p.role === 'gk' && p.dv) { p.dv.t = Math.max(-3, p.dv.t - dt); if (p.dv.t > 0) seek(p, p.x, p.dv.y, 300, dt); else steer(p, 0, 0, dt, 10); continue; }
   if (p.role === 'gk' || p.fall > 0) { steer(p, 0, 0, dt); continue; }
   const c = S.cel;
   if (c && p === c.p) { celMove(p, c, dt); continue; }
@@ -1308,7 +1315,7 @@ function update(dt, now) {
    sWhistle(2); hud(); return; }
   S.ph = 'end'; S.pt = 2.6; S.aim = null; setMsg('Fim de jogo!', 2.6); sWhistle(3); hud(); if (narrate) narrate(S.score[0] > S.score[1] ? 'fimVit' : S.score[0] < S.score[1] ? 'fimDer' : 'fimEmp'); return; }
  if (S.varPen) { S.varPen.t -= dt; if (S.varPen.t <= 0) { const v = S.varPen; S.varPen = null; startVar({ kind: 'pen', v }); return; } }
- for (const p of S.P) { p.kc -= dt; p.sc -= dt; p.stun -= dt; p.prot -= dt; p.lc -= dt; p.recv -= dt; p.jy = 0; if (p.lunge > 0) p.lunge -= dt; }
+ for (const p of S.P) { p.kc -= dt; p.sc -= dt; p.stun -= dt; p.prot -= dt; p.lc -= dt; p.recv -= dt; p.jy = 0; if (p.lunge > 0) p.lunge -= dt; if (p.enc > 0) p.enc -= dt; }
  if (b.want && (b.o || b.want.recv <= 0)) b.want = null;
  if (b.o && b.o.team === 0) { if (b.o.role !== 'gk') S.ctrl = b.o; }
  else if (!(b.want && b.want.team === 0)) { S.swT -= dt; if (S.swT <= 0) { const n = nearest(0), df = defTroca(0, S.ctrl); if (n && n !== S.ctrl && (busy(S.ctrl) || dB(n) + df[0] < dB(S.ctrl))) { S.ctrl = n; S.swT = df[1]; } } }
@@ -1700,7 +1707,7 @@ function mkBody(o) {
   add(G.sleeve, sleeve, 0, -2.2, 0, ap); add(G.upper, skin, 0, -5.6, 0, ap, false);
   if (o.cap && sd < 0) add(G.arm, new T.MeshLambertMaterial({ color: o.capC || '#ffd400', side: T.DoubleSide }), 0, -3.3, 0, ap, false); // faixa de capitão
   const el = new T.Group(); el.position.y = -7.4; ap.add(el); ap.elbow = el;
-  add(G.fore, skin, 0, -3.6, 0, el); add(G.hand, o.glove ? L(o.glove) : skin, 0, -7.6, 0, el, false);
+  add(G.fore, skin, 0, -3.6, 0, el); ap.hand = add(G.hand, o.glove ? L(o.glove) : skin, 0, -7.6, 0, el, false);
   arms.push(ap);
  }
  if (o.img) { const f = faceSprite(o.img, o.skin); f.position.y = 48.5; body.add(f); }
@@ -1971,8 +1978,15 @@ function sync(dt, now) {
   else if (p.stun > 0) m.body.rotation.z = Math.sin(now * 22) * .18;
   if (S.ph === 'goal' && p.team === S.lastGoal && p.role !== 'gk') { m.arms[0].rotation.x = m.arms[1].rotation.x = -2.6; }
   if (S.ph === 'goal' && S.cel && S.cel.p === p) celPose(m, S.cel);
-  if (p.dv) { const D = p.dv, u = D.t > 0 ? 1 - D.t / D.dur : 1, ang = 1.45 * Math.min(1, u * 2.4), lift = D.t > 0 ? Math.sin(Math.min(1, u * 1.5) * Math.PI) * 18 : 0, sd = Math.sign(D.side * -Math.sin(m.g.rotation.y)) || 1;
-   m.body.rotation.z = -sd * ang; m.body.position.y = lift; m.arms[0].rotation.x = m.arms[1].rotation.x = -2.9; m.legs[0].rotation.x = .3; m.legs[1].rotation.x = -.3; }
+  if (p.dv) { const D = p.dv, u = D.t > 0 ? 1 - D.t / D.dur : 1, ang = 1.45 * Math.min(1, u * 2.4), voo = D.t > 0 ? Math.sin(Math.min(1, u * 1.5) * Math.PI) : 0, lift = voo * 26, sd = Math.sign(D.side * -Math.sin(m.g.rotation.y)) || 1;
+   const pou = D.t <= 0 && D.t > -.28 ? Math.sin(-D.t / .28 * Math.PI) * 4 : 0; // quique ao cair no chão
+   m.body.rotation.z = -sd * ang; m.body.position.y = lift + pou; m.body.rotation.x = -.3 * voo; m.arms[0].rotation.x = m.arms[1].rotation.x = -2.9;
+   if (p.hands) { m.arms[0].rotation.z = .42; m.arms[1].rotation.z = -.42; }
+   if (!p.hands) { const ab = .18 + .22 * voo; m.arms[0].rotation.z = -ab; m.arms[1].rotation.z = ab; } // mãos abertas buscando a bola
+   if (m.legs[0].knee) { m.legs[0].knee.rotation.x = .9 * voo; m.legs[1].knee.rotation.x = .2 * voo; }
+   if (S.ph === 'goal' && p.team !== S.lastGoal && !p.hands && D.t < -.35) { const q = Math.abs(Math.sin(now * 7)); m.arms[0].rotation.x = -2.9 + q * 1.1; m.arms[1].rotation.x = -2.9 + (1 - q) * 1.1; } // caído, bate no chão
+   m.legs[0].rotation.x = .3 + .55 * voo; m.legs[1].rotation.x = -.3 - .45 * voo; }
+  else if (p.enc > 0 && !p.hands) { const e = Math.sin(Math.min(1, (.55 - p.enc) / .2) * Math.PI / 2); m.body.position.y = -3 * e; m.body.rotation.x = .25 * e; m.arms[0].rotation.x = m.arms[1].rotation.x = -1.3 * e; if (m.arms[0].elbow) m.arms[0].elbow.rotation.x = m.arms[1].elbow.rotation.x = -.8 * e; if (m.legs[0].knee) { m.legs[0].knee.rotation.x = m.legs[1].knee.rotation.x = .7 * e; m.legs[0].rotation.x = m.legs[1].rotation.x = -.35 * e; } }
   else if (p.hands) { m.arms[0].rotation.x = m.arms[1].rotation.x = -1.35; if (m.arms[0].elbow) m.arms[0].elbow.rotation.x = m.arms[1].elbow.rotation.x = -.9; }
   for (const q of m.arms) if (q.elbow && q.rotation.x < -2) q.elbow.rotation.x = -.15; // braço levantado fica esticado
  }
@@ -1989,6 +2003,8 @@ function sync(dt, now) {
  S.trail.forEach((t, i) => { const h = S.trH[i]; t.visible = !!h; if (h) { t.position.set(h[0], h[1], h[2]); t.scale.setScalar(1 - i * .085); t.material.opacity = (1 - i / 9) * .55 * (.4 + .6 * h[3]); t.material.color.set(h[3] > .7 ? '#ffb347' : '#fff6c8'); } });
  ballM.position.set(b.x - W / 2, 5.5 + b.h, b.y - H / 2);
  if (thr) ballM.position.set(thr.x - W / 2, 59, thr.y - H / 2);
+ // goleiro com a bola: ela fica de verdade entre as luvas (inclusive deitado depois do mergulho)
+ else if (b.o && b.o.hands && b.o.m && b.o.m.arms[0].hand) { const m = b.o.m, h0 = m.arms[0].hand, h1 = m.arms[1].hand; m.g.updateMatrixWorld(true); h0.getWorldPosition(_hA); h1.getWorldPosition(_hB); ballM.position.addVectors(_hA, _hB).multiplyScalar(.5); m.arms[0].getWorldPosition(_hA); m.arms[1].getWorldPosition(_hB); _hA.add(_hB).multiplyScalar(.5); _hB.subVectors(ballM.position, _hA).normalize(); ballM.position.addScaledVector(_hB, 4.5); if (ballM.position.y < 5.5) ballM.position.y = 5.5; }
  if (bsp > 1) { const ax = new THREE.Vector3(b.vy, 0, -b.vx).normalize(); ballM.rotateOnWorldAxis(ax, -bsp * dt / 5.5); }
  const c = S.ph === 'replay' || S.ph === 'hino' ? null : S.ctrl; ringM.visible = coneM.visible = !!c && S.ph !== 'end';
  if (c) { ringM.position.set(c.x - W / 2, .6, c.y - H / 2); ringM.scale.setScalar(1 + Math.sin(now * 8) * .06); coneM.position.set(c.x - W / 2, (c.d.img ? 80 : 74) + (c.d.lbl ? 8 : 0) + Math.sin(now * 6) * 2, c.y - H / 2); coneM.rotation.y = now * 2; }
