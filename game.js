@@ -106,7 +106,7 @@ const show = (ids, on) => ids.forEach(i => $(i).classList.toggle('hidden', !on))
 const CELS = [['danca', '🕺', 'Dancinha'], ['aviao', '✈️', 'Aviãozinho'], ['mortal', '🤸', 'Mortal'], ['joelho', '🧎', 'Joelhada'], ['robo', '🤖', 'Robô'], ['coracao', '❤️', 'Coração'], ['surpresa', '🎲', 'Surpresa']];
 function ctlOpt() { const d = CTL0(); opt.ctl = Object.assign(d, opt.ctl || {}); return opt.ctl; }
 function renderMenu() {
- for (const k of ['p1', 'p2']) { $('n_' + k).value = opt[k].nm; $('f_' + k).innerHTML = opt[k].ph ? `<img src="${esc(opt[k].ph)}" alt="">` : '<span>📷</span>'; }
+ for (const k of ['p1', 'p2']) { $('n_' + k).value = opt[k].nm; $('f_' + k).innerHTML = `<img src="${rostoURL(opt[k].look || lookPadrao('menu:' + k))}" alt="">`; }
  $('diff').innerHTML = Object.entries(DIFF).map(([k, v]) => `<button class="pill${k === opt.d ? ' sel' : ''}" data-k="${k}">${v.n}</button>`).join('');
  $('est').innerHTML = [...ESTADIOS, { id: 'sorteio', n: 'Sorteio', ic: '🎲' }].map(e => `<button class="pill${e.id === (opt.est || 'sorteio') ? ' sel' : ''}" data-e="${e.id}"><span class="ce">${e.ic}</span>${e.n}${e.p ? `<small>${e.p}</small>` : ''}</button>`).join('');
  $('prorr').innerHTML = [[false, '⏭️', 'Não, direto pros pênaltis'], [true, '⏱️', 'Sim, prorrogação']].map(([k, e, n]) => `<button class="pill${k === !!opt.prorr ? ' sel' : ''}" data-p="${k ? 1 : 0}"><span class="ce">${e}</span>${n}</button>`).join('');
@@ -125,19 +125,8 @@ $('clima').onclick = e => { const b = e.target.closest('button'); if (b) { opt.c
 $('dur').onclick = e => { const b = e.target.closest('button'); if (b) { opt.m = +b.dataset.m; saveOpt(); renderMenu(); } };
 for (const k of ['p1', 'p2']) {
  $('n_' + k).oninput = e => { opt[k].nm = e.target.value.trim().slice(0, 12); saveOpt(); };
- $('f_' + k).onclick = () => { fileFor = k; $('file').click(); };
+ $('f_' + k).onclick = () => abrirEditor(opt[k].look || lookPadrao('menu:' + k), k === 'p1' ? 'Seu craque (camisa 10)' : 'Parceiro (camisa 9)', L => { opt[k].look = L; delete opt[k].ph; saveOpt(); renderMenu(); });
 }
-let fileFor = 'p1';
-$('file').onchange = e => {
- const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
- const url = URL.createObjectURL(f), img = new Image();
- img.onload = () => {
-  const c = document.createElement('canvas'); c.width = c.height = 160; const s = Math.min(img.width, img.height);
-  c.getContext('2d').drawImage(img, (img.width - s) / 2, (img.height - s) / 2 * .55, s, s, 0, 0, 160, 160);
-  opt[fileFor].ph = c.toDataURL('image/jpeg', .85); URL.revokeObjectURL(url); saveOpt(); renderMenu();
- };
- img.src = url;
-};
 $('mAmis').onclick = () => openPick('amis');
 $('mPen').onclick = () => openPick('pen');
 $('mLiga').onclick = () => LS.get('ita-liga', null) ? openHub('liga') : openPick('liga');
@@ -340,6 +329,95 @@ function inputVec() { if (GV) return GV; const r = rawVec(); return !NET.guest &
 function rawVec() { if (J.id !== null) return { x: J.mx, y: J.my }; const k = c => keys[c] ? 1 : 0; return { x: cl(k('ArrowRight') + k('KeyD') - k('ArrowLeft') - k('KeyA'), -1, 1), y: cl(k('ArrowDown') + k('KeyS') - k('ArrowUp') - k('KeyW'), -1, 1) }; }
 const powOf = t => cl((t - TAP) / .9, .05, 1);
 
+/* ================= visual do jogador (editor) ================= */
+const PELES = ['#ffdbac', '#f1c27d', '#e0ac69', '#c68642', '#a0612d', '#8d5524', '#5c3a1e'];
+const CORES_CAB = ['#1b1b1b', '#3b2414', '#6b3e1f', '#a0522d', '#d9a441', '#f3d36b', '#c0392b', '#e8e8e8', '#2f6bff', '#ff4fa3', '#3ccf5a'];
+const CABELOS = [['curto', 'Curto'], ['raspado', 'Raspado'], ['cacheado', 'Cacheado'], ['coque', 'Coque'], ['faixa', 'Faixa'], ['careca', 'Careca'], ['moicano', 'Moicano'], ['black', 'Black power'], ['longo', 'Comprido'], ['topete', 'Topete']];
+const OLHOS = [['normal', 'Normal'], ['grande', 'Grandão'], ['feliz', 'Feliz'], ['bravo', 'Bravo']];
+const BOCAS = [['sorriso', 'Sorriso'], ['dentes', 'Dentes'], ['serio', 'Sério'], ['o', 'Uau']];
+const BARBAS = [['nada', 'Sem'], ['bigode', 'Bigode'], ['cavanhaque', 'Cavanhaque'], ['cheia', 'Cheia']];
+const hstr = t => { let h = 2166136261; for (const ch of String(t)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; return h; };
+// visual padrão de cada jogador: sempre o mesmo para o mesmo time e posição
+function lookPadrao(chave) {
+ let h = hstr(chave); const pk = a => { h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0; return a[h % a.length]; };
+ const cab = pk(['curto', 'curto', 'raspado', 'raspado', 'cacheado', 'coque', 'faixa', 'careca', 'moicano', 'black', 'longo', 'topete']);
+ return { pele: pk(PELES), cab, cc: pk(['#1b1b1b', '#1b1b1b', '#3b2414', '#3b2414', '#6b3e1f', '#a0522d', '#d9a441', '#f3d36b']), olho: pk(['normal', 'normal', 'normal', 'grande', 'feliz', 'bravo']), boca: pk(['sorriso', 'sorriso', 'serio', 'dentes']), barba: pk(['nada', 'nada', 'nada', 'nada', 'bigode', 'cavanhaque', 'cheia']) };
+}
+const lookSorteio = () => lookPadrao(Math.random());
+// desenha o rosto (para o editor, o menu e a escalação)
+function desenhaRosto(g, L, S0) {
+ const u = S0 / 100, cx = 50 * u, cy = 54 * u; g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+ const cab = L.cab, cc = L.cc, sombra = 'rgba(0,0,0,.18)';
+ const circ = (x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x * u, y * u, r * u, 0, 7); g.fill(); };
+ const elip = (x, y, rx, ry, c, a0 = 0, a1 = 7) => { g.fillStyle = c; g.beginPath(); g.ellipse(x * u, y * u, rx * u, ry * u, 0, a0, a1); g.fill(); };
+ // atrás da cabeça
+ if (cab === 'black') circ(50, 44, 40, cc);
+ if (cab === 'longo') { g.fillStyle = cc; g.beginPath(); g.roundRect ? g.roundRect(18 * u, 30 * u, 64 * u, 58 * u, 14 * u) : g.rect(18 * u, 30 * u, 64 * u, 58 * u); g.fill(); }
+ if (cab === 'coque') circ(50, 13, 11, cc);
+ // pescoço, orelhas e cabeça
+ g.fillStyle = L.pele; g.fillRect(41 * u, 80 * u, 18 * u, 16 * u);
+ circ(21, 56, 7, L.pele); circ(79, 56, 7, L.pele); circ(21, 56, 3.5, sombra); circ(79, 56, 3.5, sombra);
+ elip(50, 54, 29, 33, L.pele);
+ // cabelo por cima
+ g.fillStyle = cc;
+ if (cab === 'curto' || cab === 'faixa' || cab === 'longo' || cab === 'topete' || cab === 'coque') { g.beginPath(); g.ellipse(50 * u, 46 * u, 31 * u, 28 * u, 0, Math.PI * 1.02, Math.PI * 1.98); g.lineTo(80 * u, 46 * u); g.quadraticCurveTo(66 * u, 32 * u, 50 * u, 33 * u); g.quadraticCurveTo(32 * u, 32 * u, 20 * u, 48 * u); g.fill(); }
+ if (cab === 'raspado') { g.globalAlpha = .75; g.beginPath(); g.ellipse(50 * u, 47 * u, 29.5 * u, 26 * u, 0, Math.PI * 1.05, Math.PI * 1.95); g.quadraticCurveTo(50 * u, 30 * u, 22 * u, 44 * u); g.fill(); g.globalAlpha = 1; }
+ if (cab === 'cacheado') for (let i = 0; i < 11; i++) { const a = Math.PI * (1.02 + i * .096); circ(50 + Math.cos(a) * 28, 47 + Math.sin(a) * 25, 8, cc); }
+ if (cab === 'black') { g.beginPath(); g.ellipse(50 * u, 40 * u, 33 * u, 20 * u, 0, Math.PI, 0); g.fill(); }
+ if (cab === 'moicano') { g.beginPath(); g.moveTo(43 * u, 40 * u); g.quadraticCurveTo(44 * u, 8 * u, 50 * u, 4 * u); g.quadraticCurveTo(56 * u, 8 * u, 57 * u, 40 * u); g.fill(); g.globalAlpha = .35; g.beginPath(); g.ellipse(50 * u, 47 * u, 29 * u, 25 * u, 0, Math.PI * 1.05, Math.PI * 1.95); g.fill(); g.globalAlpha = 1; }
+ if (cab === 'topete') { g.beginPath(); g.ellipse(44 * u, 24 * u, 17 * u, 10 * u, -.35, 0, 7); g.fill(); }
+ if (cab === 'faixa') { g.fillStyle = '#ff3b6b'; g.fillRect(21 * u, 34 * u, 58 * u, 6 * u); }
+ if (cab === 'careca') { g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.ellipse(40 * u, 32 * u, 8 * u, 4 * u, -.4, 0, 7); g.fill(); }
+ // sobrancelhas
+ g.strokeStyle = cab === 'careca' ? '#3b2414' : cc; g.lineWidth = 3 * u;
+ const brava = L.olho === 'bravo';
+ for (const sd of [-1, 1]) { g.beginPath(); g.moveTo((50 + sd * 6) * u, (brava ? 44 : 41) * u); g.lineTo((50 + sd * 17) * u, (brava ? 39 : 40) * u); g.stroke(); }
+ // olhos
+ for (const sd of [-1, 1]) {
+  const x = 50 + sd * 11.5, y = 51;
+  if (L.olho === 'feliz') { g.strokeStyle = '#222'; g.lineWidth = 3 * u; g.beginPath(); g.arc(x * u, (y + 2) * u, 4.5 * u, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); }
+  else { const r = L.olho === 'grande' ? 7 : 5.5; elip(x, y, r, r * 1.1, '#fff'); circ(x + sd * .5, y + .8, r * .55, '#3a2a1a'); circ(x + sd * .5, y + .8, r * .3, '#111'); circ(x + sd * .5 - 1.2, y - .6, r * .17, '#fff'); }
+ }
+ // nariz
+ g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 2.2 * u; g.beginPath(); g.moveTo(50 * u, 56 * u); g.quadraticCurveTo(46 * u, 63 * u, 51 * u, 64 * u); g.stroke();
+ // barba
+ const bc = cab === 'careca' ? '#3b2414' : cc;
+ if (L.barba === 'cheia') { g.fillStyle = bc; g.beginPath(); g.ellipse(50 * u, 66 * u, 26 * u, 22 * u, 0, .05, Math.PI - .05); g.lineTo(26 * u, 60 * u); g.quadraticCurveTo(50 * u, 72 * u, 74 * u, 60 * u); g.fill(); }
+ if (L.barba === 'cavanhaque') elip(50, 82, 7, 6, bc);
+ if (L.barba === 'bigode' || L.barba === 'cheia') { g.fillStyle = bc; g.beginPath(); g.ellipse(44 * u, 68 * u, 7 * u, 3 * u, .2, 0, 7); g.ellipse(56 * u, 68 * u, 7 * u, 3 * u, -.2, 0, 7); g.fill(); }
+ // boca
+ const my = 74;
+ if (L.boca === 'sorriso') { g.strokeStyle = '#7a2a2a'; g.lineWidth = 3 * u; g.beginPath(); g.arc(50 * u, (my - 5) * u, 8 * u, .25 * Math.PI, .75 * Math.PI); g.stroke(); }
+ else if (L.boca === 'dentes') { g.fillStyle = '#7a2a2a'; g.beginPath(); g.moveTo(40 * u, (my - 2) * u); g.quadraticCurveTo(50 * u, (my + 9) * u, 60 * u, (my - 2) * u); g.closePath(); g.fill(); g.fillStyle = '#fff'; g.fillRect(43 * u, (my - 2) * u, 14 * u, 3 * u); }
+ else if (L.boca === 'o') elip(50, my, 4.5, 5.5, '#7a2a2a');
+ else { g.strokeStyle = '#7a2a2a'; g.lineWidth = 3 * u; g.beginPath(); g.moveTo(43 * u, my * u); g.lineTo(57 * u, my * u); g.stroke(); }
+ g.restore();
+}
+const ROSTO_C = {};
+function rostoURL(L, px) {
+ if (!L) return ''; px = px || 96; const k = px + JSON.stringify(L); if (ROSTO_C[k]) return ROSTO_C[k];
+ const c = document.createElement('canvas'); c.width = c.height = px; desenhaRosto(c.getContext('2d'), L, px); return (ROSTO_C[k] = c.toDataURL());
+}
+// janela do editor
+let ED = null;
+function abrirEditor(look, titulo, salvar) {
+ audio(); ED = { L: Object.assign(lookPadrao('x'), look || {}), salvar }; $('edT').textContent = titulo || 'Editar jogador'; renderEd(); $('ed').classList.remove('hidden');
+}
+function renderEd() {
+ const L = ED.L, cv = $('edCv'), g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height); desenhaRosto(g, L, cv.width);
+ const cor = (k, lista) => lista.map(c => `<button class="cor${L[k] === c ? ' on' : ''}" data-k="${k}" data-v="${c}" style="background:${c}" aria-label="cor"></button>`).join('');
+ const opc = (k, lista) => lista.map(([v, n]) => `<button class="op${L[k] === v ? ' sel' : ''}" data-k="${k}" data-v="${v}"><img src="${rostoURL(Object.assign({}, L, { [k]: v }), 64)}" alt=""><span>${n}</span></button>`).join('');
+ $('edOps').innerHTML = `<span class="l">Cor da pele</span><div class="edr">${cor('pele', PELES)}</div>
+  <span class="l">Cabelo</span><div class="edr">${opc('cab', CABELOS)}</div>
+  <span class="l">Cor do cabelo</span><div class="edr">${cor('cc', CORES_CAB)}</div>
+  <span class="l">Olhos</span><div class="edr">${opc('olho', OLHOS)}</div>
+  <span class="l">Boca</span><div class="edr">${opc('boca', BOCAS)}</div>
+  <span class="l">Barba</span><div class="edr">${opc('barba', BARBAS)}</div>`;
+}
+$('edOps').onclick = e => { const b = e.target.closest('button'); if (!b || !ED) return; ED.L[b.dataset.k] = b.dataset.v; renderEd(); };
+$('edRnd').onclick = () => { if (ED) { ED.L = lookSorteio(); renderEd(); } };
+$('edOk').onclick = () => { if (!ED) return; const L = ED.L, f = ED.salvar; ED = null; $('ed').classList.add('hidden'); if (f) f(L); };
+
 /* ================= elenco e habilidades ================= */
 // 11 titulares (na ordem de FORM) + 10 reservas. Atributos de 40 a 99: vel, chu(te), pas(se), dri(ble), def(esa), gk (goleiro)
 const ROSTER = [['Goleiro', 1, 'gk'], ['Lateral', 2, 'def'], ['Zagueiro', 3, 'def'], ['Zagueiro', 4, 'def'], ['Lateral', 6, 'def'], ['Volante', 5, 'mid'], ['Meia', 8, 'mid'], ['Meia', 10, 'mid'], ['Ponta', 7, 'fwd'], ['Atacante', 9, 'fwd'], ['Ponta', 11, 'fwd'],
@@ -356,23 +434,25 @@ function migraElen(e) {
  o.v = 2; return o;
 }
 function mkRoster(t) {
- return ROSTER.map(([pos, n, role]) => {
+ return ROSTER.map(([pos, n, role], i) => {
   const a = k => cl(Math.round(t.r - 6 + rnd(-7, 7) + k), 40, 99), st = n === 10 ? 6 : 0;
   const lat = pos === 'Lateral', vol = pos === 'Volante', pon = pos === 'Ponta';
   const at = role === 'gk' ? { vel: a(-15), chu: a(-25), pas: a(-8), dri: a(-25), def: a(0), gk: a(5) }
    : role === 'def' ? { vel: a(lat ? 4 : -2), chu: a(-14), pas: a(lat ? 0 : -3), dri: a(lat ? -2 : -8), def: a(lat ? 4 : 8) }
    : role === 'mid' ? { vel: a(st), chu: a((vol ? -8 : 2) + st), pas: a(6 + st), dri: a((vol ? -4 : 4) + st), def: a(vol ? 4 : -10) }
    : { vel: a(pon ? 8 : 4), chu: a(pon ? 2 : 8), pas: a(0), dri: a(pon ? 8 : 5), def: a(-18) };
-  return { n, pos, role, at, sta: 1, y: 0, red: false, lbl: '', face: '', img: null, skin: SKIN[Math.random() * SKIN.length | 0], hair: HAIR[Math.random() * HAIR.length | 0] };
+  const look = lookPadrao(t.id + ':' + i);
+  return { n, pos, role, at, sta: 1, y: 0, red: false, lbl: '', face: '', img: null, look, skin: look.pele, hair: look.cc };
  });
 }
 // times editados em "Meu time": nomes, números, ordem (escalação) e camisa
 let ELEN = LS.get('ita-elenco', {}); for (const k in ELEN) ELEN[k] = migraElen(ELEN[k]);
 const saveElen = () => LS.set('ita-elenco', ELEN);
+const setLook = (d, L) => { d.look = Object.assign({}, d.look, L); d.skin = d.look.pele; d.hair = d.look.cc; };
 function applyElen(t, base, ov) {
  const e = ov !== undefined ? migraElen(ov) : ELEN[t.id], ci = e && e.cap != null ? e.cap : CAP0; if (base[ci]) base[ci].cap = true; // capitão (padrão: o camisa 10)
  if (!e) return base;
- base.forEach((d, i) => { if (e.num && e.num[i]) d.n = e.num[i]; if (e.nm && e.nm[i]) d.lbl = e.nm[i]; });
+ base.forEach((d, i) => { if (e.num && e.num[i]) d.n = e.num[i]; if (e.nm && e.nm[i]) d.lbl = e.nm[i]; if (e.look && e.look[i]) setLook(d, e.look[i]); });
  return e.ord && e.ord.length === base.length ? e.ord.map(i => base[i]) : base;
 }
 function kitFor(id, ov) {
@@ -412,8 +492,7 @@ async function startMatch(me, op, ctx) {
  const k0 = kitFor(me); let k1 = kitFor(op, e1); if (cdist(k1.c1, k0.c1) < 150 || cdist(k1.sh, k0.sh) + cdist(k1.c1, k0.c1) < 200) k1 = awayKit(TB[op], k0); else k1.gk = '#b6ff3d';
  const r0 = applyElen(TB[me], mkRoster(TB[me])), r1 = applyElen(TB[op], mkRoster(TB[op]), e1);
  if (onl && ctx.nm1) for (const d of r1) if (d.n === 10) d.lbl = ctx.nm1;
- for (const d of r0) { if (d.n === 10) { if (opt.p1.nm) d.lbl = opt.p1.nm; d.face = opt.p1.ph; } if (d.n === 9) { if (opt.p2.nm) d.lbl = opt.p2.nm; d.face = opt.p2.ph; } }
- for (const d of r0) d.img = d.face ? await loadImg(d.face) : null;
+ for (const d of r0) { if (d.n === 10) { if (opt.p1.nm) d.lbl = opt.p1.nm; if (opt.p1.look) setLook(d, opt.p1.look); } if (d.n === 9) { if (opt.p2.nm) d.lbl = opt.p2.nm; if (opt.p2.look) setLook(d, opt.p2.look); } }
  S = { ctx, me, op, k: [k0, k1], D: onl ? DIFF_ON : DIFF[opt.d], t: 0, dur: opt.m * 60, score: [0, 0], P: [...mkTeam(r0, 0), ...mkTeam(r1, 1)], bench: [r0.slice(TIT), r1.slice(TIT)], subs: [5, 5], sent: [0, 0],
   b: { x: W / 2, y: H / 2, px: W / 2, py: H / 2, vx: 0, vy: 0, h: 0, vh: 0, o: null, last: null, want: null }, ref: { x: W / 2, y: H / 2 + 170, vx: 0, vy: 0, dir: 0, cardT: 0, col: '#ffd400', ph: 0 },
   est: ctx.est || estDaPartida(), clima: ctx.clima || opt.clima || 'auto', prorr: ctx.prorr != null ? ctx.prorr : !!opt.prorr, ph: 'ko', pt: 1.5, ctrl: null, ctrl2: null, aim2: null, cf: [], swT: 0, idle: 0, msgT: 0, cardT: 0, lastGoal: 0, jump: 0, aim: null, ch: [null, null], sp: null, dive: null, aiSub: false, tiredHint: false };
@@ -1396,6 +1475,9 @@ function geos() {
  GEO.ear = new T.SphereGeometry(1.3, 8, 6); GEO.nose = new T.SphereGeometry(1, 8, 6);
  GEO.hair = new T.SphereGeometry(6.35, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2.05); GEO.buzz = new T.SphereGeometry(6.12, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2.3);
  GEO.curl = new T.SphereGeometry(2.3, 8, 6); GEO.bun = new T.SphereGeometry(2.6, 10, 8); GEO.band = new T.TorusGeometry(6.1, .7, 6, 20); GEO.band.rotateX(Math.PI / 2);
+ GEO.olho = new T.SphereGeometry(.85, 8, 6); GEO.sobr = new T.BoxGeometry(2.2, .55, .5); GEO.boca = new T.BoxGeometry(2.6, .6, .6);
+ GEO.moic = new T.BoxGeometry(1.8, 4.2, 9); GEO.afro = new T.SphereGeometry(8.6, 18, 12); GEO.longo = new T.BoxGeometry(10.5, 9, 3);
+ GEO.barba = new T.SphereGeometry(6.15, 18, 10, 0, Math.PI * 2, Math.PI / 1.85, Math.PI / 2.4);
  GEO.card = new T.PlaneGeometry(5, 7); GEO.arm = new T.CylinderGeometry(2.95, 2.95, 2, 14, 1, true);
  return GEO;
 }
@@ -1415,7 +1497,7 @@ function shirtTex(c1, c2, pat, numCol, n) {
  if (n !== '') {
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.strokeStyle = lum(numCol) > .5 ? 'rgba(0,0,0,.7)' : 'rgba(255,255,255,.8)';
   g.font = '900 62px Nunito,Arial Black,Arial'; g.lineWidth = 7; g.strokeText(n, 128, 70); g.fillStyle = numCol; g.fillText(n, 128, 70);
-  g.font = '900 28px Nunito,Arial Black,Arial'; g.lineWidth = 5; for (const x of [6, 250]) { g.strokeText(n, x, 48); g.fillText(n, x, 48); }
+  g.font = '900 28px Nunito,Arial Black,Arial'; g.lineWidth = 5; for (const x of [0, 256]) { g.strokeText(n, x, 48); g.fillText(n, x, 48); } // número da frente (atravessa a emenda)
  }
  return tex(c);
 }
@@ -1428,7 +1510,7 @@ const BOOTS = ['#ff3b6b', '#2fd0ff', '#c6ff3a', '#ff9a1f', '#ffffff', '#111111',
 function mkBody(o) {
  const T = THREE, G = geos(), g = new T.Group(), body = new T.Group(); g.add(body);
  const L = c => new T.MeshLambertMaterial({ color: c }), skin = L(o.skin), add = (geo, mat, x, y, z, par, sh = true) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = sh; (par || body).add(m); return m; };
- const seed = (parseInt(o.seed, 10) || 0) * 7 + (o.hair || '').length, hs = o.hs != null ? o.hs : seed % 5;
+ const seed = (parseInt(o.seed, 10) || 0) * 7 + (o.hair || '').length, LK = o.look, hs = LK ? LK.cab : o.hs != null ? o.hs : seed % 5;
  add(G.torso, new T.MeshLambertMaterial({ map: o.tex }), 0, 31, 0); add(G.shorts, L(o.shorts), 0, 21.5, 0);
  add(G.neck, skin, 0, 40.8, 0, null, false); add(G.collar, L(o.collar || o.sleeve), 0, 39.4, 0, null, false);
  const legs = [], arms = [], sock = L(o.sock), boot = L(o.boot || BOOTS[seed % BOOTS.length]), sole = L('#e8e8e8'), sleeve = L(o.sleeve), shortM = L(o.shorts);
@@ -1451,11 +1533,28 @@ function mkBody(o) {
   for (const sd of [-1, 1]) add(G.ear, skin, sd * 5.5, -.4, -.3, hd, false);
   add(G.nose, skin, 0, -.9, 5.6, hd, false);
   const hm = L(o.hair);
-  if (hs === 0) add(G.hair, hm, 0, .5, -.5, hd, false);
-  else if (hs === 1) add(G.buzz, hm, 0, .5, -.3, hd, false);
-  else if (hs === 2) { add(G.buzz, hm, 0, .4, -.3, hd, false); for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2; add(G.curl, hm, Math.cos(a) * 3.2, 5.3, Math.sin(a) * 3.2 - .5, hd, false); } add(G.curl, hm, 0, 6.4, -.4, hd, false); }
-  else if (hs === 3) { add(G.hair, hm, 0, .6, -.6, hd, false); add(G.bun, hm, 0, 2.5, -6.4, hd, false); }
+  if (hs === 0 || hs === 'curto') add(G.hair, hm, 0, .5, -.5, hd, false);
+  else if (hs === 1 || hs === 'raspado') add(G.buzz, hm, 0, .5, -.3, hd, false);
+  else if (hs === 'careca') {}
+  else if (hs === 'moicano') { add(G.buzz, hm, 0, .3, -.3, hd, false).scale.set(.98, .9, .98); const mo = add(G.moic, hm, 0, 5.2, -.6, hd, false); }
+  else if (hs === 'black') { add(G.afro, hm, 0, 3, -3.4, hd, false).scale.set(1, .95, .85); }
+  else if (hs === 'longo') { add(G.hair, hm, 0, .5, -.5, hd, false); add(G.longo, hm, 0, -3.5, -4.2, hd, false); }
+  else if (hs === 'topete') { add(G.hair, hm, 0, .5, -.5, hd, false); add(G.bun, hm, -1.2, 5.6, 3.4, hd, false).scale.set(1.5, .9, 1.2); }
+  else if (hs === 2 || hs === 'cacheado') { add(G.buzz, hm, 0, .4, -.3, hd, false); for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2; add(G.curl, hm, Math.cos(a) * 3.2, 5.3, Math.sin(a) * 3.2 - .5, hd, false); } add(G.curl, hm, 0, 6.4, -.4, hd, false); }
+  else if (hs === 3 || hs === 'coque') { add(G.hair, hm, 0, .6, -.6, hd, false); add(G.bun, hm, 0, 2.5, -6.4, hd, false); }
   else { add(G.hair, hm, 0, .5, -.5, hd, false); add(G.band, L(o.sleeve), 0, 2.2, 0, hd, false); }
+  if (LK) { // rosto: olhos, boca e barba
+   const esc0 = L('#1a1410'), bco = L('#ffffff'), bc = L(LK.cab === 'careca' ? '#3b2414' : o.hair);
+   for (const sd of [-1, 1]) {
+    if (LK.olho === 'grande') { add(G.olho, bco, sd * 2.2, .9, 5.15, hd, false).scale.setScalar(1.25); add(G.olho, esc0, sd * 2.2, .85, 5.75, hd, false).scale.setScalar(.7); }
+    else { const e = add(G.olho, esc0, sd * 2.2, .8, 5.45, hd, false); if (LK.olho === 'feliz') e.scale.set(1.1, .35, .8); }
+    const sb = add(G.sobr, bc, sd * 2.3, 2.5, 5.35, hd, false); sb.rotation.z = LK.olho === 'bravo' ? sd * .35 : sd * -.08;
+   }
+   const bo = add(LK.boca === 'o' ? G.olho : G.boca, L('#7a2a2a'), 0, -2.9, 5.2, hd, false); if (LK.boca === 'sorriso' || LK.boca === 'dentes') bo.scale.set(1.25, 1.4, 1); if (LK.boca === 'o') bo.scale.setScalar(.9);
+   if (LK.barba === 'cheia') add(G.barba, bc, 0, -1.3, .4, hd, false);
+   if (LK.barba === 'cavanhaque') add(G.bun, bc, 0, -5.4, 3.9, hd, false).scale.set(.7, .7, .6);
+   if (LK.barba === 'bigode' || LK.barba === 'cheia') add(G.boca, bc, 0, -1.9, 5.45, hd, false).scale.set(1.5, 1.3, 1);
+  }
   body.head = hd;
  }
  if (o.lbl) { const l = labelSprite(o.lbl); l.position.y = o.img ? 69 : 63; body.add(l); }
@@ -1463,7 +1562,7 @@ function mkBody(o) {
 }
 function playerMesh(p) {
  const k = S.k[p.team], d = p.d, gk = p.role === 'gk';
- return mkBody({ tex: gk ? shirtTex(k.gk, '#111', 's', '#111111', d.n) : shirtTex(k.c1, k.c2, k.p, k.t, d.n), shorts: gk ? '#151515' : k.sh, sock: gk ? '#151515' : k.c1, sleeve: gk ? k.gk : k.c1, collar: gk ? '#111' : (cdist(k.c2, k.c1) > 60 ? k.c2 : '#ffffff'), glove: gk ? '#f4f4f4' : null, skin: d.skin, hair: d.hair, img: d.img, lbl: d.lbl, seed: d.n, cap: d.cap, capC: capCor(k.c1) });
+ return mkBody({ tex: gk ? shirtTex(k.gk, '#111', 's', '#111111', d.n) : shirtTex(k.c1, k.c2, k.p, k.t, d.n), shorts: gk ? '#151515' : k.sh, sock: gk ? '#151515' : k.c1, sleeve: gk ? k.gk : k.c1, collar: gk ? '#111' : (cdist(k.c2, k.c1) > 60 ? k.c2 : '#ffffff'), glove: gk ? '#f4f4f4' : null, skin: d.skin, hair: d.hair, look: d.look, lbl: d.lbl, seed: d.n, cap: d.cap, capC: capCor(k.c1) });
 }
 const capCor = c1 => cdist(c1, '#ffd400') < 140 ? '#1d4dff' : '#ffd400';
 function buildPlayers() {
@@ -1523,7 +1622,7 @@ function cerRoster(id) {
 }
 function cerBody(id, d) {
  const k = S && id === S.me ? S.k[0] : S && id === S.op ? S.k[1] : kitFor(id);
- return mkBody({ tex: shirtTex(k.c1, k.c2, k.p, k.t, d.n), shorts: k.sh, sock: k.c1, sleeve: k.c1, collar: cdist(k.c2, k.c1) > 60 ? k.c2 : '#ffffff', skin: d.skin, hair: d.hair, img: d.img, lbl: d.lbl, seed: d.n, cap: d.cap, capC: capCor(k.c1) });
+ return mkBody({ tex: shirtTex(k.c1, k.c2, k.p, k.t, d.n), shorts: k.sh, sock: k.c1, sleeve: k.c1, collar: cdist(k.c2, k.c1) > 60 ? k.c2 : '#ffffff', skin: d.skin, hair: d.hair, look: d.look, lbl: d.lbl, seed: d.n, cap: d.cap, capC: capCor(k.c1) });
 }
 function numTex(n, col) { const [c, g] = cnv(256, 128); g.fillStyle = col; g.fillRect(0, 0, 256, 128); g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(0, 100, 256, 28); g.font = '900 96px Nunito,Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(0,0,0,.25)'; g.fillText(n, 132, 62); g.fillStyle = '#fff'; g.fillText(n, 128, 58); return new THREE.CanvasTexture(c); }
 function emojiSprite(e) { const [c, g] = cnv(128, 128); g.font = '96px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e, 64, 70); const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthWrite: false })); s.scale.set(13, 13, 1); return s; }
@@ -1731,7 +1830,7 @@ function drawOv() {
 let subSel = { f: null, b: null };
 function prow(d, sel, dis) {
  const a = d.at, k = S.k[0];
- return `<button class="pr${sel ? ' sel' : ''}" ${dis ? 'disabled' : ''} data-n="${d.n}"><span class="num" style="background:${k.c1};color:${k.t}">${d.n}</span><span class="pi"><b>${esc(d.lbl || d.pos)}${d.lbl ? ' · ' + d.pos : ''} ${d.y ? '🟨' : ''}</b><small>${d.role === 'gk' ? `Goleiro ${a.gk}` : `VEL ${a.vel} · CHU ${a.chu} · PAS ${a.pas} · DRI ${a.dri} · DEF ${a.def}`}</small><span class="bar"><i style="width:${d.sta * 100}%;background:${staCol(d.sta)}"></i></span></span><span class="ovr">${ovrOf(d)}</span></button>`;
+ return `<button class="pr${sel ? ' sel' : ''}" ${dis ? 'disabled' : ''} data-n="${d.n}"><img class="rf" src="${rostoURL(d.look || lookPadrao('n' + d.n))}" alt=""><span class="num" style="background:${k.c1};color:${k.t}">${d.n}</span><span class="pi"><b>${esc(d.lbl || d.pos)}${d.lbl ? ' · ' + d.pos : ''} ${d.y ? '🟨' : ''}</b><small>${d.role === 'gk' ? `Goleiro ${a.gk}` : `VEL ${a.vel} · CHU ${a.chu} · PAS ${a.pas} · DRI ${a.dri} · DEF ${a.def}`}</small><span class="bar"><i style="width:${d.sta * 100}%;background:${staCol(d.sta)}"></i></span></span><span class="ovr">${ovrOf(d)}</span></button>`;
 }
 function renderSubs() {
  const field = S.P.filter(p => p.team === 0).map(p => p.d), lu = !!S.lineup, left = lu ? 99 : S.subs[0];
@@ -2022,7 +2121,7 @@ function fimHino(natural) {
  kickoff(0); setTimeout(() => narrate('inicio'), natural ? 900 : 150);
 }
 function camHino() {
- const u = S.hinoD ? 1 - S.pt / S.hinoD : 0, x = -470 + 940 * u;
+ const u = S.hinoD ? 1 - S.pt / S.hinoD : 0, x = -470 + 940 * cl((u - .3) / .7, 0, 1);
  // começo: vista aérea do estádio, girando devagar
  if (u < .3) { const a = -.9 + u * 3.2, r = (2300 - u * 2200) * K; return { x: Math.sin(a) * r, y: (1050 - u * 1000) * K, z: Math.cos(a) * r, lx: 0, lz: -160 }; }
  return { x, y: 50, z: 355, lx: x * .85, lz: -236 };
@@ -2327,6 +2426,7 @@ function eqData(id) {
  if (!e.kit) e.kit = 'casa'; if (e.cap == null) e.cap = CAP0; if (!e.pk) e.pk = { c1: t.c1, c2: t.c2, sh: t.sh, t: t.t, p: t.p };
  return e;
 }
+const lookDe = (id, i) => { const e = ELEN[id]; return Object.assign(lookPadrao(id + ':' + i), e && e.look && e.look[i] || {}); };
 function renderEqp() {
  const id = EQ.id, t = TB[id], e = eqData(id), k = kitFor(id);
  $('eqTeam').innerHTML = `${shield(t)}<span>${esc(t.n)}</span><b>›</b>`;
@@ -2335,7 +2435,7 @@ function renderEqp() {
  $('eqPers').classList.toggle('hidden', e.kit !== 'pers');
  $('pc1').value = e.pk.c1; $('pc2').value = e.pk.c2; $('psh').value = e.pk.sh; $('ptx').value = e.pk.t; $('ppat').textContent = (PATS.find(p => p[0] === e.pk.p) || PATS[0])[1];
  $('eqList').innerHTML = e.ord.map((pi, slot) => `<div class="eqr${slot === TIT ? ' res' : ''}${EQ.sel === slot ? ' sel' : ''}">
-  <button class="sw" data-s="${slot}" aria-label="Trocar posição">⇅</button><span class="slot">${SLOT[slot]}<small>${ROSTER[pi][0]}</small></span>
+  <button class="sw" data-s="${slot}" aria-label="Trocar posição">⇅</button><button class="rf" data-r="${pi}" aria-label="Mudar o visual"><img src="${rostoURL(lookDe(id, pi))}" alt=""></button><span class="slot">${SLOT[slot]}<small>${ROSTER[pi][0]}</small></span>
   <input class="num" type="number" min="1" max="99" inputmode="numeric" data-i="${pi}" value="${e.num[pi]}" style="background:${k.c1};color:${k.t}">
   <input class="nm" maxlength="12" placeholder="Nome" data-i="${pi}" value="${esc(e.nm[pi])}"><button class="cap${e.cap === pi ? ' on' : ''}" data-c="${pi}" aria-label="Escolher capitão">C</button></div>`).join('');
 }
@@ -2349,6 +2449,7 @@ for (const [el, key] of [['pc1', 'c1'], ['pc2', 'c2'], ['psh', 'sh'], ['ptx', 't
 $('ppat').onclick = () => { const e = eqData(EQ.id), i = PATS.findIndex(p => p[0] === e.pk.p); e.pk.p = PATS[(i + 1) % PATS.length][0]; saveElen(); renderEqp(); };
 $('eqList').onclick = ev => {
  const cb = ev.target.closest('.cap'); if (cb) { eqData(EQ.id).cap = +cb.dataset.c; saveElen(); renderEqp(); return; }
+ const rb = ev.target.closest('.rf'); if (rb) { const i = +rb.dataset.r, id = EQ.id, e = eqData(id); abrirEditor(lookDe(id, i), `Camisa ${e.num[i]}${e.nm[i] ? ' · ' + e.nm[i] : ''}`, L => { const e2 = eqData(id); if (!e2.look) e2.look = ROSTER.map(() => null); e2.look[i] = L; saveElen(); renderEqp(); }); return; }
  const b = ev.target.closest('.sw'); if (!b) return; const s = +b.dataset.s, e = eqData(EQ.id);
  if (EQ.sel === null) EQ.sel = s; else { if (EQ.sel !== s) { const o = e.ord; [o[EQ.sel], o[s]] = [o[s], o[EQ.sel]]; saveElen(); } EQ.sel = null; }
  renderEqp();

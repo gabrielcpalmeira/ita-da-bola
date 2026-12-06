@@ -183,6 +183,20 @@ h2{font-family:'Lilita One',Impact,sans-serif;font-weight:400;font-size:30px;mar
 .pc{display:flex;gap:10px;align-items:center;background:#00000030;border-radius:16px;padding:8px}
 .face{flex:none;width:58px;height:58px;border-radius:50%;border:3px solid var(--gold);background:#ffffff18;padding:0;overflow:hidden;display:grid;place-items:center;font-size:24px}
 .face img{width:100%;height:100%;object-fit:cover}
+#ed{position:fixed;inset:0;z-index:30;background:#000b;display:grid;place-items:center;padding:calc(10px + var(--st)) calc(10px + var(--sr)) calc(10px + var(--sb)) calc(10px + var(--sl))}
+.edc{width:min(860px,100%);max-height:100%;overflow:auto;background:radial-gradient(ellipse at 50% 0,#1f6b3a,#0b2a2a 70%);border:2px solid #ffffff30;border-radius:20px;padding:12px 14px;box-shadow:0 12px 40px #000c}
+.edt{display:flex;align-items:center;gap:10px;margin-bottom:8px}.edt b{flex:1;font:24px 'Lilita One',Impact,sans-serif}
+#edOk{border:0;border-radius:12px;background:var(--gold);color:#111;font:900 17px Nunito,sans-serif;padding:10px 18px}
+.edb{display:flex;gap:14px;align-items:flex-start}.edp{flex:none;display:grid;gap:8px;justify-items:center;position:sticky;top:0}
+#edCv{width:170px;height:170px;border-radius:50%;background:radial-gradient(circle,#ffffff30,#ffffff08);border:4px solid var(--gold)}
+#edRnd{border:0;border-radius:12px;background:#ffffff22;color:#fff;font:900 15px Nunito,sans-serif;padding:8px 14px}
+.edo{flex:1;min-width:0}.edr{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.edr .cor{width:38px;height:38px;border-radius:50%;border:3px solid #ffffff40;padding:0}.edr .cor.on{border-color:#fff;box-shadow:0 0 0 3px var(--gold)}
+.edr .op{display:grid;justify-items:center;gap:1px;width:76px;border:3px solid transparent;border-radius:12px;background:#ffffff14;color:#fff;font:900 11px Nunito,sans-serif;padding:3px 2px}
+.edr .op img{width:50px;height:50px}.edr .op.sel{border-color:var(--gold);background:#ffd40030}
+@media (max-width:560px){.edb{flex-direction:column;align-items:stretch}.edp{position:static}}
+.eqr .rf{flex:none;width:42px;height:42px;border-radius:50%;border:2px solid #ffffff55;background:#ffffff18;padding:0;overflow:hidden}.eqr .rf img{width:100%;height:100%}
+.pr .rf{flex:none;width:40px;height:40px;border-radius:50%;background:#ffffff18}
 .pc label{font-size:12px;font-weight:900;opacity:.8;display:block}
 .pc input{width:100%;font:900 17px Nunito,sans-serif;padding:7px 10px;border-radius:10px;border:2px solid #ffffff50;background:#00000040;color:#fff;outline:none;user-select:text;-webkit-user-select:text}
 .pc input:focus{border-color:var(--gold)}
@@ -292,10 +306,10 @@ h2{font-family:'Lilita One',Impact,sans-serif;font-weight:400;font-size:30px;mar
   <div class="stats" id="stats"></div>
  </div>
  <div>
-  <span class="l">Seus craques (toque na bolinha para pôr a foto do rosto)</span>
+  <span class="l">Seus craques (toque no rosto para mudar o visual)</span>
   <div class="pcs">
-   <div class="pc"><button class="face" id="f_p1" aria-label="Foto do camisa 10"></button><div><label for="n_p1">Camisa 10</label><input id="n_p1" maxlength="12" placeholder="Seu nome" autocomplete="off"></div></div>
-   <div class="pc"><button class="face" id="f_p2" aria-label="Foto do camisa 9"></button><div><label for="n_p2">Camisa 9</label><input id="n_p2" maxlength="12" placeholder="Parceiro" autocomplete="off"></div></div>
+   <div class="pc"><button class="face" id="f_p1" aria-label="Visual do camisa 10"></button><div><label for="n_p1">Camisa 10</label><input id="n_p1" maxlength="12" placeholder="Seu nome" autocomplete="off"></div></div>
+   <div class="pc"><button class="face" id="f_p2" aria-label="Visual do camisa 9"></button><div><label for="n_p2">Camisa 9</label><input id="n_p2" maxlength="12" placeholder="Parceiro" autocomplete="off"></div></div>
   </div>
   <span class="l">Dificuldade</span>
   <div class="row" id="diff"></div>
@@ -385,7 +399,10 @@ h2{font-family:'Lilita One',Impact,sans-serif;font-weight:400;font-size:30px;mar
 </div></div>
 
 <div id="rot"><div><div class="ph">📱</div><p>Vire o celular de lado<br>para jogar!</p></div></div>
-<input type="file" id="file" accept="image/*" class="hidden">
+<div id="ed" class="hidden"><div class="edc">
+ <div class="edt"><b id="edT">Editar jogador</b><button id="edOk">Pronto ✓</button></div>
+ <div class="edb"><div class="edp"><canvas id="edCv" width="200" height="200"></canvas><button id="edRnd">🎲 Sortear</button></div><div class="edo" id="edOps"></div></div>
+</div></div>
 <script src="three.min.js"></script>
 <script src="voz.js"></script>
 <script src="game.js"></script>
