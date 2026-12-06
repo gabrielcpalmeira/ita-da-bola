@@ -141,7 +141,7 @@ body:not(.playing) #celP{display:none}
 #eqKit{justify-content:center}#eqKit button{padding:8px 10px;font-size:14px}
 #eqPers{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-weight:900;font-size:13px}#eqPers.hidden{display:none}#eqPers label{display:flex;align-items:center;justify-content:space-between;background:#0006;border-radius:8px;padding:4px 6px}#eqPers input{width:34px;height:28px;border:0;padding:0;background:none}#eqPers .cyc{grid-column:1/3;text-align:center}
 .eql{flex:1;min-width:0}.hint{margin:0 0 6px;font-size:13px;opacity:.85}
-.eqr{display:flex;align-items:center;gap:8px;background:#0006;border-radius:10px;padding:6px;margin-bottom:5px;border:3px solid transparent}.eqr.res{margin-top:12px}
+.eqr{display:flex;align-items:center;gap:8px;background:#0006;border-radius:10px;padding:6px;margin-bottom:5px;border:3px solid transparent}.eqr.rz{margin-top:12px}
 .eqr .sw{flex:none;width:40px;height:40px;border:0;border-radius:10px;background:#ffffff22;color:#fff;font-size:20px}
 .eqr .slot{flex:none;width:92px;font-weight:900;font-size:14px;line-height:1.1}.eqr .slot small{display:block;font-size:11px;opacity:.7;font-weight:700}
 .eqr .num{flex:none;width:54px;height:40px;border:0;border-radius:8px;text-align:center;font:24px 'Lilita One',Impact,sans-serif}
@@ -187,6 +187,11 @@ h2{font-family:'Lilita One',Impact,sans-serif;font-weight:400;font-size:30px;mar
 #varB b{font:30px 'Lilita One',Impact,sans-serif;font-weight:400;color:#fff;background:#1d4dff;border-radius:8px;padding:0 10px}#varB span{font-weight:900}
 @keyframes varP{50%{box-shadow:0 0 0 6px #1d4dff88}}
 body.var canvas{filter:saturate(.55) contrast(1.05)}
+.compw{max-width:760px;margin:0 auto}.compw .modes{display:grid;gap:8px;margin-bottom:14px}.compw .mode .sh{flex:none}
+.hubt{flex-wrap:wrap;margin-bottom:8px}.hubt button{font-size:13px;padding:6px 10px}
+.tbl tr.g6 td:first-child{box-shadow:inset 4px 0 #9be36b}
+.mtl{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}.mtl .mt{background:#0005;border-radius:12px;padding:8px;border:2px solid transparent}.mtl .mt.me{border-color:var(--gold)}
+.mtl .mt>div{display:flex;align-items:center;gap:6px;font-weight:900}.mtl .mt>div.w{color:var(--gold)}.mtl .jg{display:grid!important;gap:2px;font-size:12px;font-weight:700;opacity:.9;margin-top:4px}.mtl .tn{font-weight:900;color:var(--gold)}
 #ed{position:fixed;inset:0;z-index:30;background:#000b;display:grid;place-items:center;padding:calc(10px + var(--st)) calc(10px + var(--sr)) calc(10px + var(--sb)) calc(10px + var(--sl))}
 .edc{width:min(860px,100%);max-height:100%;overflow:auto;background:radial-gradient(ellipse at 50% 0,#1f6b3a,#0b2a2a 70%);border:2px solid #ffffff30;border-radius:20px;padding:12px 14px;box-shadow:0 12px 40px #000c}
 .edt{display:flex;align-items:center;gap:10px;margin-bottom:8px}.edt b{flex:1;font:24px 'Lilita One',Impact,sans-serif}
@@ -300,9 +305,8 @@ body.var canvas{filter:saturate(.55) contrast(1.05)}
   <p class="sub">O futebol do Brasileirão na palma da mão!</p>
   <div class="modes">
    <button class="mode pri" id="mAmis"><span class="ic">⚽</span><span><b>Amistoso</b><small>Escolha dois times e jogue</small></span></button>
-   <button class="mode" id="mLiga"><span class="ic">📊</span><span><b>Campeonato</b><small id="mLigaS">Pontos corridos, 20 times</small></span></button>
+   <button class="mode" id="mComp"><span class="ic">🏆</span><span><b>Competições</b><small id="mCompS"></small></span></button>
    <button class="mode" id="mPen"><span class="ic">🥅</span><span><b>Pênaltis</b><small>Disputa de pênaltis direto</small></span></button>
-   <button class="mode" id="mCopa"><span class="ic">🏆</span><span><b>Copa</b><small id="mCopaS">Mata-mata, 16 times</small></span></button>
   <button class="mode" id="mOnl"><span class="ic">🌐</span><span><b>Online com amigo</b><small>Crie uma sala ou entre com o código</small></span></button>
   <button class="mode" id="mEqp"><span class="ic">👕</span><span><b>Meu time</b><small>Nomes, números, escalação e camisa</small></span></button>
   <button class="mode" id="mCtl"><span class="ic">🎮</span><span><b>Controles</b><small>Botões, joystick, câmera e goleiro</small></span></button>
@@ -331,10 +335,14 @@ body.var canvas{filter:saturate(.55) contrast(1.05)}
 
 <div class="screen hidden" id="pick">
  <div class="top"><button class="back" id="pkBack" aria-label="Voltar">←</button><h2 id="pkT">Escolha seu time</h2><button class="go" id="pkGo">Avançar</button></div>
- <div class="tabs pcat" id="pkCat"><button id="pcC" class="sel">Clubes</button><button id="pcS">Seleções</button></div>
+ <div class="tabs pcat" id="pkCat"></div>
  <div class="tg" id="pkG"></div>
 </div>
 
+<div class="screen hidden" id="comp">
+ <div class="top"><button class="back" id="compBack" aria-label="Voltar">←</button><h2>Competições</h2></div>
+ <div class="compw"><span class="l">Suas competições salvas</span><div id="compL" class="modes"></div><span class="l">Começar uma nova</span><div id="compN" class="modes"></div></div>
+</div>
 <div class="screen hidden" id="hub">
  <div class="top"><button class="back" id="hubBack" aria-label="Voltar">←</button><h2 id="hubT">Campeonato</h2></div>
  <div class="wrap" id="hubB"></div>
@@ -410,6 +418,7 @@ body.var canvas{filter:saturate(.55) contrast(1.05)}
 </div></div>
 <script src="three.min.js"></script>
 <script src="voz.js"></script>
+<script src="times.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
