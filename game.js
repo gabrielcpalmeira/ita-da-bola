@@ -1579,25 +1579,27 @@ function estExtra(def) {
   const jan = new T.MeshBasicMaterial({ color: '#ffe680' }); for (let k = 0; k < 3; k++) for (let i = 0; i < 18; i++) { const w = add(new T.Mesh(new T.PlaneGeometry(50, 18), jan)); w.position.set(-W / 2 - 150 + i * ((W + 300) / 17), top + 40 + k * 38, -zb + 11); }
   lado(c, -1);
  }
+ // ponto fora das arquibancadas (contorno retangular do estádio + margem): árvores, palmeiras e morros nunca entram no campo
+ const fora = (a, m) => { const c = Math.cos(a), sn = Math.sin(a), t = Math.min((xb + 60 + m) / Math.max(Math.abs(c), 1e-3), (zb + 60 + m) / Math.max(Math.abs(sn), 1e-3)); return [c * t, sn * t]; };
  if (def.extra === 'praia') {
   const tronco = new T.MeshLambertMaterial({ color: '#8a6234' }), folha = new T.MeshLambertMaterial({ color: '#2f9a3a', side: T.DoubleSide });
-  for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2 + rnd(-.1, .1), r = rnd(1150, 1500), g = new T.Group(); g.position.set(Math.cos(a) * r * 1.15, 0, Math.sin(a) * r * .9);
+  for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2 + rnd(-.1, .1), p = fora(a, rnd(80, 450)), g = new T.Group(); g.position.set(p[0], 0, p[1]);
    const h = rnd(260, 380), t = new T.Mesh(new T.CylinderGeometry(7, 11, h, 7), tronco); t.position.y = h / 2; t.rotation.z = rnd(-.12, .12); g.add(t);
    for (let k = 0; k < 6; k++) { const f = new T.Mesh(new T.ConeGeometry(16, 150, 4, 1, true), folha); f.position.set(0, h, 0); f.rotation.set(Math.PI / 2 - .6, k / 6 * Math.PI * 2, 0); f.translateY(60); g.add(f); } add(g); }
   const mar = new T.Mesh(new T.PlaneGeometry(9000, 2400), new T.MeshLambertMaterial({ color: '#1f8fc4', emissive: '#08324a' })); mar.rotation.x = -Math.PI / 2; mar.position.set(0, .2, -2800); add(mar);
  }
  if (def.extra === 'serra') {
   const cores = ['#3d5a3a', '#4a6a44', '#5a6672', '#34513a'];
-  for (let i = 0; i < 30; i++) { const a = i / 30 * Math.PI * 2, r = rnd(2100, 2700), h = rnd(500, 1000), m = new T.Mesh(new T.ConeGeometry(rnd(380, 620), h, 7), new T.MeshLambertMaterial({ color: cores[i % 4], flatShading: true })); m.position.set(Math.cos(a) * r, h / 2 - 20, Math.sin(a) * r); add(m);
+  for (let i = 0; i < 30; i++) { const a = i / 30 * Math.PI * 2, p = fora(a, rnd(900, 1500)), h = rnd(500, 1000) * 1.3, m = new T.Mesh(new T.ConeGeometry(rnd(380, 620) * 1.3, h, 7), new T.MeshLambertMaterial({ color: cores[i % 4], flatShading: true })); m.position.set(p[0], h / 2 - 20, p[1]); add(m);
    if (h > 800) { const n = new T.Mesh(new T.ConeGeometry(rnd(110, 150), h * .22, 7), new T.MeshLambertMaterial({ color: '#f4f6fa', flatShading: true })); n.position.set(m.position.x, h - 20 - h * .11 + 4, m.position.z); add(n); } }
  }
  if (def.extra === 'varzea') {
   const madeira = new T.MeshLambertMaterial({ color: '#7a5532' }), arv = new T.MeshLambertMaterial({ color: '#2d6a2a', flatShading: true });
-  for (let i = 0; i < 34; i++) { const a = i / 34 * Math.PI * 2, r = rnd(1050, 1500), g = new T.Group(); g.position.set(Math.cos(a) * r * 1.1, 0, Math.sin(a) * r * .9);
+  for (let i = 0; i < 46; i++) { const a = i / 46 * Math.PI * 2 + rnd(-.06, .06), p = fora(a, rnd(90, 500)), g = new T.Group(); g.position.set(p[0], 0, p[1]);
    const t = new T.Mesh(new T.CylinderGeometry(9, 13, 130, 6), madeira); t.position.y = 65; g.add(t); const c = new T.Mesh(new T.IcosahedronGeometry(rnd(80, 120), 0), arv); c.position.y = 190; g.add(c); add(g); }
  }
  if (def.extra === 'neve') {
-  const n = 1400, pos = new Float32Array(n * 3); for (let i = 0; i < n; i++) { pos[i * 3] = rnd(-1100, 1100); pos[i * 3 + 1] = rnd(0, 700); pos[i * 3 + 2] = rnd(-800, 800); }
+  const n = 2600, pos = new Float32Array(n * 3); for (let i = 0; i < n; i++) { pos[i * 3] = rnd(-1100, 1100) * K; pos[i * 3 + 1] = rnd(0, 700); pos[i * 3 + 2] = rnd(-800, 800) * K; }
   const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3));
   const pts = add(new T.Points(geo, new T.PointsMaterial({ color: '#ffffff', size: 4, transparent: true, opacity: .9, depthWrite: false })));
   SG.userData.tick = (dt, now) => { const p = pts.geometry.attributes.position; for (let i = 0; i < n; i++) { p.array[i * 3 + 1] -= dt * (55 + (i % 7) * 6); p.array[i * 3] += Math.sin(now + i) * dt * 12; if (p.array[i * 3 + 1] < 0) p.array[i * 3 + 1] += 700; } p.needsUpdate = true; };
