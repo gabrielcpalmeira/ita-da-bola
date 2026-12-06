@@ -1124,8 +1124,9 @@ function ballPhys(dt) {
   if (hd && o.dv) { const D = o.dv, u = D.t > 0 ? 1 - D.t / D.dur : 1, ang = 1.45 * Math.min(1, u * 2.4), lift = D.t > 0 ? Math.sin(Math.min(1, u * 1.5) * Math.PI) * 18 : 0; b.x = o.x + Math.cos(o.dir) * 4; b.y = o.y + (D.side || 1) * Math.sin(ang) * 48; b.h = Math.max(0, lift + Math.cos(ang) * 48 - 3); } if (b.y < GT + BR || b.y > GB - BR) b.x = cl(b.x, BR, W - BR); b.y = cl(b.y, BR, H - BR); checkGoal(); return; }
  if (b.h > 0 || b.vh > 0) { b.vh -= 950 * dt; b.h += b.vh * dt; if (b.h <= 0) { b.h = 0; if (b.vh < -90) { b.vh = -b.vh * .45; sBounce(); } else b.vh = 0; } }
  if (b.spin) { const r = b.spin * dt, c = Math.cos(r), sn = Math.sin(r), vx = b.vx; b.vx = vx * c - b.vy * sn; b.vy = vx * sn + b.vy * c; b.spin *= Math.exp(-(b.h > 0 ? .6 : 3) * dt); if (Math.abs(b.spin) < .02) b.spin = 0; }
- b.x += b.vx * dt; b.y += b.vy * dt; const poca = b.h <= 0 && POCAS.length && naPoca(b.x, b.y), f = Math.exp(-(b.h > 0 ? .3 : poca ? 3.2 : S.clima === 'chuva' ? .8 : S.clima === 'neve' ? 1.5 : 1.1) * dt);
+ b.x += b.vx * dt; b.y += b.vy * dt; const poca = b.h <= 0 && POCAS.length && naPoca(b.x, b.y), f = Math.exp(-(b.h > 0 ? .3 : poca ? 7.5 : S.clima === 'chuva' ? .8 : S.clima === 'neve' ? 1.5 : 1.1) * dt);
  if (poca && R) { const sp = Math.hypot(b.vx, b.vy); b.spT = (b.spT || 0) - dt; if (sp > 60 && b.spT <= 0) { b.spT = .12; respingo(b.x, b.y, Math.min(1.4, sp / 400)); } } b.vx *= f; b.vy *= f;
+ if (poca && Math.hypot(b.vx, b.vy) < 70) { b.vx = b.vy = 0; b.spin = 0; } // a água segura a bola: ela para na poça
  if (b.x >= BR && b.x <= W - BR) b.net = false;
  const live = S.ph === 'play';
  for (const side of [0, 1]) {
@@ -1503,7 +1504,7 @@ function STADIO_PARTES(T) {
 }
 let WX = null; const POCAS = [];
 // a bola está dentro de alguma poça?
-function naPoca(x, y) { for (const p of POCAS) { const dx = x - p.x, dy = y - p.y, c = Math.cos(-p.giro), s = Math.sin(-p.giro), u = dx * c - dy * s, v = dx * s + dy * c; if ((u / p.rx) ** 2 + (v / p.rz) ** 2 < 1) return true; } return false; }
+function naPoca(x, y) { for (const p of POCAS) { const dx = x - p.x, dy = y - p.y, c = Math.cos(p.giro), s = Math.sin(p.giro), u = dx * c - dy * s, v = dx * s + dy * c; if ((u / p.rx) ** 2 + (v / p.rz) ** 2 < 1) return true; } return false; }
 // respingo de água quando a bola passa pela poça
 let SPL = null;
 function respingo(x, y, forca) {
