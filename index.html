@@ -183,6 +183,10 @@ h2{font-family:'Lilita One',Impact,sans-serif;font-weight:400;font-size:30px;mar
 .pc{display:flex;gap:10px;align-items:center;background:#00000030;border-radius:16px;padding:8px}
 .face{flex:none;width:58px;height:58px;border-radius:50%;border:3px solid var(--gold);background:#ffffff18;padding:0;overflow:hidden;display:grid;place-items:center;font-size:24px}
 .face img{width:100%;height:100%;object-fit:cover}
+#varB{position:fixed;left:50%;top:calc(64px + var(--st));transform:translateX(-50%);z-index:7;display:flex;align-items:center;gap:10px;background:#111c;border:3px solid #fff;border-radius:14px;padding:6px 16px;pointer-events:none;animation:varP 1s ease-in-out infinite}
+#varB b{font:30px 'Lilita One',Impact,sans-serif;font-weight:400;color:#fff;background:#1d4dff;border-radius:8px;padding:0 10px}#varB span{font-weight:900}
+@keyframes varP{50%{box-shadow:0 0 0 6px #1d4dff88}}
+body.var canvas{filter:saturate(.55) contrast(1.05)}
 #ed{position:fixed;inset:0;z-index:30;background:#000b;display:grid;place-items:center;padding:calc(10px + var(--st)) calc(10px + var(--sr)) calc(10px + var(--sb)) calc(10px + var(--sl))}
 .edc{width:min(860px,100%);max-height:100%;overflow:auto;background:radial-gradient(ellipse at 50% 0,#1f6b3a,#0b2a2a 70%);border:2px solid #ffffff30;border-radius:20px;padding:12px 14px;box-shadow:0 12px 40px #000c}
 .edt{display:flex;align-items:center;gap:10px;margin-bottom:8px}.edt b{flex:1;font:24px 'Lilita One',Impact,sans-serif}
@@ -399,6 +403,7 @@ h2{font-family:'Lilita One',Impact,sans-serif;font-weight:400;font-size:30px;mar
 </div></div>
 
 <div id="rot"><div><div class="ph">📱</div><p>Vire o celular de lado<br>para jogar!</p></div></div>
+<div id="varB" class="hidden"><b>VAR</b><span>📺 Revisando o lance</span></div>
 <div id="ed" class="hidden"><div class="edc">
  <div class="edt"><b id="edT">Editar jogador</b><button id="edOk">Pronto ✓</button></div>
  <div class="edb"><div class="edp"><canvas id="edCv" width="200" height="200"></canvas><button id="edRnd">🎲 Sortear</button></div><div class="edo" id="edOps"></div></div>
