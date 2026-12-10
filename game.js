@@ -114,7 +114,10 @@ const stars = r => r >= 86 ? 5 : r >= 81 ? 4 : r >= 78 ? 3 : r >= 75 ? 2 : 1;
 
 /* ================= telas ================= */
 const SCR = ['menu', 'pick', 'hub', 'comp', 'pause', 'end', 'subs', 'ctls', 'eqp', 'onl', 'cria', 'mer'];
-const screen = id => SCR.forEach(s => $(s).classList.toggle('hidden', s !== id));
+const screen = id => { SCR.forEach(s => $(s).classList.toggle('hidden', s !== id)); TELA_T = 1e12; setTimeout(() => { TELA_T = performance.now(); }, 0); };
+/* toques dados enquanto o jogo carregava não podem cair na tela nova (ex.: o 2º toque em "Começar" virava "Jogar!" na escalação) */
+let TELA_T = 0;
+for (const ev of ['pointerdown', 'pointerup', 'click']) addEventListener(ev, e => { if (e.timeStamp < TELA_T + 600 && e.target.closest && e.target.closest('.screen button, .screen .ec')) { e.stopPropagation(); e.preventDefault(); } }, true);
 const show = (ids, on) => ids.forEach(i => $(i).classList.toggle('hidden', !on));
 
 const CELS = [['danca', '🕺', 'Dancinha'], ['aviao', '✈️', 'Aviãozinho'], ['mortal', '🤸', 'Mortal'], ['joelho', '🧎', 'Joelhada'], ['robo', '🤖', 'Robô'], ['coracao', '❤️', 'Coração'], ['surpresa', '🎲', 'Surpresa']];
@@ -849,6 +852,7 @@ function fotoPronta() {
  return FOTO.ok;
 }
 function fotoTroca() { // troca os retratos desenhados enquanto o modelo carregava
+ setTimeout(() => { try { const c = document.createElement('canvas'); c.width = c.height = 32; fotoCorpo(c.getContext('2d'), lookPadrao('aquece'), 32); } catch (e) {} }, 300); // compila o shader já no início
  const p = FOTO.pend; FOTO.pend = new Map(); for (const k in ROSTO_C) delete ROSTO_C[k];
  document.querySelectorAll('img').forEach(im => { const a = p.get(im.getAttribute('src')); if (a) im.src = rostoURL(a[0], a[1]); });
 }
@@ -863,7 +867,7 @@ function fotoCorpo(g, L, px) {
  fk.arms[0].rotation.z = -.12; fk.arms[1].rotation.z = .12; fk.body.head.rotation.x = -.04; corpoSync(fk);
  body.rotation.y = -.18; FOTO.sc.add(body); FOTO.r.render(FOTO.sc, FOTO.cm); FOTO.sc.remove(body);
  g.drawImage(FOTO.c, 0, 0, px, px);
- body.traverse(o => { if (o.material) o.material.dispose(); }); tx.dispose();
+ tx.dispose(); // os materiais não são descartados: descartar faz o three.js recompilar o shader na próxima foto (lento)
  return true;
 }
 function rostoURL(L, px) {
