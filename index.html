@@ -406,6 +406,24 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
 .endc .pzh{border-bottom:1px solid #ffffff30;padding-bottom:4px}.endc .pzp b{font-size:clamp(34px,6vw,56px)}.endc .pze{gap:clamp(2px,.9vh,10px);padding:2px 0}.endc .sh.big{width:52px;height:58px}
 .endm{display:flex;align-items:center;justify-content:center;gap:18px;flex-wrap:wrap}.endm .sub{margin:0;text-align:center}.endm .ecoin{flex-direction:row;gap:8px;margin:0}.endm .ecoin b{font-size:24px}
 .endc .pzb{position:sticky;bottom:0;background:#050a16f2;padding-bottom:4px}.endt span{font-size:26px}
+
+/* substituição no campo */
+.subesc .eqlado{width:170px}.subesc .l{margin:0;font-size:11px}
+.sbi{display:flex;flex-direction:column;gap:6px;margin-top:auto}.sbx{display:flex;flex-direction:column;gap:1px;background:#050a16cc;border:1px solid #5b8cff66;border-radius:10px;padding:6px 8px}.sbx small{font-weight:900;font-size:10px;color:#9dc2ff}.sbx b{font:16px 'Lilita One',Impact,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sbx span{font-size:11px;font-weight:800;opacity:.85}.sbx.vz{opacity:.6}.sbs{text-align:center;font-style:normal;font-size:20px;color:var(--gold)}
+.ec .sta{display:block;width:80%;height:4px;margin:2px auto 0;border-radius:2px;background:#0008;overflow:hidden}.ec .sta i{display:block;height:100%}
+.ec u.am{width:10px;height:14px;border-radius:2px;background:#ffd400;top:2px;right:-2px}
+.ec.sel .fc{filter:drop-shadow(0 0 3px #ffd23f) drop-shadow(0 0 9px #ffd23f)}.campo .ec.sel{transform:translate(-50%,-50%) scale(1.12)}.banco .ec.sel{transform:scale(1.08)}.ec:disabled{opacity:.55}.ec:disabled .fc{filter:grayscale(.4)}
+.sbb{display:flex;flex-direction:column;align-items:center;gap:6px;overflow-y:auto;flex:1;min-height:0}
+@media (max-width:700px){.sbb{flex-direction:row;overflow-x:auto}}
+.fant{position:fixed;z-index:60;pointer-events:none;transform:translate(-50%,-50%) scale(1.1) rotate(-4deg);filter:drop-shadow(0 8px 14px #000c)}.ec.arr{opacity:.35}
+.ec{touch-action:none;user-select:none;-webkit-user-select:none}.ec img{-webkit-user-drag:none;pointer-events:none}
+/* cabeçalho do menu: logo encaixada num painel */
+.mhead{display:flex;align-items:center;gap:12px;background:linear-gradient(90deg,#16265ae6,#0b1430d9);box-shadow:inset 0 0 0 2px #5b8cff66;border-radius:16px;padding:8px 12px 8px 8px;position:relative;overflow:hidden}
+.mhead::after{content:"";position:absolute;right:-30px;top:-40px;width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,#ffd23f33,transparent 70%);pointer-events:none}
+.mhead h1.logo{margin:0;flex:none}.mhead h1.logo img{height:clamp(64px,19vh,96px);border-radius:18%;box-shadow:0 4px 14px #0009,0 0 0 2px #ffd23f88}
+.mhi{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}.mhi b{font:clamp(22px,3.4vw,30px) 'Lilita One',Impact,sans-serif;color:var(--gold);letter-spacing:1px;line-height:1;text-shadow:0 3px 0 #8a5a00}
+.mhi .sub{margin:0;font-size:12px;opacity:.85}.mhi .moe{margin:2px 0 0!important;font-size:17px;padding:1px 10px}
+#menu .modes{margin-top:10px}
 </style>
 </head>
 <body>
@@ -441,8 +459,7 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
 
 <div class="screen" id="menu"><div class="wrap">
  <div>
-  <h1 class="logo"><img src="logo.png" alt="Ita FC27"></h1><div class="moe" id="mMoe"></div>
-  <p class="sub">O futebol do Brasileirão na palma da mão!</p>
+  <div class="mhead"><h1 class="logo"><img src="logo.png" alt="Ita FC27"></h1><div class="mhi"><b>ITA FC27</b><p class="sub">O futebol do Brasileirão na palma da mão!</p><div class="moe" id="mMoe"></div></div></div>
   <div class="modes">
    <button class="mode pri" id="mAmis"><span class="ic">⚽</span><span><b>Amistoso</b><small>Escolha dois times e jogue</small></span></button>
    <button class="mode" id="mComp"><span class="ic">🏆</span><span><b>Competições</b><small id="mCompS"></small></span></button>
@@ -457,8 +474,7 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
   <div class="stats" id="stats"></div>
  </div>
  <div>
-  <span class="l">Seus craques (toque no rosto para mudar o visual)</span>
-  <div class="pcs">
+  <div class="pcs hidden">
    <div class="pc"><button class="face" id="f_p1" aria-label="Visual do camisa 10"></button><div><label for="n_p1">Camisa 10</label><input id="n_p1" maxlength="12" placeholder="Seu nome" autocomplete="off"></div></div>
    <div class="pc"><button class="face" id="f_p2" aria-label="Visual do camisa 9"></button><div><label for="n_p2">Camisa 9</label><input id="n_p2" maxlength="12" placeholder="Parceiro" autocomplete="off"></div></div>
   </div>
@@ -581,7 +597,8 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
 
 <div class="screen hidden" id="subs">
  <div class="top"><button class="back" id="subBack" aria-label="Voltar">←</button><h2 id="subH">Substituições</h2><span class="rd" id="subN"></span><button class="go alt" id="subGo">Trocar</button><button class="go hidden" id="subPlay">Jogar!</button></div>
- <div class="wrap"><div><span class="l" id="subL1">Em campo: toque em quem sai</span><div class="plist" id="subF"></div></div><div><span class="l" id="subL2">Banco: toque em quem entra</span><div class="plist" id="subB"></div></div></div>
+ <div class="eqesc subesc"><div class="eqlado"><span class="l" id="subL1">Em campo: toque em quem sai</span><span class="l" id="subL2">Banco: toque em quem entra</span><div class="sbi" id="subInfo"></div></div>
+ <div class="eqmeio"><div class="campo" id="subF"></div><div class="banco"><span>RESERVAS</span><div id="subB" class="sbb"></div></div></div></div>
 </div>
 
 <div class="screen hidden" id="end"><div class="pzc endc">
