@@ -128,6 +128,7 @@ function renderMenu() {
  $('dur').innerHTML = DURS.map(m => `<button class="pill${m === opt.m ? ' sel' : ''}" data-m="${m}">${m} min</button>`).join('');
  $('mCompS').textContent = TORS.length ? `${TORS.length} salva${TORS.length > 1 ? 's' : ''} · Brasileirão, Libertadores, Champions, Copa do Mundo...` : 'Carreira, Brasileirão, Copa do Brasil, Libertadores, Champions, Copa do Mundo';
  $('stats').textContent = `Vitórias ${rec.w} · Empates ${rec.e} · Derrotas ${rec.l} · Gols ${rec.g}`;
+ { const v = String(window.ITA_VERSAO || ''), el = $('versao'); if (el) el.textContent = /^\d{12}/.test(v) ? `versão ${v.slice(6, 8)}/${v.slice(4, 6)}/${v.slice(0, 4)} ${v.slice(8, 10)}:${v.slice(10, 12)}` : v ? 'versão ' + v : ''; }
  if (typeof CL !== 'undefined') { $('mMoe').textContent = fmtM(CL.m) + ' 🪙'; $('mPresS').textContent = ciPode() ? `Hoje: ${premioTxt(PREMIOS[CL.ci.n % 7])} — toque para pegar!` : 'Já pegou hoje. Volte amanhã!'; $('mPres').classList.toggle('pisca', ciPode()); $('mMerS').textContent = `Compre craques com moedas · ${CL.cards.length} no seu clube`; }
 }
 function goMenu() { stopMatch(); renderMenu(); screen('menu'); }

@@ -403,6 +403,7 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
 /* fim de jogo (igual à pausa) */
 #end{background:radial-gradient(ellipse at 50% 30%,#0f1d3cf2,#050a16f7 70%)}
 .ouvir{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;padding:6px 14px;background:linear-gradient(#ffe066,#f5b400);color:#3a2600;font:16px 'Lilita One',Impact,sans-serif;box-shadow:0 3px 0 #a87400,0 0 14px #ffd40066;cursor:pointer;vertical-align:middle;animation:ouvP 2.2s ease-in-out infinite}.ouvir:active{transform:translateY(2px);box-shadow:0 1px 0 #a87400}@keyframes ouvP{50%{box-shadow:0 3px 0 #a87400,0 0 22px #ffd400aa}}h2 .ouvir{padding:4px 10px;font-size:18px;margin-left:6px}
+.versao{text-align:center;font-size:10px;color:#ffffff55;margin-top:6px;letter-spacing:.3px}
 .endc{gap:6px}.endt{display:flex;align-items:center;justify-content:center;gap:10px}.endt span{font-size:34px}.endt b{font:clamp(26px,4.6vw,40px) 'Lilita One',Impact,sans-serif;color:var(--gold);text-transform:uppercase;text-shadow:0 3px 0 #8a5a00}
 .endc .pzh{border-bottom:1px solid #ffffff30;padding-bottom:4px}.endc .pzp b{font-size:clamp(34px,6vw,56px)}.endc .pze{gap:clamp(2px,.9vh,10px);padding:2px 0}.endc .sh.big{width:52px;height:58px}
 .endm{display:flex;align-items:center;justify-content:center;gap:10px 14px;flex-wrap:wrap}.endm .ouvir{padding:5px 12px;font-size:14px}.endm .sub{margin:0;text-align:center}.endm .ecoin{flex-direction:row;gap:8px;margin:0}.endm .ecoin b{font-size:24px}
@@ -478,6 +479,7 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
   <button class="mode" id="mCtl"><span class="ic">🎮</span><span><b>Controles</b><small>Botões, joystick, câmera e goleiro</small></span></button>
   </div>
   <div class="stats" id="stats"></div>
+  <div class="versao" id="versao"></div>
  </div>
  <div>
   <div class="pcs hidden">
@@ -625,6 +627,7 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
 <script src="voz.js"></script>
 <script src="times.js"></script>
 <script src="corpo3d.js"></script>
+<script src="versao.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
