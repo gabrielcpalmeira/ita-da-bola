@@ -61,9 +61,9 @@ body.replay #who,body.hino #who,body:not(.playing) #who,body:not(.playing) #gbar
 #rpl span{position:absolute;bottom:calc(9vh + 12px);right:20px;color:#fff;font-weight:700;font-size:15px;opacity:.85;text-shadow:0 1px 3px #000}
 @keyframes rplb{50%{opacity:.55}}
 body.replay #ctl,body.replay #staW,body.hino #ctl,body.hino #staW{display:none!important}
-#msg{position:fixed;left:0;right:0;top:24%;text-align:center;z-index:5;pointer-events:none}
-#msgT{font-family:'Lilita One',Impact,sans-serif;font-size:clamp(40px,9vw,96px);color:var(--gold);-webkit-text-stroke:3px #5a3a00;text-shadow:0 6px 0 #5a3a00,0 10px 24px #000a;line-height:1}
-#msgS{font-family:'Lilita One',Impact,sans-serif;font-size:clamp(20px,4vw,40px);text-shadow:0 3px 0 #000a;margin-top:6px}
+#msg{position:fixed;left:0;right:0;top:calc(84px + var(--st));text-align:center;z-index:5;pointer-events:none}
+#msgT{font-family:'Lilita One',Impact,sans-serif;font-size:clamp(22px,4vw,40px);color:var(--gold);-webkit-text-stroke:1.5px #5a3a00;text-shadow:0 3px 0 #5a3a00,0 6px 14px #000a;line-height:1}
+#msgS{display:inline-block;font-family:Nunito,sans-serif;font-weight:900;font-size:clamp(12px,1.8vw,16px);background:#0009;border-radius:8px;padding:2px 10px;margin-top:4px}#msgS:empty{display:none}
 .pop{animation:pop .35s cubic-bezier(.2,1.6,.4,1)}
 @keyframes pop{from{transform:scale(.4);opacity:0}}
 /* controls */
@@ -277,6 +277,82 @@ body.var canvas{filter:saturate(.55) contrast(1.05)}
 .ph{font-size:64px;display:inline-block;animation:rr 1.6s ease-in-out infinite}
 @keyframes rr{50%{transform:rotate(-90deg)}}
 @media (prefers-reduced-motion:reduce){.ph,.pop{animation:none}}
+
+/* ---- cards dos jogadores ---- */
+.fc{--w:92px;position:relative;width:var(--w);height:calc(var(--w)*1.38);font-size:calc(var(--w)/7.2);color:#2a1d05;clip-path:polygon(14% 0,86% 0,100% 7%,100% 83%,50% 100%,0 83%,0 7%);background:linear-gradient(160deg,#fff6c9,#f0c75a 38%,#b98a22 70%,#f7d77a);flex:none;display:block}
+.fc::before{content:"";position:absolute;inset:3%;clip-path:inherit;background:radial-gradient(circle at 50% 30%,#ffffff55,transparent 60%),repeating-linear-gradient(115deg,#ffffff14 0 6px,transparent 6px 14px);pointer-events:none}
+.fc.prata{background:linear-gradient(160deg,#ffffff,#d6dde6 40%,#8d99a8 72%,#e9eef3);color:#1b2230}
+.fc.bronze{background:linear-gradient(160deg,#ffe1c2,#d49564 40%,#8a5531 72%,#e8b386);color:#2b1608}
+.fc.lenda{background:linear-gradient(160deg,#5ef3ff,#1f6dff 35%,#7a2cff 62%,#ff3fd0);color:#fff;text-shadow:0 1px 2px #0008}
+.fc.lenda::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,#ffffff70 45%,transparent 60%);background-size:250% 100%;animation:brilho 2.6s linear infinite;pointer-events:none}
+@keyframes brilho{from{background-position:150% 0}to{background-position:-100% 0}}
+.fc .fo{position:absolute;left:9%;top:7%;display:flex;flex-direction:column;align-items:center;line-height:.9;z-index:2}
+.fc .fo b{font:2.2em 'Lilita One',Impact,sans-serif}.fc .fo i{font-style:normal;font-weight:900;font-size:.95em}
+.fc .ff{position:absolute;right:4%;top:8%;width:68%;height:auto;filter:drop-shadow(0 3px 3px #0006)}
+.fc .fn{position:absolute;left:6%;right:6%;top:63%;text-align:center;font:1.1em 'Lilita One',Impact,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase;border-top:1px solid #0003;padding-top:2%}
+.fc .fx{position:absolute;left:0;right:0;top:76%;display:flex;justify-content:center;align-items:center;gap:.4em;font-weight:900;font-size:.85em}
+.fc .fe{width:.9em;height:1.05em;clip-path:polygon(0 0,100% 0,100% 64%,50% 100%,0 64%)}
+.fc.gira{animation:gira .9s cubic-bezier(.2,1.3,.4,1) both}@keyframes gira{from{transform:rotateY(540deg) scale(.3);opacity:0}to{transform:none;opacity:1}}
+.moe{display:inline-flex;align-items:center;gap:4px;background:#0008;border:2px solid #ffd23f88;border-radius:20px;padding:3px 12px;font:20px 'Lilita One',Impact,sans-serif;color:var(--gold);margin-left:auto}
+.logo+.moe{margin:4px 0 0}
+.mode.pisca{animation:pisca 1.2s ease-in-out infinite;box-shadow:inset 0 0 0 3px var(--gold)}@keyframes pisca{50%{background:#ffd23f40}}
+.ecoin{display:flex;flex-direction:column;align-items:center;gap:2px;margin:4px 0}.ecoin b{font:28px 'Lilita One',Impact,sans-serif;color:var(--gold)}.ecoin small{font-weight:800;opacity:.85}
+/* ---- mercado ---- */
+.mtimes{display:flex;gap:6px;overflow-x:auto;max-width:1040px;margin:8px auto;padding-bottom:4px}
+.mtimes button{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;border:3px solid transparent;border-radius:12px;background:#00000030;padding:4px 6px;font-weight:900;font-size:11px;width:84px}
+.mtimes button.sel,.mtimes button:hover{border-color:var(--gold)}.mtimes .sh{width:30px;height:34px}.mtimes .sh b{font-size:9px}
+.mhint{max-width:1040px;margin:4px auto 8px}
+.mg{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;max-width:1040px;margin:auto;justify-items:center}
+.mc{display:flex;flex-direction:column;align-items:center;gap:6px}
+.pr{border:0;border-radius:10px;padding:6px 8px;min-width:92px;font:900 13px Nunito,sans-serif;background:linear-gradient(#ffe16a,#ffb800);color:#4a2c00}
+.pr.arm{background:linear-gradient(#7dff8a,#21c43a);color:#06300c}.pr.tem{background:#ffffff30;color:#fff}.pr.pobre{opacity:.6}.pr.vd{background:#ffffff26;color:#fff}.pr.vd.arm{background:linear-gradient(#ff8f8f,#e0174f);color:#fff}
+/* ---- prêmio do dia / escolha ---- */
+#ci,#es{position:fixed;inset:0;z-index:40;background:#000c;display:grid;place-items:center;padding:calc(10px + var(--st)) calc(10px + var(--sr)) calc(10px + var(--sb)) calc(10px + var(--sl));overflow:auto}
+.cib{position:relative;width:min(760px,100%);max-height:100%;overflow:auto;background:linear-gradient(#1d2b55,#0b1322);border:2px solid #ffd23f66;border-radius:18px;padding:14px 16px;text-align:center}
+.cib h2{margin:0;font:28px 'Lilita One',Impact,sans-serif;font-weight:400;color:var(--gold)}.cib .sub{margin:4px 0 10px}
+.cix{position:absolute;right:8px;top:8px;width:40px;height:40px;border:0;border-radius:10px;background:#ffffff20;font-size:18px}
+.cids{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.cid{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;background:#ffffff14;border-radius:12px;padding:6px 3px;border:2px solid transparent}
+.cid small{font-weight:900;opacity:.8;font-size:11px}.cid span{font-size:24px}.cid b{font-size:11px;line-height:1.1}
+.cid.ok{opacity:.55}.cid.ok em{position:absolute;top:2px;right:6px;font-style:normal;color:#5dff7a;font-weight:900}
+.cid.hj{border-color:var(--gold);background:#ffd23f30;animation:pisca 1.2s infinite}.cid.lj span{filter:drop-shadow(0 0 6px #ff3fd0)}
+.cig{display:flex;flex-direction:column;align-items:center;gap:6px;margin:12px 0 0;perspective:600px}.cig b{font:34px 'Lilita One',Impact,sans-serif;color:var(--gold)}.cig small{font-weight:800}.cig .fc{--w:120px}
+#es .mg{margin-top:10px}#es .ec{border:0;background:none;padding:0}
+/* ---- escalação no campo ---- */
+.eqtabs{flex:none}.eqtabs button{padding:8px 12px;font-size:14px}
+.eqesc{display:flex;gap:10px;max-width:1100px;margin:auto;align-items:stretch;height:max(250px,calc(100vh - 86px - var(--st) - var(--sb)))}
+.eqlado{flex:none;width:200px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;background:#0b1430cc;border:2px solid #8a5cff88;border-radius:14px;padding:10px}
+.eqger{display:flex;align-items:center;justify-content:space-around}.ger{display:flex;flex-direction:column;align-items:center;background:linear-gradient(#ff5a5a,#b3001b);clip-path:polygon(0 0,100% 0,100% 74%,50% 100%,0 74%);padding:4px 12px 14px}.ger small{font-weight:900;font-size:10px}.ger b{font:32px 'Lilita One',Impact,sans-serif;line-height:1}
+.eqlado .moe{margin:0 auto}.eqfm{text-align:center;font:18px 'Lilita One',Impact,sans-serif;color:#9dffb0}
+.eqacao{display:flex;flex-direction:column;gap:6px}.eqacao b{font:18px 'Lilita One',Impact,sans-serif;text-align:center}.eqacao small{font-weight:800;opacity:.85;font-size:12px;text-align:center}
+.eqacao button{border:0;border-radius:12px;min-height:40px;background:linear-gradient(#24356e,#15204a);box-shadow:inset 0 0 0 2px #5b8cff;font:900 14px Nunito,sans-serif}
+.eqmeio{flex:1;min-width:0;display:flex;gap:8px}
+.campo{position:relative;flex:1;height:100%;border-radius:14px;overflow:hidden;background:repeating-linear-gradient(180deg,#2f9a45 0 9%,#288a3d 9% 18%);box-shadow:inset 0 0 0 3px #ffffff55,inset 0 0 60px #0007}
+.campo::before{content:"";position:absolute;left:50%;top:50%;width:26%;aspect-ratio:1;border:2px solid #ffffff70;border-radius:50%;transform:translate(-50%,-50%)}
+.campo::after{content:"";position:absolute;left:0;right:0;top:50%;border-top:2px solid #ffffff70}
+.campo .ec{position:absolute;transform:translate(-50%,-50%);border:0;background:none;padding:0;z-index:1}
+.ec .fc{--w:clamp(46px,12vh,84px)}.banco .ec .fc{--w:62px}
+.ec em{display:block;width:fit-content;margin:-3px auto 0;background:#0b1430;border:1px solid #5b8cff;border-radius:8px;padding:0 6px;font:900 10px Nunito,sans-serif;font-style:normal;color:#9dffb0}
+.ec u{position:absolute;top:-4px;right:-6px;width:20px;height:20px;border-radius:50%;background:var(--gold);color:#2a1a00;font:900 12px/20px Nunito,sans-serif;text-decoration:none}
+.ec.sel .fc{outline:3px solid #fff;filter:drop-shadow(0 0 10px #fff)}.ec.sel{z-index:3}
+.banco{flex:none;width:84px;display:flex;flex-direction:column;align-items:center;gap:4px;background:#0b1430cc;border-radius:12px;padding:6px 4px}.banco>span{font:14px 'Lilita One',Impact,sans-serif;color:var(--gold)}
+#eqBanco{display:flex;flex-direction:column;align-items:center;gap:6px;overflow-y:auto;flex:1;min-height:0}.banco .ec{position:relative;border:0;background:none;padding:0}
+@media (max-width:700px){.eqesc{flex-direction:column;height:auto}.eqlado{width:100%}.campo{height:420px;flex:none}.eqmeio{flex-direction:column}.banco{width:100%;flex-direction:row}#eqBanco{flex-direction:row;overflow-x:auto}.top{flex-wrap:wrap}}
+
+/* ---- pausa com placar e estatísticas ---- */
+#pause{background:radial-gradient(ellipse at 50% 30%,#0f1d3cf2,#050a16f7 70%)}
+.pzc{max-width:1040px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;justify-content:center;gap:8px}
+.pzh{display:flex;align-items:center;justify-content:center;gap:14px;padding-bottom:8px;border-bottom:1px solid #ffffff30}
+.pzt{flex:1;display:flex;align-items:center;justify-content:flex-end;gap:12px;font:900 clamp(15px,2.4vw,22px) Nunito,sans-serif}.pzt.d{justify-content:flex-start}
+.pzp{display:flex;flex-direction:column;align-items:center;min-width:150px}.pzp div{display:flex;align-items:center;gap:18px}.pzp b{font:clamp(40px,7vw,62px) 'Lilita One',Impact,sans-serif;line-height:1}.pzp em{font-style:normal;font-size:22px;opacity:.8}.pzp small{font:900 18px Nunito,sans-serif}
+.pze{display:flex;flex-direction:column;gap:clamp(4px,1.4vh,12px);padding:6px 0}
+.pzr{display:grid;grid-template-columns:1fr 70px minmax(150px,1.3fr) 70px 1fr;align-items:center;gap:10px;font:900 clamp(13px,1.9vw,17px) Nunito,sans-serif}
+.pzr span{text-align:center;letter-spacing:.5px}.pzr b{text-align:center;font-weight:900}
+.pzr i{height:7px;display:flex;width:100%;max-width:150px}.pzr i.pa{justify-content:flex-end;justify-self:end}.pzr u{display:block;height:100%;border-radius:2px}.pzr .pa u{background:#2bf07a}.pzr .pb u{background:#1e9bff}
+.pzb{display:flex;gap:10px;padding-top:8px;border-top:1px solid #ffffff30}
+.pzx{flex:1;min-height:44px;border-radius:22px;border:2px solid #3b6cff;background:linear-gradient(#16265a,#0b1330);font:900 15px Nunito,sans-serif;text-transform:uppercase}
+.pzx.ok{flex:1.4;border:0;background:linear-gradient(90deg,#2bf0b0,#1ec8ff);color:#06251e}.pzx.ok:disabled{opacity:.6}
+#quit.pzx{flex:.7}
 </style>
 </head>
 <body>
@@ -312,13 +388,15 @@ body.var canvas{filter:saturate(.55) contrast(1.05)}
 
 <div class="screen" id="menu"><div class="wrap">
  <div>
-  <h1 class="logo"><img src="logo.png" alt="Ita FC27"></h1>
+  <h1 class="logo"><img src="logo.png" alt="Ita FC27"></h1><div class="moe" id="mMoe"></div>
   <p class="sub">O futebol do Brasileirão na palma da mão!</p>
   <div class="modes">
    <button class="mode pri" id="mAmis"><span class="ic">⚽</span><span><b>Amistoso</b><small>Escolha dois times e jogue</small></span></button>
    <button class="mode" id="mComp"><span class="ic">🏆</span><span><b>Competições</b><small id="mCompS"></small></span></button>
    <button class="mode" id="mPen"><span class="ic">🥅</span><span><b>Pênaltis</b><small>Disputa de pênaltis direto</small></span></button>
   <button class="mode" id="mOnl"><span class="ic">🌐</span><span><b>Online com amigo</b><small>Crie uma sala ou entre com o código</small></span></button>
+  <button class="mode" id="mPres"><span class="ic">🎁</span><span><b>Prêmio do dia</b><small id="mPresS"></small></span></button>
+  <button class="mode" id="mMer"><span class="ic">🛒</span><span><b>Mercado</b><small id="mMerS"></small></span></button>
   <button class="mode" id="mEqp"><span class="ic">👕</span><span><b>Meu time</b><small>Nomes, números, escalação e camisa</small></span></button>
   <button class="mode" id="mCria"><span class="ic">🛡️</span><span><b>Criar time</b><small>Seu próprio time: nome, escudo, cores e jogadores</small></span></button>
   <button class="mode" id="mCtl"><span class="ic">🎮</span><span><b>Controles</b><small>Botões, joystick, câmera e goleiro</small></span></button>
@@ -389,10 +467,14 @@ body.var canvas{filter:saturate(.55) contrast(1.05)}
 </div>
 
 <div class="screen hidden" id="eqp">
- <div class="top"><button class="back" id="eqBack" aria-label="Voltar">←</button><h2>Meu time</h2><button class="eqt" id="eqTeam"></button><button class="cb hidden" id="eqCria" aria-label="Editar escudo e cores">🛡️</button><button class="cb" id="eqReset" aria-label="Restaurar padrão">↺</button></div>
+ <div class="top"><button class="back" id="eqBack" aria-label="Voltar">←</button><h2>Meu time</h2><div class="tabs eqtabs" id="eqTabs"><button data-t="esc">Escalação</button><button data-t="uni">Uniforme</button><button data-t="nom">Nomes e números</button></div><button class="eqt" id="eqTeam"></button><button class="cb hidden" id="eqCria" aria-label="Editar escudo e cores">🛡️</button><button class="cb" id="eqReset" aria-label="Restaurar padrão">↺</button></div>
  <div id="eqPick" class="hidden"></div>
+ <div id="eqEsc" class="eqesc">
+  <div class="eqlado"><div class="eqger" id="eqGer"></div><div class="moe" id="eqMoe"></div><div class="eqfm">↔ <span id="eqForm"></span></div><div class="eqacao" id="eqAcao"></div></div>
+  <div class="eqmeio"><div class="campo" id="eqCampo"></div><div class="banco"><span>Reservas</span><div id="eqBanco"></div></div></div>
+ </div>
  <div class="eqw">
-  <div class="eqk">
+  <div class="eqk" id="eqUni">
    <div class="kitp"><div id="eqShirt" class="shirt">10</div><div id="eqShorts" class="shorts"></div></div>
    <div class="tabs" id="eqKit"><button data-k="casa">Principal</button><button data-k="fora">Reserva</button><button data-k="pers">Minha</button></div>
    <div id="eqPers" class="hidden">
@@ -401,10 +483,29 @@ body.var canvas{filter:saturate(.55) contrast(1.05)}
     <button class="cyc" id="ppat"></button>
    </div>
   </div>
-  <div class="eql"><p class="hint">Toque em ⇅ em dois jogadores para trocar de posição. Os 11 primeiros jogam; os outros 10 ficam no banco. Toque no <b>C</b> para escolher o capitão (faixa no braço).</p><div id="eqList"></div></div>
+  <div class="eql" id="eqNom"><p class="hint">Toque em ⇅ em dois jogadores para trocar de posição. Os 11 primeiros jogam; os outros 10 ficam no banco. Toque no <b>C</b> para escolher o capitão (faixa no braço).</p><div id="eqList"></div></div>
  </div>
 </div>
 
+<div class="screen hidden" id="mer">
+ <div class="top"><button class="back" id="merBack" aria-label="Voltar">←</button><h2>Mercado</h2><div class="moe" id="merMoe"></div></div>
+ <div class="tabs pcat" id="merCat"></div>
+ <div class="mtimes" id="merTimes"></div>
+ <p class="hint mhint" id="merHint"></p>
+ <div class="mg" id="merG"></div>
+</div>
+<div id="ci" class="hidden"><div class="cib">
+ <button class="cix" id="ciX" aria-label="Fechar">✕</button>
+ <h2>🎁 Prêmio do dia</h2><p class="sub" id="ciSub"></p>
+ <div class="cids" id="ciDias"></div>
+ <div id="ciRes"></div>
+ <button class="go" id="ciGo">Pegar prêmio!</button><p class="hint" id="ciFim">Seu saldo: <b id="ciMoe"></b></p>
+</div></div>
+<div id="es" class="hidden"><div class="cib">
+ <button class="cix" id="esX" aria-label="Fechar">✕</button>
+ <h2>Escolha um jogador do seu clube</h2>
+ <div class="mg" id="esG"></div>
+</div></div>
 <div class="screen hidden" id="ctls">
  <div class="ctop"><div class="tabs"><button id="tA" class="sel">ATAQUE</button><button id="tD">DEFENDER</button></div><button class="cb" id="cReset" aria-label="Restaurar padrão">↺</button><button class="cb ok" id="cOk" aria-label="Salvar">✓</button></div>
  <div class="opts">
@@ -418,13 +519,11 @@ body.var canvas{filter:saturate(.55) contrast(1.05)}
  <div id="cPrev"><div class="jh">arraste<br>aqui</div><div class="btn b1"></div><div class="btn b2"></div><div class="btn b3"></div><div class="btn b4"></div></div>
 </div>
 
-<div class="screen dim hidden" id="pause"><div class="card">
- <div class="fs">Pausa</div>
+<div class="screen dim hidden" id="pause"><div class="pzc">
+ <div class="pzh"><div class="pzt" id="pzT0"></div><div class="pzp"><div><b id="pzS0">0</b><em>⏸</em><b id="pzS1">0</b></div><small id="pzClk"></small></div><div class="pzt d" id="pzT1"></div></div>
+ <div class="pze" id="pzEst"></div>
  <div id="pzWho" class="pzw"></div>
- <button class="go" id="resume">Continuar</button>
- <button class="go alt" id="bSubs">Substituições</button>
- <button class="go alt" id="pCtl">Controles</button>
- <button class="go red" id="quit">Sair da partida</button>
+ <div class="pzb"><button class="pzx" id="quit">Sair</button><button class="pzx" id="pCtl">Controles</button><button class="pzx" id="bSubs">Substituições</button><button class="pzx ok" id="resume">Continuar</button></div>
 </div></div>
 
 <div class="screen hidden" id="subs">
@@ -437,6 +536,7 @@ body.var canvas{filter:saturate(.55) contrast(1.05)}
  <div class="big" id="eT">VOCÊ VENCEU!</div>
  <div class="fs" id="eS"></div>
  <p class="sub" id="eM"></p>
+ <div class="ecoin" id="eCoin"></div>
  <button class="go" id="eGo">Continuar</button>
  <button class="go alt" id="eMenu">Menu</button>
 </div></div>

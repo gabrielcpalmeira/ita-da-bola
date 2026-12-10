@@ -113,7 +113,7 @@ const shield = (t, sz) => `<span class="sh${sz ? ' ' + sz : ''}${t.fm && t.fm !=
 const stars = r => r >= 86 ? 5 : r >= 81 ? 4 : r >= 78 ? 3 : r >= 75 ? 2 : 1;
 
 /* ================= telas ================= */
-const SCR = ['menu', 'pick', 'hub', 'comp', 'pause', 'end', 'subs', 'ctls', 'eqp', 'onl', 'cria'];
+const SCR = ['menu', 'pick', 'hub', 'comp', 'pause', 'end', 'subs', 'ctls', 'eqp', 'onl', 'cria', 'mer'];
 const screen = id => SCR.forEach(s => $(s).classList.toggle('hidden', s !== id));
 const show = (ids, on) => ids.forEach(i => $(i).classList.toggle('hidden', !on));
 
@@ -128,6 +128,7 @@ function renderMenu() {
  $('dur').innerHTML = DURS.map(m => `<button class="pill${m === opt.m ? ' sel' : ''}" data-m="${m}">${m} min</button>`).join('');
  $('mCompS').textContent = TORS.length ? `${TORS.length} salva${TORS.length > 1 ? 's' : ''} · Brasileirão, Libertadores, Champions, Copa do Mundo...` : 'Carreira, Brasileirão, Copa do Brasil, Libertadores, Champions, Copa do Mundo';
  $('stats').textContent = `Vitórias ${rec.w} · Empates ${rec.e} · Derrotas ${rec.l} · Gols ${rec.g}`;
+ if (typeof CL !== 'undefined') { $('mMoe').textContent = fmtM(CL.m) + ' 🪙'; $('mPresS').textContent = ciPode() ? `Hoje: ${premioTxt(PREMIOS[CL.ci.n % 7])} — toque para pegar!` : 'Já pegou hoje. Volte amanhã!'; $('mPres').classList.toggle('pisca', ciPode()); $('mMerS').textContent = `Compre craques com moedas · ${CL.cards.length} no seu clube`; }
 }
 function goMenu() { stopMatch(); renderMenu(); screen('menu'); }
 $('diff').onclick = e => { const b = e.target.closest('button'); if (b) { opt.d = b.dataset.k; saveOpt(); renderMenu(); } };
@@ -694,16 +695,20 @@ function migraElen(e) {
  o.v = 2; return o;
 }
 function mkRoster(t) {
- return ROSTER.map(([pos, n, role], i) => {
-  const a = k => cl(Math.round(t.r - 6 + rnd(-7, 7) + k), 40, 99), st = n === 10 ? 6 : 0;
+ return ROSTER.map(([pos0, n0, role0], i) => {
+  const cd = cartaNoTime(t.id, i), ri = cd ? cd.ri : i, [pos, n, role] = ROSTER[ri];
+  let hs = hstr(t.id + ':' + i + (cd ? cd.k : '')); const sr = () => (hs = Math.imul(hs ^ (hs >>> 15), 2246822507) >>> 0) / 4294967296;
+  const base = cd ? cd.ovr + 6 : t.r, a = k => cl(Math.round(base - 6 + (sr() * 14 - 7) + k), 40, 99), st = n === 10 ? 6 : 0;
   const lat = pos === 'Lateral', vol = pos === 'Volante', pon = pos === 'Ponta';
   const at = role === 'gk' ? { vel: a(-15), chu: a(-25), pas: a(-8), dri: a(-25), def: a(0), gk: a(5) }
    : role === 'def' ? { vel: a(lat ? 4 : -2), chu: a(-14), pas: a(lat ? 0 : -3), dri: a(lat ? -2 : -8), def: a(lat ? 4 : 8) }
    : role === 'mid' ? { vel: a(st), chu: a((vol ? -8 : 2) + st), pas: a(6 + st), dri: a((vol ? -4 : 4) + st), def: a(vol ? 4 : -10) }
    : { vel: a(pon ? 8 : 4), chu: a(pon ? 2 : 8), pas: a(0), dri: a(pon ? 8 : 5), def: a(-18) };
-  const look = lookPadrao(t.id + ':' + i);
+  const look = cd ? Object.assign({}, cd.look) : lookPadrao(t.id + ':' + i);
   const el = elOf(t.id), o = el && el[i];
-  return { ri: i, n: o ? o[1] : n, nome: o ? o[0] : '', pos, role, at, sta: 1, y: 0, red: false, lbl: '', face: '', img: null, look, skin: look.pele, hair: look.cc };
+  const d = { ri: i, n: cd ? cd.n : o ? o[1] : n, nome: cd ? cd.nome : o ? o[0] : '', pos, role, at, sta: 1, y: 0, red: false, lbl: '', face: '', img: null, look, skin: look.pele, hair: look.cc };
+  if (cd) { const dif = cd.ovr - ovrOf(d); for (const k in at) at[k] = cl(at[k] + dif, 40, 99); d.carta = cd.k; }
+  return d;
  });
 }
 // times editados em "Meu time": nomes, números, ordem (escalação) e camisa
@@ -755,7 +760,7 @@ async function startMatch(me, op, ctx) {
  const r0 = applyElen(TB[me], mkRoster(TB[me])), r1 = applyElen(TB[op], mkRoster(TB[op]), e1);
  if (onl && ctx.nm1) for (const d of r1) if (d.ri === CAP0) d.lbl = ctx.nm1;
  for (const d of r0) { if (d.ri === CAP0) { if (opt.p1.nm) d.lbl = opt.p1.nm; if (opt.p1.look) setLook(d, opt.p1.look); } if (d.ri === C9) { if (opt.p2.nm) d.lbl = opt.p2.nm; if (opt.p2.look) setLook(d, opt.p2.look); } }
- S = { ctx, me, op, k: [k0, k1], D: onl ? DIFF_ON : DIFF[opt.d], t: 0, dur: opt.m * 60, score: [0, 0], P: [...mkTeam(r0, 0), ...mkTeam(r1, 1)], bench: [r0.slice(TIT), r1.slice(TIT)], subs: [5, 5], sent: [0, 0],
+ S = { st: { fin: [0, 0], alv: [0, 0], pos: [0, 0], pas: [0, 0], pac: [0, 0], fal: [0, 0], imp: [0, 0] }, ctx, me, op, k: [k0, k1], D: onl ? DIFF_ON : DIFF[opt.d], t: 0, dur: opt.m * 60, score: [0, 0], P: [...mkTeam(r0, 0), ...mkTeam(r1, 1)], bench: [r0.slice(TIT), r1.slice(TIT)], subs: [5, 5], sent: [0, 0],
   b: { x: W / 2, y: H / 2, px: W / 2, py: H / 2, vx: 0, vy: 0, h: 0, vh: 0, o: null, last: null, want: null }, ref: { x: W / 2, y: H / 2 + 170, vx: 0, vy: 0, dir: 0, cardT: 0, col: '#ffd400', ph: 0 },
   est: ctx.est || estDaPartida(), clima: ctx.clima || opt.clima || 'auto', prorr: ctx.prorr != null ? ctx.prorr : !!opt.prorr, ph: 'ko', pt: 1.5, ctrl: null, ctrl2: null, aim2: null, cf: [], swT: 0, idle: 0, msgT: 0, cardT: 0, lastGoal: 0, jump: 0, aim: null, ch: [null, null], sp: null, dive: null, aiSub: false, tiredHint: false };
  if (!R) init3D();
@@ -795,11 +800,11 @@ function kickoff(side) {
 }
 function toque(p) { const q = S.tq; if (q && q.team === p.team) { if (q.cur !== p) { q.prev = q.cur; q.cur = p; } } else S.tq = { team: p.team, cur: p, prev: null }; }
 function kick(p, tx, ty, sp, vh) { toque(p); const b = S.b, a = Math.atan2(ty - b.y, tx - b.x), gx = goalX(p), yAt = b.y + Math.tan(a) * (gx - b.x);
- b.shot = p.role !== 'gk' && sp >= 480 && Math.cos(a) * (gx - b.x) > 0 && Math.abs(gx - b.x) < 560 && Math.abs(yAt - H / 2) < GW * 1.3 ? p : null; if (b.shot && S.ph === 'play' && onShot) onShot(p); b.o = null; b.vx = Math.cos(a) * sp; b.vy = Math.sin(a) * sp; b.vh = vh || 0; b.h = Math.max(b.h, .1); b.rolled = false; b.spin = 0; b.last = p; b.want = null; p.kc = .3; p.prot = 0; p.dir = a; p.hold = 0; p.ka = .25; markOff(p); sKick(sp / 700); }
+ b.shot = p.role !== 'gk' && sp >= 480 && Math.cos(a) * (gx - b.x) > 0 && Math.abs(gx - b.x) < 560 && Math.abs(yAt - H / 2) < GW * 1.3 ? p : null; b.alvo = false; b.pasT = null; if (b.shot && (S.ph === 'play' || S.ph === 'sp')) S.st.fin[p.team]++; if (b.shot && S.ph === 'play' && onShot) onShot(p); b.o = null; b.vx = Math.cos(a) * sp; b.vy = Math.sin(a) * sp; b.vh = vh || 0; b.h = Math.max(b.h, .1); b.rolled = false; b.spin = 0; b.last = p; b.want = null; p.kc = .3; p.prot = 0; p.dir = a; p.hold = 0; p.ka = .25; markOff(p); sKick(sp / 700); }
 function shoot(p, aim, err, vh) { const c = p.d.at.chu; kick(p, goalX(p), H / 2 + cl(aim, -1, 1) * GW * .4 + rnd(-1, 1) * err * (1.35 - c / 100) * GW, 560 + c * 1.7 + rnd(-20, 20), vh); }
 function passTo(p, t, lob) {
  const b = S.b, lx = t.x + t.vx * .35, ly = t.y + t.vy * .35, d = hyp(lx - b.x, ly - b.y), a = Math.atan2(ly - b.y, lx - b.x) + rnd(-1, 1) * (100 - p.d.at.pas) / 100 * .14;
- kick(p, b.x + Math.cos(a) * d, b.y + Math.sin(a) * d, lob ? cl(d * 1.05 + 60, 260, 820) : cl(d * 1.25 + 120, 280, 900), lob ? 240 : 0); b.want = t; t.recv = 1.6; if (t.team === HUMT) S.ctrl = t;
+ kick(p, b.x + Math.cos(a) * d, b.y + Math.sin(a) * d, lob ? cl(d * 1.05 + 60, 260, 820) : cl(d * 1.25 + 120, 280, 900), lob ? 240 : 0); b.want = t; t.recv = 1.6; if (S.ph === 'play' || S.ph === 'sp') { S.st.pas[p.team]++; b.pasT = p.team; } if (t.team === HUMT) S.ctrl = t;
 }
 function meetBall(p, v) { const b = S.b, tt = cl(hyp(b.x - p.x, b.y - p.y) / (v * 1.6 + 1), 0, .7); return [cl(b.x + b.vx * tt, 20, W - 20), cl(b.y + b.vy * tt, 20, H - 20)]; }
 function segD(px, py, ax, ay, bx, by) { const vx = bx - ax, vy = by - ay, l = vx * vx + vy * vy || 1, u = cl(((px - ax) * vx + (py - ay) * vy) / l, 0, 1); return hyp(px - ax - u * vx, py - ay - u * vy); }
@@ -815,7 +820,7 @@ function markOff(p) {
  if (ids.length) S.offs = { team: p.team, ids, pos: ids.map(q => [q.x, q.y]), mg: ids.map(q => (q.x - L) * sg), L, fr: recRef() };
 }
 function offside(p, pos) {
- const b = S.b; S.offs = null; S.restart = null; sWhistle(1);
+ S.st.imp[p.team]++; const b = S.b; S.offs = null; S.restart = null; sWhistle(1);
  Object.assign(b, { o: null, vx: 0, vy: 0, vh: 0, h: 0, want: null });
  S.sp = { type: 'fk', team: 1 - p.team, x: cl(pos[0], 30, W - 30), y: cl(pos[1], 20, H - 20), off: null };
  S.ph = 'foul'; S.pt = 2; S.aim = null; S.lnF = { i: p.team, t: 2.4 };
@@ -1040,7 +1045,7 @@ function foul(fl, vi, slide, behind, peloVar) {
  const inBox = Math.abs(y - H / 2) < BXW && (vt === 0 ? x > W - BXD : x < BXD);
  // às vezes o juiz não vê o pênalti: o jogo segue e o VAR chama logo depois
  if (inBox && !peloVar && !S.varPen && S.ph === 'play' && Math.random() < .3) { vi.stun = 1.1; vi.fall = 1.1; sTackle(); S.varPen = { fl, vi, slide, behind, t: 2.4, x: vi.x, y: vi.y, fr: recRef() }; return; }
- S.restart = null; vi.stun = Math.max(vi.stun, 1.1); vi.fall = Math.max(vi.fall, peloVar ? 0 : 1.1); sWhistle(1); if (!peloVar) sTackle();
+ S.st.fal[fl.team]++; S.restart = null; vi.stun = Math.max(vi.stun, 1.1); vi.fall = Math.max(vi.fall, peloVar ? 0 : 1.1); sWhistle(1); if (!peloVar) sTackle();
  Object.assign(b, { o: null, vx: 0, vy: 0, vh: 0, h: 0, want: null });
  let col = ''; const r = Math.random();
  if (slide && behind) { if (r < .08) col = 'red'; else if (r < .68) col = 'yellow'; } else if (slide) { if (r < .25) col = 'yellow'; } else if (r < .05) col = 'yellow';
@@ -1133,7 +1138,7 @@ function varDecide(v) {
   S.score[v.side]--; if (v.side === 0 && !NET.on) rec.g = Math.max(0, rec.g - 1); if (S.gols) { for (let i = S.gols.length - 1; i >= 0; i--) if (S.gols[i].side === v.side) { S.gols.splice(i, 1); break; } } hud();
   Object.assign(S.b, { o: null, vx: 0, vy: 0, vh: 0, h: 0, want: null, net: false });
   S.sp = { type: 'fk', team: 1 - v.side, x: cl(v.pos[0], 30, W - 30), y: cl(v.pos[1], 20, H - 20), off: null }; S.ph = 'foul'; S.pt = 2.4; S.lnF = { i: v.side, t: 2.6 };
-  setMsg('GOL ANULADO! ❌', 2.4, 'O VAR viu impedimento'); speak('Gol anulado! Estava impedido!'); sCrowd(v.side === 0 ? .3 : .9); sWhistle(2); return;
+  S.st.imp[v.side]++; setMsg('GOL ANULADO! ❌', 2.4, 'O VAR viu impedimento'); speak('Gol anulado! Estava impedido!'); sCrowd(v.side === 0 ? .3 : .9); sWhistle(2); return;
  }
  if (v.kind === 'pen') { const q = v.v; if (S.P.includes(q.fl) && S.P.includes(q.vi)) { S.ph = 'play'; q.vi.x = q.x; q.vi.y = q.y; foul(q.fl, q.vi, q.slide, q.behind, true); speak('Pênalti! O VAR mostrou a falta!'); } else { S.ph = 'play'; } }
 }
@@ -1237,6 +1242,7 @@ function contacts(dt) {
   if (d < r && d < bd) { if (!gk && sp > 560 && b.last && p.team !== b.last.team) { b.vx *= -.35; b.vy *= .6; b.vh = 90; p.kc = .25; sBounce(); continue; } best = p; bd = d; }
  }
  // chute forte no goleiro adversário: nem sempre ele segura (espalma ou a bola passa)
+ if (best && best.role === 'gk' && b.shot && b.shot.team !== best.team && !b.alvo) { b.alvo = true; S.st.alv[b.shot.team]++; }
  if (best && best.role === 'gk' && b.shot && (NET.on ? b.shot.team !== best.team : best.team === 1 && b.shot.team === 0) && sp > 420 && !b.rolled) {
   b.rolled = true; const pc = (NET.on ? .65 : { f: .45, m: .65, d: .82 }[opt.d] || .65) * (best.d.at.gk / 80);
   if (Math.random() > pc) {
@@ -1248,6 +1254,7 @@ function contacts(dt) {
  if (best && S.offs) { const i = S.offs.ids.indexOf(best); if (best.team === S.offs.team && i >= 0) { if (S.offs.mg[i] < 45 && Math.random() < .4) { S.varOff = { team: best.team, pos: S.offs.pos[i], L: S.offs.L, fr: S.offs.fr }; S.offs = null; } else { offside(best, S.offs.pos[i]); return; } } S.offs = null; }
  if (best && S.varOff && best.team !== S.varOff.team) S.varOff = null;
  if (best) {
+  if (b.pasT != null) { if (best.team === b.pasT) S.st.pac[best.team]++; b.pasT = null; }
   toque(best); b.o = best; b.want = null; best.prot = .35; b.h = 0; b.vh = 0;
   if (best.role === 'gk') { best.hold = .9; best.prot = 99; best.hands = true; S.restart = { team: best.team, p: best, x: best.x, y: best.y, t: 0, box: true }; if (sp > 380 && b.last && b.last.team !== best.team) { setMsg('Defesa!', 1.1); sCrowd(.35); if (onSave) onSave(best); } }
   else if (best.team === 0) { S.ctrl = best; if (b.last && b.last.team === 1 && talvez) talvez(.3, 'posse', { P: nomeP(best) }); }
@@ -1289,6 +1296,7 @@ function ballPhys(dt) {
 }
 function checkGoal() { const b = S.b; if (S.ph !== 'play' || b.y < GT || b.y > GB) return; if (b.x < -BR) goal(1); else if (b.x > W + BR) goal(0); }
 function goal(side) {
+ if (S.b.shot && S.b.shot.team === side && !S.b.alvo) S.st.alv[side]++; S.b.alvo = true;
  const b = S.b, sc = b.last; S.score[side]++; S.lastGoal = side; S.ph = 'goal'; S.pt = 3.4; b.o = null; S.jump = 3.4; S.dive = null;
  { const q = S.tq, tm = side === 0 ? S.me : S.op; if (!S.gols) S.gols = []; S.gols.push(q && q.team === side && q.cur ? { t: tm, side, i: q.cur.d.ri, a: q.prev && q.prev !== q.cur ? q.prev.d.ri : null } : { t: tm, side, i: null, a: null }); S.tq = null; }
  S.varGol = S.varOff && S.varOff.team === side ? { kind: 'anula', side, pos: S.varOff.pos, vl: [S.varOff.L, S.varOff.pos[0], S.varOff.pos[1]], fr: S.varOff.fr } : Math.random() < .15 ? { kind: 'confirma', side } : null; S.varOff = null; S.varPen = null;
@@ -1447,7 +1455,7 @@ function update(dt, now) {
   if (!b.o) spEnd();
   return;
  }
- S.t += dt;
+ S.t += dt; { const tm = b.o ? b.o.team : b.last ? b.last.team : -1; if (tm >= 0) S.st.pos[tm] += dt; }
  // dois tempos de 45' + acréscimo que o juiz dá no fim de cada tempo
  const half = S.half || 1, hEnd = S.dur * FIMT[half - 1] / 90, mSec = S.dur / 90;
  if (S.t >= hEnd && S.add == null) {
@@ -1840,14 +1848,15 @@ function disposeTree(o) { o.traverse(m => { if (m.material) { const ms = Array.i
 // boneco genérico: usado por jogadores e árbitro (quadril, joelho, ombro, cotovelo articulados)
 const BOOTS = ['#ff3b6b', '#2fd0ff', '#c6ff3a', '#ff9a1f', '#ffffff', '#111111', '#b46bff', '#ffe14a'];
 function mkBody(o) {
- const T = THREE, G = geos(), g = new T.Group(), body = new T.Group(); g.add(body);
- const L = c => new T.MeshLambertMaterial({ color: c }), skin = L(o.skin), add = (geo, mat, x, y, z, par, sh = true) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = sh; (par || body).add(m); return m; };
+ /* proporções mais realistas: pernas mais longas (o corpo sobe um pouco) e cabeça menor */
+ const T = THREE, G = geos(), g = new T.Group(), rz = new T.Group(), body = new T.Group(); g.add(rz); rz.add(body); rz.position.y = 3.3;
+ const L = c => new T.MeshLambertMaterial({ color: c }), skin = new T.MeshPhongMaterial({ color: o.skin, shininess: 16, specular: '#2b2b2b' }), add = (geo, mat, x, y, z, par, sh = true) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = sh; (par || body).add(m); return m; };
  const seed = (parseInt(o.seed, 10) || 0) * 7 + (o.hair || '').length, LK = o.look, hs = LK ? LK.cab : o.hs != null ? o.hs : seed % 5;
- add(G.torso, new T.MeshLambertMaterial({ map: o.tex }), 0, 31, 0); add(G.shorts, L(o.shorts), 0, 21.5, 0);
+ add(G.torso, new T.MeshLambertMaterial({ map: o.tex }), 0, 31, 0).scale.set(1.07, 1.03, 1.04); add(G.shorts, L(o.shorts), 0, 21.5, 0);
  add(G.neck, skin, 0, 40.8, 0, null, false); add(G.collar, L(o.collar || o.sleeve), 0, 39.4, 0, null, false);
  const legs = [], arms = [], sock = L(o.sock), boot = L(o.boot || BOOTS[seed % BOOTS.length]), sole = L('#e8e8e8'), sleeve = L(o.sleeve), shortM = L(o.shorts);
  for (const sd of [-1, 1]) {
-  const lp = new T.Group(); lp.position.set(sd * 3.5, 19.5, 0); body.add(lp);
+  const lp = new T.Group(); lp.position.set(sd * 3.5, 19.5, 0); lp.scale.set(.96, 1.17, .96); body.add(lp);
   add(G.thigh, shortM, 0, -1.2, 0, lp, false); add(G.thigh, skin, 0, -5, 0, lp);
   const kn = new T.Group(); kn.position.y = -9.2; lp.add(kn); lp.knee = kn;
   add(G.shin, sock, 0, -4.6, 0, kn); add(G.boot, boot, 0, -9, 1.6, kn); add(G.sole, sole, 0, -10.1, 1.6, kn, false);
@@ -1861,7 +1870,7 @@ function mkBody(o) {
  }
  if (o.img) { const f = faceSprite(o.img, o.skin); f.position.y = 48.5; body.add(f); }
  else {
-  const hd = new T.Group(); hd.position.y = 47; body.add(hd); add(G.head, skin, 0, 0, 0, hd);
+  const hd = new T.Group(); hd.position.y = 46.3; hd.scale.setScalar(.8); body.add(hd); add(G.head, skin, 0, 0, 0, hd);
   for (const sd of [-1, 1]) add(G.ear, skin, sd * 5.5, -.4, -.3, hd, false);
   add(G.nose, skin, 0, -.9, 5.6, hd, false);
   const hm = L(o.hair);
@@ -2229,12 +2238,21 @@ function btns() {
 // online: só quem pausou pode voltar ao jogo; o outro espera (pode fazer as trocas dele enquanto isso)
 var pzDono = null;
 function pzBotao() { const r = $('resume'), esp = NET.on && pzDono === 'amigo'; r.disabled = esp; r.style.opacity = esp ? .55 : 1; r.textContent = esp ? '⏳ Esperando seu amigo voltar...' : 'Continuar'; }
-function pauseGame() { if (!S || paused || (!run && !NET.guest)) return; if (onPause) onPause(); paused = true; pzDono = 'eu'; $('pzWho').textContent = ''; pzBotao(); screen('pause'); ambOff(); if (NET.on) netR({ t: 'pz', on: 1 }); }
+function pzPainel() {
+ if (!S || !S.st) return; const me = NET.on ? MYT : 0, op = 1 - me, T0 = TB[me ? S.op : S.me], T1 = TB[me ? S.me : S.op], st = S.st;
+ $('pzT0').innerHTML = `<span>${esc(T0.n)}</span>${shield(T0, 'big')}`; $('pzT1').innerHTML = `${shield(T1, 'big')}<span>${esc(T1.n)}</span>`;
+ $('pzS0').textContent = S.score[me]; $('pzS1').textContent = S.score[op]; $('pzClk').textContent = clockTxt();
+ const tp = st.pos[0] + st.pos[1], pos = t => tp ? Math.round(st.pos[t] / tp * 100) : 50, pr = t => st.pas[t] ? Math.round(st.pac[t] / st.pas[t] * 100) : 0;
+ const L = [['FINALIZAÇÕES (NO GOL)', t => `${st.fin[t]} (${st.alv[t]})`, t => st.fin[t]], ['POSSE DE BOLA', t => pos(t) + '%', pos], ['PRECISÃO DO PASSE', t => pr(t) + '%', pr], ['FALTAS', t => st.fal[t], t => st.fal[t]], ['IMPEDIMENTOS', t => st.imp[t], t => st.imp[t]]];
+ $('pzEst').innerHTML = L.map(([n, txt, v]) => { const a = v(me), c = v(op), mx = Math.max(a, c, 1);
+  return `<div class="pzr"><i class="pa"><u style="width:${Math.max(3, a / mx * 100)}%"></u></i><b>${txt(me)}</b><span>${n}</span><b>${txt(op)}</b><i class="pb"><u style="width:${Math.max(3, c / mx * 100)}%"></u></i></div>`; }).join('');
+}
+function pauseGame() { if (!S || paused || (!run && !NET.guest)) return; if (onPause) onPause(); paused = true; pzDono = 'eu'; $('pzWho').textContent = ''; pzBotao(); pzPainel(); screen('pause'); ambOff(); if (NET.on) netR({ t: 'pz', on: 1 }); }
 function resume() { if (NET.on && pzDono === 'amigo') return; paused = false; screen(null); audio(); ambOn(); last = performance.now(); if (NET.on && pzDono === 'eu') netR({ t: 'pz', on: 0 }); pzDono = null; pzBotao(); }
 // o amigo pausou / voltou (online)
 function netPause(on) {
  if (!S) return;
- if (on && !paused) { paused = true; pzDono = 'amigo'; $('pzWho').textContent = '⏸️ Seu amigo pausou o jogo. Só ele pode voltar — enquanto isso, você pode fazer suas trocas.'; subSel = { f: null, b: null }; pzBotao(); screen('pause'); ambOff(); }
+ if (on && !paused) { paused = true; pzDono = 'amigo'; pzPainel(); $('pzWho').textContent = '⏸️ Seu amigo pausou o jogo. Só ele pode voltar — enquanto isso, você pode fazer suas trocas.'; subSel = { f: null, b: null }; pzBotao(); screen('pause'); ambOff(); }
  else if (!on && paused && pzDono === 'amigo') { pzDono = null; pzBotao(); paused = false; screen(null); ambOn(); last = performance.now(); setMsg('Valendo!', 1.2, 'Seu amigo voltou ao jogo'); }
 }
 let endGo = null;
@@ -2265,6 +2283,7 @@ function finishMatch() {
  if (title.includes('CAMPEÃO')) speak(`${opt.p1.nm ? opt.p1.nm + ', você' : 'Você'} é campeão!`); else if (a > c && !cerInfo) speak(opt.p1.nm ? `Parabéns ${opt.p1.nm}!` : 'Parabéns!');
  $('eEmo').textContent = emo; $('eT').textContent = title; $('eM').textContent = msg; $('eGo').textContent = btn;
  $('eS').innerHTML = `${shield(TB[me])}<span>${a} - ${c}${pk ? `<small style="display:block;font-size:.45em">pên. ${pk[0]} x ${pk[1]}</small>` : ''}</span>${shield(TB[op])}`;
+ moedasJogo(a, c, pk, title.includes('CAMPEÃO'));
  screen('end'); };
  show(['hud', 'ctl', 'bPause', 'bMute', 'msg', 'card'], false); document.body.classList.remove('playing');
  if (cerInfo && cerInfo.top.length && R && !NET.on) startCer(cerInfo, fim); else fim();
@@ -2678,7 +2697,7 @@ function netHostTx(now) {
   P: S.P.map(p => [p.x | 0, p.y | 0, f2(p.dir), p.vx | 0, p.vy | 0, p.ka > 0 ? f2(p.ka) : 0, p.lunge > 0 ? 1 : 0, p.burst > 0 ? 1 : 0, p.slide > 0 ? 1 : 0, p.fall > 0 ? 1 : 0, p.stun > 0 ? 1 : 0, p.dv ? [f2(p.dv.t), p.dv.dur, p.dv.y | 0, p.dv.side] : 0, p.hands ? 1 : 0, f2(p.d.sta)]),
   b: [b.x | 0, b.y | 0, f2(b.h), b.vx | 0, b.vy | 0, ix(b.o)], r: [r.x | 0, r.y | 0, f2(r.dir), r.vx | 0, r.vy | 0, f2(r.cardT), r.col],
   sc: S.score, clk: clockTxt(), sent: S.sent, c1: ix(S.ctrl), c2: ix(S.ctrl2), lg: S.lastGoal, hf: S.half || 1, lf: S.lnF && S.lnF.t > 0 ? [S.lnF.i, f2(S.lnF.t)] : 0, cel: S.cel && S.ph === 'goal' ? [ix(S.cel.p), S.cel.k, f2(S.cel.t), S.cel.a] : 0,
-  a2: A ? [A.k, f2(A.pw), f2(A.dx), f2(A.dy), ix(A.tgt)] : 0, sp: S.sp ? [S.sp.type, S.sp.team, S.sp.x | 0, S.sp.y | 0] : 0, pc: S.penC || 0, pt: S.penT || 0, vr: S.vr ? 1 : 0, vl: S.vl ? [S.vl[0] | 0, S.vl[1] | 0, S.vl[2] | 0] : 0 });
+  a2: A ? [A.k, f2(A.pw), f2(A.dx), f2(A.dy), ix(A.tgt)] : 0, sp: S.sp ? [S.sp.type, S.sp.team, S.sp.x | 0, S.sp.y | 0] : 0, pc: S.penC || 0, pt: S.penT || 0, st: S.st, vr: S.vr ? 1 : 0, vl: S.vl ? [S.vl[0] | 0, S.vl[1] | 0, S.vl[2] | 0] : 0 });
 }
 function netHostRx(m) {
  if (m.t === 'hi') { NET.hi = m; if (!S) startMatch(PKO.me, TB[m.team] ? m.team : 'fla', { mode: 'online', e1: m.e, nm1: m.nm }); }
@@ -2723,7 +2742,7 @@ function netGuestRoster(L, bn, sb) {
 function netGuestStart(m) {
  audio(); MYT = 1; NET.ro = m.ro; NET.snap = null; NET.lph = '';
  for (const r of m.ro) for (const d of r) d.img = null;
- S = { est: m.est, clima: m.clima || 'auto', prorr: !!m.prorr, ctx: { mode: 'online' }, me: m.me, op: m.op, k: m.k, D: DIFF_ON, t: 0, dur: m.dur, score: [0, 0], P: [], bench: [m.ro[0].slice(TIT), m.ro[1].slice(TIT)], subs: [0, 0], sent: [0, 0],
+ S = { st: { fin: [0, 0], alv: [0, 0], pos: [0, 0], pas: [0, 0], pac: [0, 0], fal: [0, 0], imp: [0, 0] }, est: m.est, clima: m.clima || 'auto', prorr: !!m.prorr, ctx: { mode: 'online' }, me: m.me, op: m.op, k: m.k, D: DIFF_ON, t: 0, dur: m.dur, score: [0, 0], P: [], bench: [m.ro[0].slice(TIT), m.ro[1].slice(TIT)], subs: [0, 0], sent: [0, 0],
   b: { x: W / 2, y: H / 2, px: W / 2, py: H / 2, vx: 0, vy: 0, h: 0, vh: 0, o: null, last: null, want: null }, ref: { x: W / 2, y: H / 2 + 170, vx: 0, vy: 0, dir: 0, cardT: 0, col: '#ffd400', ph: 0 },
   ph: 'ko', pt: 0, ctrl: null, cf: [], msgT: 0, cardT: 0, lastGoal: 0, aim: null, sp: null, dive: null };
  S.P = FORM.map(([r, x, y], i) => netNewP(0, m.ro[0][i].n, r, x, y)).concat(FORM.map(([r, x, y], i) => netNewP(1, m.ro[1][i].n, r, W - x, y)));
@@ -2750,7 +2769,7 @@ function netGuestFrame(dt, now) {
   document.body.classList.toggle('replay', s.ph === 'replay'); show(['rpl'], s.ph === 'replay');
   if (s.ph === 'goal') celPick(s.lg); else $('celP').classList.add('hidden');
  }
- S.ph = s.ph; S.lastGoal = s.lg; S.half = s.hf || 1; S.lnF = s.lf ? { i: s.lf[0], t: s.lf[1] } : null; S.cel = s.cel ? { p: S.P[s.cel[0]], k: s.cel[1], t: s.cel[2], a: s.cel[3] } : null; S.ctrl = S.P[s.c2] || null; S.sp = s.sp ? { type: s.sp[0], team: s.sp[1], x: s.sp[2], y: s.sp[3] } : null; S.penC = s.pc || null; S.penT = s.pt; S.vr = !!s.vr; S.vl = s.vl || null; if (s.ph === 'replay') rplTxt(S.vr);
+ S.ph = s.ph; S.lastGoal = s.lg; S.half = s.hf || 1; S.lnF = s.lf ? { i: s.lf[0], t: s.lf[1] } : null; S.cel = s.cel ? { p: S.P[s.cel[0]], k: s.cel[1], t: s.cel[2], a: s.cel[3] } : null; S.ctrl = S.P[s.c2] || null; S.sp = s.sp ? { type: s.sp[0], team: s.sp[1], x: s.sp[2], y: s.sp[3] } : null; S.penC = s.pc || null; S.penT = s.pt; if (s.st) S.st = s.st; S.vr = !!s.vr; S.vl = s.vl || null; if (s.ph === 'replay') rplTxt(S.vr);
  S.aim = s.a2 ? { k: s.a2[0], pw: s.a2[1], dx: s.a2[2], dy: s.a2[3], tgt: S.P[s.a2[4]] || null } : null;
  if (String(s.sc) !== String(S.score) || String(s.sent) !== String(S.sent)) { S.score = s.sc.slice(); S.sent = s.sent.slice(); hud(); }
  if (s.clk !== ck) { ck = s.clk; $('clk').textContent = ck; }
@@ -2767,7 +2786,7 @@ function netGuestEnd(m) {
  if (pk) { const w = pk[0] > pk[1]; title = w ? 'VENCEU NOS PÊNALTIS!' : 'Perdeu nos pênaltis'; emo = w ? '🥅' : '💪'; }
  $('eEmo').textContent = emo; $('eT').textContent = title; $('eM').textContent = 'Partida online com o seu amigo. Quem criou a sala pode começar a revanche.'; $('eGo').textContent = 'Pedir revanche';
  $('eS').innerHTML = `${shield(TB[me])}<span>${a} - ${c}${pk ? `<small style="display:block;font-size:.45em">pên. ${pk[0]} x ${pk[1]}</small>` : ''}</span>${shield(TB[op])}`;
- endGo = () => { netR({ t: 'again' }); netSt('Pedido de revanche enviado!'); };
+ endGo = () => { netR({ t: 'again' }); netSt('Pedido de revanche enviado!'); }; moedasJogo(a, c, pk, false);
  show(['hud', 'ctl', 'bPause', 'bMute', 'msg', 'card'], false); document.body.classList.remove('playing', 'replay', 'hino'); pararHino(); screen('end');
 }
 function netRx(raw) { let m; try { m = JSON.parse(raw); } catch (e) { return; } if (NET.host) netHostRx(m); else if (NET.guest) netGuestRx(m); }
@@ -2799,6 +2818,9 @@ function eqData(id) {
 const lookDe = (id, i) => { const e = ELEN[id]; return Object.assign(lookPadrao(id + ':' + i), e && e.look && e.look[i] || {}); };
 function renderEqp() {
  const id = EQ.id, t = TB[id], e = eqData(id), k = kitFor(id);
+ EQ.tab = EQ.tab || 'esc'; $('eqTabs').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.t === EQ.tab));
+ $('eqEsc').classList.toggle('hidden', EQ.tab !== 'esc'); $('eqUni').classList.toggle('hidden', EQ.tab !== 'uni'); $('eqNom').classList.toggle('hidden', EQ.tab !== 'nom');
+ renderCampo();
  $('eqTeam').innerHTML = `${shield(t)}<span>${esc(t.n)}</span><b>›</b>`;
  $('eqCria').classList.toggle('hidden', t.g !== 'm');
  $('eqKit').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.k === e.kit));
@@ -2810,12 +2832,12 @@ function renderEqp() {
   <input class="num" type="number" min="1" max="99" inputmode="numeric" data-i="${pi}" value="${e.num[pi]}" style="background:${k.c1};color:${k.t}">
   <input class="nm" maxlength="16" placeholder="${esc((elOf(id) || [])[pi] ? elOf(id)[pi][0] : 'Nome')}" data-i="${pi}" value="${esc(e.nm[pi])}"><button class="cap${e.cap === pi ? ' on' : ''}" data-c="${pi}" aria-label="Escolher capitão">C</button></div>`).join('');
 }
-function openEqp() { audio(); const l = LS.get('ita-last', 'fla'); EQ = { id: TB[l] ? l : 'fla', sel: null }; $('eqPick').classList.add('hidden'); renderEqp(); screen('eqp'); }
+function openEqp() { audio(); const l = LS.get('ita-last', 'fla'); EQ = { id: TB[l] ? l : 'fla', sel: null, tab: 'esc' }; $('eqPick').classList.add('hidden'); renderEqp(); screen('eqp'); }
 $('mEqp').onclick = openEqp;
 $('eqCria').onclick = () => { saveElen(); openCria(EQ.id); };
 $('eqBack').onclick = () => { saveElen(); goMenu(); };
 $('eqTeam').onclick = () => { $('eqPick').classList.toggle('hidden'); $('eqPick').innerHTML = Object.keys(CATS).filter(g => TEAMS.some(t => t.g === g)).map(g => `<h3>${CATS[g]}</h3><div class="tg">` + TEAMS.filter(t => t.g === g).map(t => `<button class="tb${t.id === EQ.id ? ' sel' : ''}" data-id="${t.id}">${shield(t)}<span>${esc(t.n)}</span></button>`).join('') + '</div>').join(''); };
-$('eqPick').onclick = ev => { const b = ev.target.closest('button'); if (!b) return; saveElen(); EQ = { id: b.dataset.id, sel: null }; $('eqPick').classList.add('hidden'); renderEqp(); };
+$('eqPick').onclick = ev => { const b = ev.target.closest('button'); if (!b) return; saveElen(); EQ = { id: b.dataset.id, sel: null, tab: EQ.tab }; $('eqPick').classList.add('hidden'); renderEqp(); };
 $('eqKit').onclick = ev => { const b = ev.target.closest('button'); if (!b) return; eqData(EQ.id).kit = b.dataset.k; saveElen(); renderEqp(); };
 for (const [el, key] of [['pc1', 'c1'], ['pc2', 'c2'], ['psh', 'sh'], ['ptx', 't']]) $(el).oninput = ev => { eqData(EQ.id).pk[key] = ev.target.value; saveElen(); renderEqp(); };
 $('ppat').onclick = () => { const e = eqData(EQ.id), i = PATS.findIndex(p => p[0] === e.pk.p); e.pk.p = PATS[(i + 1) % PATS.length][0]; saveElen(); renderEqp(); };
@@ -2833,6 +2855,145 @@ $('eqList').onchange = ev => {
  saveElen(); renderEqp();
 };
 $('eqReset').onclick = () => { delete ELEN[EQ.id]; saveElen(); EQ.sel = null; renderEqp(); };
+$('eqTabs').onclick = ev => { const b = ev.target.closest('button'); if (!b) return; EQ.tab = b.dataset.t; EQ.sel = null; renderEqp(); };
+
+/* ================= cards dos jogadores ================= */
+// posição de cada jogador do elenco (índice do ROSTER) e de cada vaga da escalação (FORM)
+const POSAB = ['GOL', 'LE', 'ZAG', 'ZAG', 'LD', 'VOL', 'MC', 'MEI', 'PE', 'ATA', 'PD', 'GOL', 'ZAG', 'LD', 'VOL', 'MC', 'MEI', 'PD', 'ATA', 'ATA', 'ZAG'];
+const nivel = o => o >= 85 ? 'lenda' : o >= 80 ? 'ouro' : o >= 70 ? 'prata' : 'bronze';
+// c = { nome, ovr, pos, look, t (id do time), n }
+function cardHTML(c, extra) {
+ const t = TB[c.t], nm = (c.nome || `Camisa ${c.n || ''}`).split(' '), curto = nm.length > 1 && (nm.join(' ').length > 13) ? nm[nm.length - 1] : nm.join(' ');
+ return `<div class="fc ${nivel(c.ovr)}${extra || ''}"><div class="fo"><b>${c.ovr}</b><i>${c.pos}</i></div><img class="ff" src="${rostoURL(c.look, 112)}" alt=""><div class="fn">${esc(curto)}</div><div class="fx">${t ? `<span class="fe" style="background:${bgOf(t)}"></span><span>${t.a}</span>` : ''}${c.n ? `<span>${c.n}</span>` : ''}</div></div>`;
+}
+// todos os jogadores de verdade (nomes disfarçados) que podem virar card
+let POOL = null;
+function pool() {
+ if (POOL) return POOL; POOL = [];
+ for (const t of TEAMS) { if (t.g === 'm') continue; const el = elOf(t.id); if (!el) continue;
+  mkRoster(t).forEach((d, i) => { if (!el[i]) return; POOL.push({ k: t.id + ':' + i, t: t.id, ri: i, nome: el[i][0], n: el[i][1], ovr: ovrOf(d), look: d.look, pos: POSAB[i] }); }); }
+ return POOL;
+}
+/* ================= clube: moedas, prêmio diário e mercado ================= */
+var CL = LS.get('ita-clube', null) || { m: 500, cards: [], ci: { d: '', n: 0 } };
+const saveCL = () => LS.set('ita-clube', CL);
+const fmtM = v => v.toLocaleString('pt-BR');
+const hoje = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+const temCarta = k => CL.cards.some(c => c.k === k);
+function cartaNoTime(tid, i) { const e = ELEN[tid]; if (!e || !e.cards || !e.cards[i] || !TB[tid] || TB[tid].g !== 'm') return null; return CL.cards.find(c => c.k === e.cards[i]) || null; }
+const preco = o => o < 70 ? 200 + Math.max(0, o - 50) * 10 : o < 80 ? 600 + (o - 70) * 90 : o < 85 ? 1800 + (o - 80) * 300 : 3500 + (o - 85) * 600;
+function moedasJogo(a, c, pk, campeao) {
+ const v = (a > c || (pk && pk[0] > pk[1])) ? 300 : (a < c || pk) ? 60 : 150, g = Math.min(a, 8) * 25, ti = campeao ? 1000 : 0, tot = v + g + ti;
+ CL.m += tot; saveCL();
+ const el = $('eCoin'); if (el) el.innerHTML = `<b>+${fmtM(tot)} 🪙</b><small>${a > c || (pk && pk[0] > pk[1]) ? 'vitória' : a < c || pk ? 'jogou' : 'empate'} +${v}${g ? ` · gols +${g}` : ''}${ti ? ' · título +1.000' : ''} · total ${fmtM(CL.m)}</small>`;
+}
+// prêmio diário: 7 dias e recomeça. Se faltar um dia, não perde nada: continua de onde parou.
+const PREMIOS = [{ m: 300 }, { c: 'prata' }, { m: 600 }, { c: 'ouro' }, { m: 1000 }, { c: 'ouro' }, { c: 'lenda' }];
+const ciPode = () => CL.ci.d !== hoje();
+const premioTxt = p => p.m ? `${fmtM(p.m)} 🪙` : p.c === 'lenda' ? 'Craque lenda' : p.c === 'ouro' ? 'Jogador ouro' : 'Jogador prata';
+function sorteiaCarta(tier) {
+ const P = pool(), faixa = { prata: [70, 79], ouro: [80, 84], lenda: [85, 99] }[tier] || [60, 99];
+ let L = P.filter(c => c.ovr >= faixa[0] && c.ovr <= faixa[1] && !temCarta(c.k) && (tier !== 'lenda' || POSAB[c.ri] !== 'GOL'));
+ if (!L.length) L = P.filter(c => c.ovr >= faixa[0] && !temCarta(c.k));
+ return L.length ? Object.assign({}, L[Math.random() * L.length | 0]) : null;
+}
+function renderCI(ganhou) {
+ const pode = ciPode(), n = !pode && CL.ci.n > 0 && CL.ci.n % 7 === 0 ? 7 : CL.ci.n % 7;
+ $('ciDias').innerHTML = PREMIOS.map((p, i) => { const st = i < n ? 'ok' : i === n && pode ? 'hj' : '';
+  return `<div class="cid ${st}${p.c === 'lenda' ? ' lj' : ''}"><small>Dia ${i + 1}</small><span>${p.m ? '🪙' : p.c === 'lenda' ? '🌟' : p.c === 'ouro' ? '🥇' : '🥈'}</span><b>${premioTxt(p)}</b>${i < n ? '<em>✓</em>' : ''}</div>`; }).join('');
+ $('ciGo').classList.toggle('hidden', !pode); $('ciFim').classList.toggle('hidden', pode);
+ $('ciSub').textContent = pode ? 'Pegue o prêmio de hoje! Volte todo dia: no 7º dia vem um craque lenda.' : 'Você já pegou o prêmio de hoje. Volte amanhã para o próximo!';
+ $('ciRes').innerHTML = ganhou || ''; $('ciMoe').textContent = fmtM(CL.m) + ' 🪙';
+}
+function abrirCI() { audio(); renderCI(); $('ci').classList.remove('hidden'); }
+$('ciGo').onclick = () => {
+ if (!ciPode()) return; const p = PREMIOS[CL.ci.n % 7]; let txt;
+ if (p.m) { CL.m += p.m; txt = `<div class="cig"><b>+${fmtM(p.m)} 🪙</b><small>Use as moedas no Mercado para comprar jogadores.</small></div>`; }
+ else { const c = sorteiaCarta(p.c); if (c) { CL.cards.push(c); txt = `<div class="cig">${cardHTML(c, ' gira')}<small>Novo jogador no seu clube! Coloque ele num time criado por você, em Meu time → Escalação.</small></div>`; }
+  else { CL.m += 1500; txt = `<div class="cig"><b>+1.500 🪙</b><small>Você já tem todos esses jogadores!</small></div>`; } }
+ CL.ci.n++; CL.ci.d = hoje(); saveCL(); sCrowd && sCrowd(.6); renderCI(txt); renderMenu();
+};
+$('ciX').onclick = () => $('ci').classList.add('hidden');
+// mercado
+let MER = { cat: 'c', tid: null, arm: null, aba: 'loja' };
+function openMer() { audio(); MER.arm = null; if (!MER.tid || !TB[MER.tid]) MER.tid = (TEAMS.find(t => t.g === MER.cat && elOf(t.id)) || {}).id; renderMer(); screen('mer'); }
+function renderMer() {
+ const cats = Object.keys(CATS).filter(g => g !== 'm' && TEAMS.some(t => t.g === g && elOf(t.id)));
+ $('merMoe').textContent = fmtM(CL.m) + ' 🪙';
+ $('merCat').innerHTML = cats.map(g => `<button data-c="${g}" class="${MER.aba === 'loja' && MER.cat === g ? 'sel' : ''}">${CATS[g]}</button>`).join('') + `<button data-c="clube" class="${MER.aba === 'clube' ? 'sel' : ''}">Meu clube (${CL.cards.length})</button>`;
+ $('merTimes').classList.toggle('hidden', MER.aba !== 'loja');
+ if (MER.aba === 'loja') {
+  $('merTimes').innerHTML = TEAMS.filter(t => t.g === MER.cat && elOf(t.id)).map(t => `<button class="${t.id === MER.tid ? 'sel' : ''}" data-id="${t.id}">${shield(t)}<span>${esc(t.n)}</span></button>`).join('');
+  $('merHint').textContent = 'Toque no preço para comprar. Os jogadores comprados vão para o Meu clube e podem jogar nos times que você criou.';
+  const L = pool().filter(c => c.t === MER.tid).sort((a, b) => b.ovr - a.ovr);
+  $('merG').innerHTML = L.map(c => { const tem = temCarta(c.k), p = preco(c.ovr), arm = MER.arm === c.k;
+   return `<div class="mc">${cardHTML(c)}<button class="pr${tem ? ' tem' : arm ? ' arm' : CL.m < p ? ' pobre' : ''}" data-k="${c.k}">${tem ? '✓ No clube' : arm ? `Confirmar ${fmtM(p)}?` : `🪙 ${fmtM(p)}`}</button></div>`; }).join('');
+ } else {
+  $('merHint').textContent = CL.cards.length ? 'Seus jogadores. Para colocar no time: Meu time → escolha um time criado por você → Escalação → toque no jogador → "Colocar do clube".' : 'Seu clube está vazio. Pegue o prêmio do dia ou compre jogadores na loja!';
+  $('merG').innerHTML = CL.cards.slice().sort((a, b) => b.ovr - a.ovr).map(c => { const arm = MER.arm === 'v' + c.k, v = Math.round(preco(c.ovr) / 2);
+   return `<div class="mc">${cardHTML(c)}<button class="pr vd${arm ? ' arm' : ''}" data-v="${c.k}">${arm ? `Vender por ${fmtM(v)}?` : `Vender ${fmtM(v)} 🪙`}</button></div>`; }).join('');
+ }
+}
+$('mMer').onclick = openMer;
+$('mPres').onclick = abrirCI;
+$('merBack').onclick = goMenu;
+$('merCat').onclick = e => { const b = e.target.closest('button'); if (!b) return; MER.arm = null; if (b.dataset.c === 'clube') MER.aba = 'clube'; else { MER.aba = 'loja'; MER.cat = b.dataset.c; MER.tid = (TEAMS.find(t => t.g === MER.cat && elOf(t.id)) || {}).id; } renderMer(); $('merG').scrollTop = 0; };
+$('merTimes').onclick = e => { const b = e.target.closest('button'); if (!b) return; MER.tid = b.dataset.id; MER.arm = null; renderMer(); };
+$('merG').onclick = e => {
+ const b = e.target.closest('button.pr'); if (!b) return;
+ if (b.dataset.v) { const k = b.dataset.v; if (MER.arm !== 'v' + k) { MER.arm = 'v' + k; renderMer(); return; }
+  const c = CL.cards.find(x => x.k === k); if (c) { CL.m += Math.round(preco(c.ovr) / 2); CL.cards = CL.cards.filter(x => x.k !== k); for (const id in ELEN) { const ee = ELEN[id]; if (ee.cards) ee.cards = ee.cards.map(x => x === k ? null : x); } saveElen(); saveCL(); } MER.arm = null; renderMer(); return; }
+ const k = b.dataset.k; if (temCarta(k)) return; const c = pool().find(x => x.k === k); if (!c) return; const p = preco(c.ovr);
+ if (CL.m < p) { b.textContent = `Faltam ${fmtM(p - CL.m)} 🪙`; return; }
+ if (MER.arm !== k) { MER.arm = k; renderMer(); return; }
+ CL.m -= p; CL.cards.push(Object.assign({}, c)); saveCL(); MER.arm = null; sCrowd && sCrowd(.5); renderMer();
+};
+// ---- escalação no campo (Meu time) ----
+function cartasDoTime(id) {
+ const t = TB[id], L = applyElen(t, mkRoster(t)), e = eqData(id);
+ return L.map((d, slot) => ({ slot, pi: e.ord[slot], nome: nomeD(d), ovr: ovrOf(d), pos: POSAB[d.carta ? CL.cards.find(c => c.k === d.carta).ri : e.ord[slot]], look: d.look, t: id, n: d.n, carta: d.carta }));
+}
+function renderCampo() {
+ const id = EQ.id, t = TB[id], C = cartasDoTime(id), e = eqData(id), meu = t.g === 'm';
+ const tit = C.slice(0, TIT), med = Math.round(tit.reduce((s, c) => s + c.ovr, 0) / TIT);
+ $('eqGer').innerHTML = `${shield(t, 'big')}<div class="ger"><small>GERAL</small><b>${med}</b></div>`;
+ $('eqMoe').textContent = fmtM(CL.m) + ' 🪙';
+ $('eqForm').textContent = '4-3-3';
+ const pos = s => { const [, x, y] = FORM[s]; return `left:${(8 + y / H * 84).toFixed(1)}%;top:${(88 - (x - 40) / 970 * 76).toFixed(1)}%`; };
+ $('eqCampo').innerHTML = tit.map(c => `<button class="ec${EQ.sel === c.slot ? ' sel' : ''}" data-s="${c.slot}" style="${pos(c.slot)}">${cardHTML(c)}<em>${POSAB[c.slot]}</em>${e.cap === c.pi ? '<u>C</u>' : ''}</button>`).join('');
+ $('eqBanco').innerHTML = C.slice(TIT).map(c => `<button class="ec${EQ.sel === c.slot ? ' sel' : ''}" data-s="${c.slot}">${cardHTML(c)}</button>`).join('');
+ const sc = EQ.sel != null ? C[EQ.sel] : null;
+ $('eqAcao').innerHTML = sc ? `<b>${esc(sc.nome || 'Camisa ' + sc.n)}</b><small>Toque em outro jogador para trocar de lugar</small>
+  <button data-a="visual">🎨 Visual</button><button data-a="cap">©️ Capitão</button>${meu ? `<button data-a="clube">🛒 Colocar do clube</button>${sc.carta ? '<button data-a="tira">↩️ Tirar do time</button>' : ''}` : ''}`
+  : `<small>Toque num jogador para escolher. Depois toque em outro para trocar de lugar.${meu ? ' Num time criado por você, dá para colocar jogadores do seu clube.' : ' Para usar jogadores comprados, crie um time em Criar time.'}</small>`;
+}
+$('eqEsc').onclick = ev => {
+ const a = ev.target.closest('[data-a]'), id = EQ.id, e = eqData(id);
+ if (a) { const sc = cartasDoTime(id)[EQ.sel]; if (!sc) return; const pi = sc.pi;
+  if (a.dataset.a === 'visual') { abrirEditor(sc.look, sc.nome || `Camisa ${sc.n}`, L => { const e2 = eqData(id); if (!e2.look) e2.look = ROSTER.map(() => null); e2.look[pi] = L; saveElen(); renderEqp(); }); return; }
+  if (a.dataset.a === 'cap') { e.cap = pi; saveElen(); renderEqp(); return; }
+  if (a.dataset.a === 'tira') { if (e.cards) e.cards[pi] = null; if (e.look) e.look[pi] = null; e.num[pi] = numPadrao(id)[pi]; saveElen(); renderEqp(); return; }
+  if (a.dataset.a === 'clube') { abrirEscolha(pi); return; }
+  return; }
+ const b = ev.target.closest('.ec'); if (!b) return; const s = +b.dataset.s;
+ if (EQ.sel === null || EQ.sel === undefined) EQ.sel = s; else if (EQ.sel === s) EQ.sel = null; else { const o = e.ord; [o[EQ.sel], o[s]] = [o[s], o[EQ.sel]]; saveElen(); EQ.sel = null; }
+ renderEqp();
+};
+function abrirEscolha(pi) {
+ const id = EQ.id, e = eqData(id), usados = (e.cards || []).filter(Boolean);
+ const L = CL.cards.filter(c => !usados.includes(c.k)).sort((a, b) => b.ovr - a.ovr);
+ $('esG').innerHTML = L.length ? L.map(c => `<button class="ec" data-k="${c.k}">${cardHTML(c)}</button>`).join('') : '<p class="hint">Nenhum jogador livre no seu clube. Pegue o prêmio do dia ou compre no Mercado!</p>';
+ $('es').dataset.pi = pi; $('es').classList.remove('hidden');
+}
+$('esX').onclick = () => $('es').classList.add('hidden');
+$('esG').onclick = ev => {
+ const b = ev.target.closest('[data-k]'); if (!b) return; const id = EQ.id, e = eqData(id), pi = +$('es').dataset.pi, c = CL.cards.find(x => x.k === b.dataset.k); if (!c) return;
+ if (!e.cards) e.cards = ROSTER.map(() => null); e.cards[pi] = c.k;
+ const j = e.num.indexOf(c.n); if (j >= 0 && j !== pi) e.num[j] = e.num[pi]; e.num[pi] = c.n; e.nm[pi] = '';
+ if (!e.look) e.look = ROSTER.map(() => null); e.look[pi] = Object.assign({}, c.look);
+ saveElen(); $('es').classList.add('hidden'); renderEqp();
+};
 ctlOpt(); applyCtl();
 renderMenu(); requestAnimationFrame(loop);
+if (ciPode()) setTimeout(() => { if (!$('menu').classList.contains('hidden')) abrirCI(); }, 900);
 })();
