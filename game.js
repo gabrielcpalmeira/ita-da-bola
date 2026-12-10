@@ -743,7 +743,7 @@ function corPele(hex) { const c = new THREE.Color(hex); c.r = Math.min(1.3, c.r 
 /* tipo físico: magro, normal, atlético ou forte (tronco, braços/pernas, barriga, músculo aparente).
    Sai do visual do jogador, então o card e o campo mostram o mesmo corpo. */
 const BIOTIPOS = [[.76, .72, 0, .15], [.87, .84, 0, .45], [.95, .94, 0, .8], [1.07, 1.06, .8, .9]];
-function biotipo(L) { let h = 99; for (const ch of [L.pele, L.cab, L.cc, L.barba, L.olho, L.boca].join('|')) h = Math.imul(h ^ ch.charCodeAt(0), 0x5bd1e995) >>> 0; h ^= h >>> 15; h = Math.imul(h, 0x27d4eb2d) >>> 0; h = (h ^ h >>> 13) >>> 0; return BIOTIPOS[h % 4]; }
+function biotipo(L) { if (L.bt != null && BIOTIPOS[L.bt]) return BIOTIPOS[L.bt]; let h = 99; for (const ch of [L.pele, L.cab, L.cc, L.barba, L.olho, L.boca].join('|')) h = Math.imul(h ^ ch.charCodeAt(0), 0x5bd1e995) >>> 0; h ^= h >>> 15; h = Math.imul(h, 0x27d4eb2d) >>> 0; h = (h ^ h >>> 13) >>> 0; return BIOTIPOS[h % 4]; }
 function matUniforme(o) {
  const T = THREE, m = new T.MeshStandardMaterial({ map: CORPO.tex.pele, normalMap: CORPO.tex.normal, roughness: .62, metalness: 0, color: corPele(o.skin || '#c68642') });
  const bt = biotipo(o.look || {}); m.normalScale.setScalar(bt[3]);
@@ -897,6 +897,13 @@ const ROSTER = [['Goleiro', 1, 'gk'], ['Lateral', 2, 'def'], ['Zagueiro', 3, 'de
  ['Goleiro', 12, 'gk'], ['Zagueiro', 13, 'def'], ['Lateral', 14, 'def'], ['Volante', 15, 'mid'], ['Meia', 16, 'mid'], ['Meia', 17, 'mid'], ['Ponta', 18, 'fwd'], ['Atacante', 19, 'fwd'], ['Atacante', 20, 'fwd'], ['Zagueiro', 21, 'def']];
 const TIT = 11, CAP0 = ROSTER.findIndex(r => r[1] === 10), C9 = ROSTER.findIndex(r => r[1] === 9);
 const elOf = id => (window.ITA_DADOS && ITA_DADOS.elencos && ITA_DADOS.elencos[id]) || null;
+/* visual parecido com o do jogador real: pele, cabelo, cor, barba, altura (cm) e porte (0 magro .. 3 forte). Só traços gerais, não é retrato. */
+const CORCAB = ['#1b1b1b', '#3b2414', '#6b3e1f', '#a0522d', '#d9a441', '#f3d36b'];
+function visReal(id, i) {
+ const V = window.ITA_DADOS && ITA_DADOS.visual && ITA_DADOS.visual[id], v = V && V[i]; if (!v) return null;
+ const [pe, cab, cc, barba, alt, bt] = v, L = { pele: PELES[pe] || PELES[3], cab, cc: CORCAB[cc] || CORCAB[0], barba };
+ if (alt) L.alt = alt; if (bt != null) L.bt = bt; return L;
+}
 const numPadrao = id => { const el = elOf(id); return ROSTER.map((r, i) => el && el[i] ? el[i][1] : r[1]); };
 const nomeD = d => d.lbl || d.nome || '';
 // elenco salvo na versão antiga (5 + 3): converte pelos números de camisa
@@ -919,7 +926,7 @@ function mkRoster(t) {
    : role === 'def' ? { vel: a(lat ? 4 : -2), chu: a(-14), pas: a(lat ? 0 : -3), dri: a(lat ? -2 : -8), def: a(lat ? 4 : 8) }
    : role === 'mid' ? { vel: a(st), chu: a((vol ? -8 : 2) + st), pas: a(6 + st), dri: a((vol ? -4 : 4) + st), def: a(vol ? 4 : -10) }
    : { vel: a(pon ? 8 : 4), chu: a(pon ? 2 : 8), pas: a(0), dri: a(pon ? 8 : 5), def: a(-18) };
-  const look = cd ? Object.assign({}, cd.look) : lookPadrao(t.id + ':' + i);
+  const look = cd ? Object.assign({}, cd.look) : Object.assign(lookPadrao(t.id + ':' + i), visReal(t.id, i));
   const el = elOf(t.id), o = el && el[i];
   const d = { ri: i, n: cd ? cd.n : o ? o[1] : n, nome: cd ? cd.nome : o ? o[0] : '', pos, role, at, sta: 1, y: 0, red: false, lbl: '', face: '', img: null, look, skin: look.pele, hair: look.cc };
   if (cd) { const dif = cd.ovr - ovrOf(d); for (const k in at) at[k] = cl(at[k] + dif, 40, 99); d.carta = cd.k; }
@@ -2185,7 +2192,7 @@ function playerMesh(p) {
  return mkBody({ tex: gk ? shirtTex(k.gk, '#111', 's', '#111111', d.n) : shirtTex(k.c1, k.c2, k.p, k.t, d.n), shorts: gk ? '#151515' : k.sh, sock: gk ? '#151515' : k.c1, sleeve: gk ? k.gk : k.c1, collar: gk ? '#111' : (cdist(k.c2, k.c1) > 60 ? k.c2 : '#ffffff'), glove: gk ? '#f4f4f4' : null, skin: d.skin, alt: altura(d), hair: d.hair, look: d.look, lbl: d.lbl, seed: d.n, cap: d.cap, capC: capCor(k.c1) });
 }
 // altura de cada jogador (1,70 m a 1,95 m): sempre a mesma para o mesmo jogador; goleiros e zagueiros tendem a ser mais altos
-function altura(d) { let h = 7; for (const ch of String(d.nome || '') + '#' + d.n + (d.pos || '')) h = Math.imul(h ^ ch.charCodeAt(0), 0x5bd1e995) >>> 0; h ^= h >>> 15; h = Math.imul(h, 0x27d4eb2d) >>> 0; h = (h ^ h >>> 13) >>> 0; const r = h / 4294967296, ps = String(d.pos || ''), b = d.role === 'gk' ? .05 : /^ZAG|Zagueiro/.test(ps) ? .03 : /^(PE|PD|MEI)$|Ponta|Meia/.test(ps) ? -.015 : 0; return cl(.94 + r * .11 + b, .94, 1.08); }
+function altura(d) { if (d.look && d.look.alt) return cl(d.look.alt / 181, .92, 1.12); let h = 7; for (const ch of String(d.nome || '') + '#' + d.n + (d.pos || '')) h = Math.imul(h ^ ch.charCodeAt(0), 0x5bd1e995) >>> 0; h ^= h >>> 15; h = Math.imul(h, 0x27d4eb2d) >>> 0; h = (h ^ h >>> 13) >>> 0; const r = h / 4294967296, ps = String(d.pos || ''), b = d.role === 'gk' ? .05 : /^ZAG|Zagueiro/.test(ps) ? .03 : /^(PE|PD|MEI)$|Ponta|Meia/.test(ps) ? -.015 : 0; return cl(.94 + r * .11 + b, .94, 1.08); }
 const capCor = c1 => cdist(c1, '#ffd400') < 140 ? '#1d4dff' : '#ffd400';
 function buildPlayers() {
  if (FLAGM) S.k.forEach((k, t) => { FLAGM[t][0].color.set(k.c1); FLAGM[t][1].color.set(cdist(k.c2, k.c1) > 60 ? k.c2 : '#ffffff'); });
@@ -2662,7 +2669,9 @@ function finishMatch() {
  if (title.includes('CAMPEÃO')) speak(`${opt.p1.nm ? opt.p1.nm + ', você' : 'Você'} é campeão!`); else if (a > c && !cerInfo) speak(opt.p1.nm ? `Parabéns ${opt.p1.nm}!` : 'Parabéns!');
  $('eEmo').textContent = emo; $('eT').textContent = title; $('eM').textContent = msg; $('eGo').textContent = btn;
  $('eS').innerHTML = placarHTML(TB[me], TB[op], a, c, pk ? `pênaltis ${pk[0]} x ${pk[1]}` : 'FIM DE JOGO'); $('eEst').innerHTML = estHTML(0);
- moedasJogo(a, c, pk, title.includes('CAMPEÃO'));
+ const ganhou = moedasJogo(a, c, pk, title.includes('CAMPEÃO'));
+ const nA = TB[me] ? TB[me].n : 'Seu time', nB = TB[op] ? TB[op].n : 'Adversário', gol = n => n === 1 ? '1 gol' : `${n} gols`;
+ FIMTXT = `${title.replace(/[!.\s]+$/, '')}! ${nA} fez ${gol(a)}, ${nB} fez ${gol(c)}.${pk ? ` Nos pênaltis, ${pk[0]} a ${pk[1]}.` : ''} ${msg}${ganhou ? ` Você ganhou ${ganhou} moedas!` : ''}`;
  screen('end'); };
  show(['hud', 'ctl', 'bPause', 'bMute', 'msg', 'card'], false); document.body.classList.remove('playing');
  if (cerInfo && cerInfo.top.length && R && !NET.on) startCer(cerInfo, fim); else fim();
@@ -2707,6 +2716,12 @@ function say(t, o) {
  } catch (e) {}
 }
 // substitui o speak antigo: frases importantes, empolgadas
+// botão 🔊: lê a tela em voz alta para quem ainda não sabe ler (fala mesmo com o som do jogo desligado)
+function lerAlto(t) {
+ t = String(t || '').replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\uFE0F]/gu, '').replace(/\s+/g, ' ').trim(); if (!t) return;
+ try { if (vozNativa()) { ItaVoz.speak(t, 1, 1.05, true); return; } const u = new SpeechSynthesisUtterance(t); u.lang = 'pt-BR'; if (vozPT) u.voice = vozPT; u.rate = .98; u.pitch = 1.05; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
+}
+let FIMTXT = '';
 function speak(t) { netEv('sp', t); say(t, { rate: 1.12, pitch: 1.1 }); }
 
 /* ================= narração ================= */
@@ -3204,7 +3219,7 @@ function eqData(id) {
  if (!e.kit) e.kit = 'casa'; if (e.cap == null) e.cap = CAP0; if (!e.pk) e.pk = { c1: t.c1, c2: t.c2, sh: t.sh, t: t.t, p: t.p };
  return e;
 }
-const lookDe = (id, i) => { const e = ELEN[id]; return Object.assign(lookPadrao(id + ':' + i), e && e.look && e.look[i] || {}); };
+const lookDe = (id, i) => { const e = ELEN[id]; return Object.assign(lookPadrao(id + ':' + i), visReal(id, i), e && e.look && e.look[i] || {}); };
 function renderEqp() {
  const id = EQ.id, t = TB[id], e = eqData(id), k = kitFor(id);
  EQ.tab = EQ.tab || 'esc'; $('eqTabs').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.t === EQ.tab));
@@ -3273,7 +3288,9 @@ const LENDAS = [['Pelô', 10, 9, 97, '🇧🇷 1970', 5, 'curto', '#1b1b1b', 'na
  ['Puiol', 5, 2, 89, '🇪🇸 2010', 1, 'longo', '#3b2414', 'nada', 'serio'], ['Bécam', 7, 10, 89, '🇬🇧 1999', 0, 'topete', '#d9a441', 'nada', 'sorriso'],
  ['Bobi Xarlton', 9, 7, 91, '🇬🇧 1966', 0, 'careca', '#3b2414', 'nada', 'serio']];
 let HIST = null;
-const lendas = () => HIST || (HIST = LENDAS.map(([nome, n, ri, ovr, h, pe, cab, cc, barba, boca], i) => ({ k: 'hist:' + i, h, ri, nome, n, ovr, pos: POSAB[ri], look: { pele: PELES[pe], cab, cc, olho: 'normal', boca, barba } })));
+// altura (cm) e porte (0 magro .. 3 forte) de cada lenda, na mesma ordem de LENDAS
+const LALT = [[173, 2], [169, 0], [183, 2], [167, 1], [172, 1], [182, 1], [186, 1], [186, 0], [191, 0], [176, 2], [168, 3], [179, 2], [172, 2], [181, 1], [165, 3], [178, 1], [185, 2], [178, 0], [188, 1], [181, 1], [176, 3], [186, 2], [176, 1], [177, 0], [192, 2], [185, 2], [178, 1], [188, 2], [175, 2], [172, 3], [189, 1], [170, 1], [171, 0], [185, 1], [178, 2], [183, 1], [173, 1]];
+const lendas = () => HIST || (HIST = LENDAS.map(([nome, n, ri, ovr, h, pe, cab, cc, barba, boca], i) => ({ k: 'hist:' + i, h, ri, nome, n, ovr, pos: POSAB[ri], look: Object.assign({ pele: PELES[pe], cab, cc, olho: 'normal', boca, barba }, LALT[i] ? { alt: LALT[i][0], bt: LALT[i][1] } : {}) })));
 const precoC = c => c.h ? 8000 + (c.ovr - 88) * 1500 : preco(c.ovr);
 function cardHTML(c, extra) {
  const t = TB[c.t], nm = (c.nome || `Camisa ${c.n || ''}`).split(' '), curto = nm.length > 1 && (nm.join(' ').length > 13) ? nm[nm.length - 1] : nm.join(' ');
@@ -3290,6 +3307,8 @@ function pool() {
 /* ================= clube: moedas, prêmio diário e mercado ================= */
 var CL = LS.get('ita-clube', null) || { m: 500, cards: [], ci: { d: '', n: 0 } };
 const saveCL = () => LS.set('ita-clube', CL);
+// cartas já compradas ganham o visual do jogador real (quando conhecido)
+for (const c of CL.cards || []) { if (c.h || !c.k || c.k.startsWith('hist:')) continue; const [id, i] = c.k.split(':'); const v = visReal(id, +i); if (v) c.look = Object.assign({}, c.look, v); }
 const fmtM = v => v.toLocaleString('pt-BR');
 const hoje = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 const temCarta = k => CL.cards.some(c => c.k === k);
@@ -3299,6 +3318,7 @@ function moedasJogo(a, c, pk, campeao) {
  const v = (a > c || (pk && pk[0] > pk[1])) ? 300 : (a < c || pk) ? 60 : 150, g = Math.min(a, 8) * 25, ti = campeao ? 1000 : 0, tot = v + g + ti;
  CL.m += tot; saveCL();
  const el = $('eCoin'); if (el) el.innerHTML = `<b>+${fmtM(tot)} 🪙</b><small>${a > c || (pk && pk[0] > pk[1]) ? 'vitória' : a < c || pk ? 'jogou' : 'empate'} +${v}${g ? ` · gols +${g}` : ''}${ti ? ' · título +1.000' : ''} · total ${fmtM(CL.m)}</small>`;
+ return tot;
 }
 // prêmio diário: 7 dias e recomeça. Se faltar um dia, não perde nada: continua de onde parou.
 const PREMIOS = [{ m: 300 }, { c: 'prata' }, { m: 600 }, { c: 'ouro' }, { m: 1000 }, { c: 'lenda' }, { c: 'icone' }];
@@ -3328,6 +3348,8 @@ $('ciGo').onclick = () => {
  CL.ci.n++; CL.ci.d = hoje(); saveCL(); sCrowd && sCrowd(.6); renderCI(txt); renderMenu();
 };
 $('ciX').onclick = () => $('ci').classList.add('hidden');
+$('ciOuvir').onclick = e => { e.stopPropagation(); const r = $('ciRes').innerText.trim(); lerAlto('Prêmio do dia. ' + (r ? r + '. ' : '') + $('ciSub').textContent + ' ' + ($('ciGo').offsetParent ? 'Toque no botão Pegar prêmio!' : '')); };
+$('eOuvir').onclick = () => lerAlto(FIMTXT || ($('eT').textContent + '. ' + $('eM').textContent));
 // mercado
 let MER = { cat: 'c', tid: null, arm: null, aba: 'loja' };
 function openMer() { audio(); MER.arm = null; if (!MER.tid || !TB[MER.tid]) MER.tid = (TEAMS.find(t => t.g === MER.cat && elOf(t.id)) || {}).id; renderMer(); screen('mer'); }
