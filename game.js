@@ -1368,7 +1368,7 @@ function varStep(dt) {
  const v = S.var, F = v.F; S.var = null;
  if (F && F.length > 20) { /* mostra o lance em câmera lenta antes de decidir */
   const vt = v.kind === 'pen' ? (v.v.mao ? v.v.team : v.v.vi.team) : v.side != null ? v.side : v.team != null ? v.team : v.fl ? 1 - v.fl.team : 0, gx = vt === 0 ? W : 0;
-  let fr = v.kind === 'confirma' ? -1 : F.indexOf(v.kind === 'pen' ? v.v.fr : v.fr); if (fr < 0) fr = v.kind === 'confirma' ? null : F.length - 1; if (fr != null) fr = Math.min(fr, F.length - 8);
+  let fr = v.kind === 'confirma' ? -1 : F.indexOf(v.kind === 'pen' ? v.v.fr : v.fr); if (fr < 0) fr = v.kind === 'confirma' ? null : F.length - 1; if (fr != null) fr = Math.min(fr, F.length - 2);
   const i0 = fr != null ? Math.max(0, fr - 50) : Math.max(0, F.length - RGOL);
   startReplay({ f: F, v, i0, i1: F.length - 1, fr, gx, sp: .55 }); return;
  }
@@ -1667,7 +1667,7 @@ function replayStep(dt) {
   const MV = { anula: ['Olha a linha!', 'O atacante estava na frente do penúltimo defensor'], valida: ['Olha a linha!', 'O atacante estava atrás do penúltimo defensor'], anulaFalta: ['Olha a falta!', 'Teve falta no começo da jogada'], pen: v.v && v.v.mao ? ['Mão na bola! ✋', 'O braço do defensor bloqueou a bola'] : ['Olha a falta!', 'Ele foi derrubado dentro da área'], foraArea: ['Olha a linha da área!', 'A falta foi fora da área'], dentroArea: ['Olha a linha da área!', 'A falta foi dentro da área'], vermelho: ['Último homem!', 'Ele impediu um gol claro'], amarelo: ['Olha o lance', 'Foi só uma falta comum'] }[v.kind];
   if (MV) setMsg(MV[0], 2.1, MV[1]); } rp.frT += dt; for (const p of S.P) { p.vx = p.vy = 0; } S.b.vx = S.b.vy = 0; return; }
  S.vl = null; rp.t += dt * rp.sp; const fi = rp.t * RHZ;
- if (fi >= rp.end) { endReplay(); return; }
+ if (fi >= rp.end) { if (rp.fr != null && rp.frT === 0) { rp.t = rp.fr / RHZ; return; } endReplay(); return; }
  const i = Math.floor(fi), u = fi - i, A = F[i], B = F[i + 1], L = (x, y) => x + (y - x) * u, b = S.b, r = S.ref;
  b.o = null; b.x = L(A.b[0], B.b[0]); b.y = L(A.b[1], B.b[1]); b.h = L(A.b[2], B.b[2]); b.vx = A.b[3] * rp.sp; b.vy = A.b[4] * rp.sp;
  r.x = L(A.r[0], B.r[0]); r.y = L(A.r[1], B.r[1]); r.dir = A.r[2]; r.vx = A.r[3] * rp.sp; r.vy = A.r[4] * rp.sp;
@@ -2364,7 +2364,10 @@ function cerEnd() {
 }
 $('cerSkip').onclick = () => { audio(); cerEnd(); };
 function camReplay() {
- const rp = S.rp, fo = S.vl ? [S.vl[1], S.vl[2]] : rp && rp.foco && rp.frT > 0 && rp.frT < 2.2 ? rp.foco : null;
+ const rp = S.rp, v = rp && rp.v;
+ // VAR de falta/cartão: a câmera fica no lance desde o começo, mais perto, para ver a entrada
+ if (v && !S.vl && ['vermelho', 'amarelo', 'foraArea', 'dentroArea', 'pen'].includes(v.kind)) { const f = v.foco || (v.kind === 'pen' ? [v.v.x, v.v.y] : v.pos || [S.b.x, S.b.y]); return { x: f[0] - W / 2 - 60, y: 190, z: f[1] - H / 2 + 260, lx: f[0] - W / 2, lz: f[1] - H / 2 }; }
+ const fo = S.vl ? [S.vl[1], S.vl[2]] : rp && rp.foco && rp.frT > 0 && rp.frT < 2.2 ? rp.foco : null;
  if (fo) return { x: fo[0] - W / 2, y: 300, z: fo[1] - H / 2 + 420, lx: fo[0] - W / 2, lz: fo[1] - H / 2 }; /* VAR: câmera de lado, mostra a linha atravessando o campo */
  const b = S.b, gx = (S.rp && S.rp.gx != null ? S.rp.gx : S.lastGoal === 0 ? W : 0) - W / 2, bx = b.x - W / 2, bz = b.y - H / 2;
  const vx = gx - bx, vz = -bz * .6 - bz * .4, d = hyp(vx, vz) || 1, D = Math.min(d + 130, 290);
