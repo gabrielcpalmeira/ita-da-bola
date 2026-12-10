@@ -331,7 +331,7 @@ body.var canvas{filter:saturate(.55) contrast(1.05)}
 .campo::before{content:"";position:absolute;left:50%;top:50%;width:26%;aspect-ratio:1;border:2px solid #ffffff70;border-radius:50%;transform:translate(-50%,-50%)}
 .campo::after{content:"";position:absolute;left:0;right:0;top:50%;border-top:2px solid #ffffff70}
 .campo .ec{position:absolute;transform:translate(-50%,-50%);border:0;background:none;padding:0;z-index:1}
-.ec .fc{--w:clamp(46px,12vh,84px)}.banco .ec .fc{--w:62px}
+.ec .fc{--w:clamp(42px,10.5vh,84px)}.banco .ec .fc{--w:62px}
 .ec em{display:block;width:fit-content;margin:-3px auto 0;background:#0b1430;border:1px solid #5b8cff;border-radius:8px;padding:0 6px;font:900 10px Nunito,sans-serif;font-style:normal;color:#9dffb0}
 .ec u{position:absolute;top:-4px;right:-6px;width:20px;height:20px;border-radius:50%;background:var(--gold);color:#2a1a00;font:900 12px/20px Nunito,sans-serif;text-decoration:none}
 .ec.sel .fc{outline:3px solid #fff;filter:drop-shadow(0 0 10px #fff)}.ec.sel{z-index:3}
@@ -424,6 +424,11 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
 .mhi{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}.mhi b{font:clamp(22px,3.4vw,30px) 'Lilita One',Impact,sans-serif;color:var(--gold);letter-spacing:1px;line-height:1;text-shadow:0 3px 0 #8a5a00}
 .mhi .sub{margin:0;font-size:12px;opacity:.85}.mhi .moe{margin:2px 0 0!important;font-size:17px;padding:1px 10px}
 #menu .modes{margin-top:10px}
+.eqfm,.sbf{display:flex;flex-direction:column;align-items:center;gap:0;border:0;border-radius:12px;background:#050a16cc;box-shadow:inset 0 0 0 2px #3ccf5a99;padding:5px 8px;color:#fff}.eqfm small,.sbf small{font-weight:900;font-size:10px;color:#9dc2ff}.eqfm b,.sbf b{font:22px 'Lilita One',Impact,sans-serif;color:#9dffb0;line-height:1.1}.eqfm span,.sbf span{font-size:10px;font-weight:800;opacity:.7}
+/* card de lenda histórica */
+.fc.icone{background:linear-gradient(160deg,#fffdf5,#efe3c4 38%,#cfa54a 66%,#fff1c9);color:#3a2600}
+.fc.icone::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,#ffffffa0 45%,transparent 60%);background-size:250% 100%;animation:brilho 3.2s linear infinite;pointer-events:none}
+.fc.icone .fo b{color:#7a4b00}.fc.icone .fn{border-top-color:#a87a2066}
 </style>
 </head>
 <body>
@@ -539,7 +544,7 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
  <div class="top"><button class="back" id="eqBack" aria-label="Voltar">←</button><h2>Meu time</h2><div class="tabs eqtabs" id="eqTabs"><button data-t="esc">Escalação</button><button data-t="uni">Uniforme</button><button data-t="nom">Nomes e números</button></div><button class="eqt" id="eqTeam"></button><button class="cb hidden" id="eqCria" aria-label="Editar escudo e cores">🛡️</button><button class="cb" id="eqReset" aria-label="Restaurar padrão">↺</button></div>
  <div id="eqPick" class="hidden"></div>
  <div id="eqEsc" class="eqesc">
-  <div class="eqlado"><div class="eqger" id="eqGer"></div><div class="moe" id="eqMoe"></div><div class="eqfm">↔ <span id="eqForm"></span></div><div class="eqacao" id="eqAcao"></div></div>
+  <div class="eqlado"><div class="eqger" id="eqGer"></div><div class="moe" id="eqMoe"></div><button class="eqfm"><small>FORMAÇÃO</small><b id="eqForm"></b><span>toque para trocar</span></button><div class="eqacao" id="eqAcao"></div></div>
   <div class="eqmeio"><div class="campo" id="eqCampo"></div><div class="banco"><span>Reservas</span><div id="eqBanco"></div></div></div>
  </div>
  <div class="eqw">

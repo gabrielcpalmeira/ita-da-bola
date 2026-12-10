@@ -602,53 +602,104 @@ function lookPadrao(chave) {
  return { pele: pk(PELES), cab, cc: pk(['#1b1b1b', '#1b1b1b', '#3b2414', '#3b2414', '#6b3e1f', '#a0522d', '#d9a441', '#f3d36b']), olho: pk(['normal', 'normal', 'normal', 'grande', 'feliz', 'bravo']), boca: pk(['sorriso', 'sorriso', 'serio', 'dentes']), barba: pk(['nada', 'nada', 'nada', 'nada', 'bigode', 'cavanhaque', 'cheia']) };
 }
 const lookSorteio = () => lookPadrao(Math.random());
-// desenha o rosto (para o editor, o menu e a escalação)
+// desenha o rosto (para o editor, o menu, os cards e a escalação): retrato pintado com luz e sombra
+function corMix(h, f, alvo) { // f<1 escurece, f>1 clareia; alvo opcional mistura com outra cor
+ const p = x => { x = x.replace('#', ''); if (x.length === 3) x = x.replace(/./g, c => c + c); return [0, 2, 4].map(i => parseInt(x.substr(i, 2), 16)); };
+ let [r, g, b] = p(h);
+ if (alvo) { const [r2, g2, b2] = p(alvo); r = r + (r2 - r) * f; g = g + (g2 - g) * f; b = b + (b2 - b) * f; }
+ else if (f < 1) { r *= f; g *= f; b *= f; } else { r += (255 - r) * (f - 1); g += (255 - g) * (f - 1); b += (255 - b) * (f - 1); }
+ return `rgb(${r | 0},${g | 0},${b | 0})`;
+}
 function desenhaRosto(g, L, S0) {
- const u = S0 / 100, cx = 50 * u, cy = 54 * u; g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
- const cab = L.cab, cc = L.cc, sombra = 'rgba(0,0,0,.18)';
- const circ = (x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x * u, y * u, r * u, 0, 7); g.fill(); };
- const elip = (x, y, rx, ry, c, a0 = 0, a1 = 7) => { g.fillStyle = c; g.beginPath(); g.ellipse(x * u, y * u, rx * u, ry * u, 0, a0, a1); g.fill(); };
+ const u = S0 / 100, cab = L.cab, cc = L.cc, pele = L.pele; g.save(); g.lineCap = 'round'; g.lineJoin = 'round'; g.scale(u, u);
+ let sd0 = hstr(JSON.stringify(L)); const rr = () => (sd0 = Math.imul(sd0 ^ (sd0 >>> 15), 2246822507) >>> 0) / 4294967296;
+ const el = (x, y, rx, ry, c, rot = 0) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, 7); g.fill(); };
+ const cabeca = () => { g.beginPath(); g.moveTo(50, 17); g.bezierCurveTo(67.5, 17, 76.5, 30, 76, 49); g.bezierCurveTo(75.5, 65, 70, 77, 61, 84.5); g.quadraticCurveTo(50, 92, 39, 84.5); g.bezierCurveTo(30, 77, 24.5, 65, 24, 49); g.bezierCurveTo(23.5, 30, 32.5, 17, 50, 17); g.closePath(); };
+ const capa = (yh = 33) => { g.beginPath(); g.moveTo(22.8, 52); g.bezierCurveTo(21, 26, 33, 12.5, 50, 12.5); g.bezierCurveTo(67, 12.5, 79, 26, 77.2, 52); g.quadraticCurveTo(75, 40, 70, 36); g.quadraticCurveTo(61, yh - 3, 50, yh); g.quadraticCurveTo(39, yh - 3, 30, 36); g.quadraticCurveTo(25, 40, 22.8, 52); g.closePath(); };
+ const fios = (n, alfa, larg) => { // textura de fios de cabelo dentro do caminho atual
+  g.save(); g.clip(); for (let i = 0; i < n; i++) { const x = 18 + rr() * 64, y = 8 + rr() * 50, a = (x - 50) / 40; g.strokeStyle = rr() < .5 ? corMix(cc, 1.35) : corMix(cc, .55); g.globalAlpha = alfa; g.lineWidth = larg; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + a * 4, y + 3, x + a * 7, y + 7); g.stroke(); } g.restore(); g.globalAlpha = 1; };
+ const pinta = (fill, n = 70, alfa = .35, larg = .7) => { const gr = g.createLinearGradient(0, 10, 0, 55); gr.addColorStop(0, corMix(cc, 1.18)); gr.addColorStop(1, corMix(cc, .7)); g.fillStyle = gr; g.fill(); fios(n, alfa, larg); };
  // atrás da cabeça
- if (cab === 'black') circ(50, 44, 40, cc);
- if (cab === 'longo') { g.fillStyle = cc; g.beginPath(); g.roundRect ? g.roundRect(18 * u, 30 * u, 64 * u, 58 * u, 14 * u) : g.rect(18 * u, 30 * u, 64 * u, 58 * u); g.fill(); }
- if (cab === 'coque') circ(50, 13, 11, cc);
- // pescoço, orelhas e cabeça
- g.fillStyle = L.pele; g.fillRect(41 * u, 80 * u, 18 * u, 16 * u);
- circ(21, 56, 7, L.pele); circ(79, 56, 7, L.pele); circ(21, 56, 3.5, sombra); circ(79, 56, 3.5, sombra);
- elip(50, 54, 29, 33, L.pele);
- // cabelo por cima
- g.fillStyle = cc;
- if (cab === 'curto' || cab === 'faixa' || cab === 'longo' || cab === 'topete' || cab === 'coque') { g.beginPath(); g.ellipse(50 * u, 46 * u, 31 * u, 28 * u, 0, Math.PI * 1.02, Math.PI * 1.98); g.lineTo(80 * u, 46 * u); g.quadraticCurveTo(66 * u, 32 * u, 50 * u, 33 * u); g.quadraticCurveTo(32 * u, 32 * u, 20 * u, 48 * u); g.fill(); }
- if (cab === 'raspado') { g.globalAlpha = .75; g.beginPath(); g.ellipse(50 * u, 47 * u, 29.5 * u, 26 * u, 0, Math.PI * 1.05, Math.PI * 1.95); g.quadraticCurveTo(50 * u, 30 * u, 22 * u, 44 * u); g.fill(); g.globalAlpha = 1; }
- if (cab === 'cacheado') for (let i = 0; i < 11; i++) { const a = Math.PI * (1.02 + i * .096); circ(50 + Math.cos(a) * 28, 47 + Math.sin(a) * 25, 8, cc); }
- if (cab === 'black') { g.beginPath(); g.ellipse(50 * u, 40 * u, 33 * u, 20 * u, 0, Math.PI, 0); g.fill(); }
- if (cab === 'moicano') { g.beginPath(); g.moveTo(43 * u, 40 * u); g.quadraticCurveTo(44 * u, 8 * u, 50 * u, 4 * u); g.quadraticCurveTo(56 * u, 8 * u, 57 * u, 40 * u); g.fill(); g.globalAlpha = .35; g.beginPath(); g.ellipse(50 * u, 47 * u, 29 * u, 25 * u, 0, Math.PI * 1.05, Math.PI * 1.95); g.fill(); g.globalAlpha = 1; }
- if (cab === 'topete') { g.beginPath(); g.ellipse(44 * u, 24 * u, 17 * u, 10 * u, -.35, 0, 7); g.fill(); }
- if (cab === 'faixa') { g.fillStyle = '#ff3b6b'; g.fillRect(21 * u, 34 * u, 58 * u, 6 * u); }
- if (cab === 'careca') { g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.ellipse(40 * u, 32 * u, 8 * u, 4 * u, -.4, 0, 7); g.fill(); }
- // sobrancelhas
- g.strokeStyle = cab === 'careca' ? '#3b2414' : cc; g.lineWidth = 3 * u;
- const brava = L.olho === 'bravo';
- for (const sd of [-1, 1]) { g.beginPath(); g.moveTo((50 + sd * 6) * u, (brava ? 44 : 41) * u); g.lineTo((50 + sd * 17) * u, (brava ? 39 : 40) * u); g.stroke(); }
+ if (cab === 'black') { g.beginPath(); g.ellipse(50, 38, 36, 29, 0, 0, 7); const gr = g.createRadialGradient(44, 28, 4, 50, 38, 38); gr.addColorStop(0, corMix(cc, 1.25)); gr.addColorStop(1, corMix(cc, .6)); g.fillStyle = gr; g.fill(); g.save(); g.clip(); for (let i = 0; i < 300; i++) { g.globalAlpha = .45; el(14 + rr() * 72, 9 + rr() * 58, .9, .9, rr() < .7 ? corMix(cc, .5) : corMix(cc, 1.2)); } g.globalAlpha = 1; g.restore(); }
+ if (cab === 'longo') { g.beginPath(); g.moveTo(21, 40); g.bezierCurveTo(16, 70, 18, 92, 26, 100); g.lineTo(74, 100); g.bezierCurveTo(82, 92, 84, 70, 79, 40); g.closePath(); pinta(null, 90, .3, .8); }
+ if (cab === 'coque') { g.beginPath(); g.ellipse(50, 11, 10, 8.5, 0, 0, 7); pinta(null, 25); }
+ // pescoço com sombra embaixo do queixo
+ { g.beginPath(); g.moveTo(39.5, 78); g.quadraticCurveTo(39, 92, 33, 100); g.lineTo(67, 100); g.quadraticCurveTo(61, 92, 60.5, 78); g.closePath(); const gr = g.createLinearGradient(0, 80, 0, 100); gr.addColorStop(0, corMix(pele, .58)); gr.addColorStop(.45, corMix(pele, .86)); gr.addColorStop(1, corMix(pele, .8)); g.fillStyle = gr; g.fill(); }
+ // ombros com a camisa (nos cards)
+ if (L.cam) { g.beginPath(); g.moveTo(2, 100); g.bezierCurveTo(6, 94, 20, 91, 37, 90.5); g.lineTo(63, 90.5); g.bezierCurveTo(80, 91, 94, 94, 98, 100); g.closePath(); const gr = g.createLinearGradient(0, 84, 0, 100); gr.addColorStop(0, corMix(L.cam, 1.12)); gr.addColorStop(1, corMix(L.cam, .72)); g.fillStyle = gr; g.fill();
+  g.fillStyle = corMix(pele, .8); g.beginPath(); g.moveTo(39.5, 90.5); g.lineTo(50, 98); g.lineTo(60.5, 90.5); g.closePath(); g.fill(); g.strokeStyle = L.gola || corMix(L.cam, .55); g.lineWidth = 2; g.beginPath(); g.moveTo(38.5, 90.5); g.lineTo(50, 98.6); g.lineTo(61.5, 90.5); g.stroke(); }
+ // orelhas
+ for (const sd of [-1, 1]) { const x = 50 + sd * 26; el(x, 54, 4.6, 7.4, corMix(pele, .88), sd * .12); el(x + sd * .6, 54, 2.4, 4.6, corMix(pele, .68), sd * .12); el(x + sd * .2, 53, 1.2, 3, corMix(pele, .95), sd * .12); }
+ // cabeça com luz vindo de cima-esquerda
+ cabeca(); { const gr = g.createRadialGradient(43, 40, 4, 50, 52, 42); gr.addColorStop(0, corMix(pele, 1.1)); gr.addColorStop(.55, pele); gr.addColorStop(1, corMix(pele, .74)); g.fillStyle = gr; g.fill(); }
+ g.save(); cabeca(); g.clip();
+ // sombras: maçã do rosto, mandíbula e têmporas
+ for (const sd of [-1, 1]) { const gr = g.createRadialGradient(50 + sd * 22, 68, 1, 50 + sd * 22, 68, 16); gr.addColorStop(0, 'rgba(60,25,10,.22)'); gr.addColorStop(1, 'rgba(60,25,10,0)'); g.fillStyle = gr; g.fillRect(0, 0, 100, 100); }
+ { const gr = g.createRadialGradient(50, 64, 2, 50, 64, 14); gr.addColorStop(0, 'rgba(255,230,210,.10)'); gr.addColorStop(1, 'rgba(255,230,210,0)'); g.fillStyle = gr; g.fillRect(0, 0, 100, 100); }
+ for (const sd of [-1, 1]) { const gr = g.createRadialGradient(50 + sd * 11, 61, 1, 50 + sd * 11, 61, 9); gr.addColorStop(0, 'rgba(255,120,100,.10)'); gr.addColorStop(1, 'rgba(255,120,100,0)'); g.fillStyle = gr; g.fillRect(0, 0, 100, 100); } // corado
+ // barba (pontinhos de pelo, mais real que uma mancha)
+ const bc = cab === 'careca' || cab === 'raspado' && cc === '#e8e8e8' ? '#2a1a10' : cc;
+ const pelos = (area, n, alfa, r) => { for (let i = 0; i < n; i++) { const x = 24 + rr() * 52, y = 55 + rr() * 37; if (!area(x, y)) continue; g.globalAlpha = alfa * (.5 + rr() * .5); el(x, y, r, r * 1.4, bc, rr()); } g.globalAlpha = 1; };
+ const bigode = (x, y) => y > 66.5 && y < 70.5 && Math.abs(x - 50) < 8.5 - (y - 66.5) * .3;
+ const queixo = (x, y) => y > 75 && Math.abs(x - 50) < 8.5 && !(y < 79 && Math.abs(x - 50) < 6.5);
+ const cheia = (x, y) => (y > 58 + Math.abs(x - 50) * .02 && Math.abs(x - 50) > 18 - (y - 58) * .5) || y > 75 || bigode(x, y);
+ const bigF = () => { g.beginPath(); g.moveTo(41.5, 70.2); g.quadraticCurveTo(44, 66, 50, 67); g.quadraticCurveTo(56, 66, 58.5, 70.2); g.quadraticCurveTo(54, 68.6, 50, 69); g.quadraticCurveTo(46, 68.6, 41.5, 70.2); g.fill(); };
+ const queF = () => { g.beginPath(); g.moveTo(43, 78); g.quadraticCurveTo(50, 81, 57, 78); g.quadraticCurveTo(57, 87, 50, 89); g.quadraticCurveTo(43, 87, 43, 78); g.fill(); };
+ if (L.barba === 'cheia') { g.globalAlpha = .7; g.fillStyle = bc; g.beginPath(); g.moveTo(25, 56); g.bezierCurveTo(27, 76, 38, 90, 50, 91); g.bezierCurveTo(62, 90, 73, 76, 75, 56); g.quadraticCurveTo(72, 66, 64, 71); g.quadraticCurveTo(50, 64, 36, 71); g.quadraticCurveTo(28, 66, 25, 56); g.fill(); g.globalAlpha = 1; g.globalAlpha = .35; bigF(); g.globalAlpha = 1; pelos(cheia, 900, .3, .4); }
+ if (L.barba === 'cavanhaque') { g.fillStyle = bc; g.globalAlpha = .78; bigF(); queF(); g.globalAlpha = 1; pelos(queixo, 500, .25, .35); }
+ if (L.barba === 'bigode') { g.fillStyle = bc; g.globalAlpha = .85; bigF(); g.globalAlpha = 1; }
+ g.restore();
  // olhos
+ const feliz = L.olho === 'feliz', brava = L.olho === 'bravo', esc = L.olho === 'grande' ? 1.12 : 1, ab = feliz ? .62 : 1, iris = L.oc || '#5a3a22';
  for (const sd of [-1, 1]) {
-  const x = 50 + sd * 11.5, y = 51;
-  if (L.olho === 'feliz') { g.strokeStyle = '#222'; g.lineWidth = 3 * u; g.beginPath(); g.arc(x * u, (y + 2) * u, 4.5 * u, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); }
-  else { const r = L.olho === 'grande' ? 7 : 5.5; elip(x, y, r, r * 1.1, '#fff'); circ(x + sd * .5, y + .8, r * .55, '#3a2a1a'); circ(x + sd * .5, y + .8, r * .3, '#111'); circ(x + sd * .5 - 1.2, y - .6, r * .17, '#fff'); }
+  const x = 50 + sd * 11.2, y = 52.5, w = 6 * esc, hS = 3.9 * esc * ab, hI = 2.9 * esc * ab;
+  { const gr = g.createRadialGradient(x, y - 2, 1, x, y - 1, 9); gr.addColorStop(0, 'rgba(70,30,15,.20)'); gr.addColorStop(1, 'rgba(70,30,15,0)'); g.fillStyle = gr; g.fillRect(x - 10, y - 10, 20, 18); } // olheira
+  const olho = () => { g.beginPath(); g.moveTo(x - w, y + .3); g.quadraticCurveTo(x - sd * 1, y - hS * 1.6, x + w, y - .4 * sd * sd); g.quadraticCurveTo(x + sd * .5, y + hI * 1.4, x - w, y + .3); g.closePath(); };
+  olho(); g.fillStyle = '#efe9e1'; g.fill(); g.save(); g.clip();
+  { const gr = g.createRadialGradient(x, y, .3, x, y, 2.9 * esc); gr.addColorStop(0, corMix(iris, 1.35)); gr.addColorStop(.7, iris); gr.addColorStop(1, corMix(iris, .45)); g.fillStyle = gr; g.beginPath(); g.arc(x - sd * .2, y + .1, 2.9 * esc, 0, 7); g.fill(); }
+  el(x - sd * .2, y + .1, 1.25 * esc, 1.25 * esc, '#0d0806'); el(x - sd * .2 - .9, y - .9, .7, .7, 'rgba(255,255,255,.9)');
+  g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(x - w, y - 6, w * 2, 3.6 + (1 - ab) * 2); // sombra da pálpebra
+  g.restore();
+  g.strokeStyle = corMix(pele, .35); g.lineWidth = 1.15; olho(); g.stroke(); // contorno
+  g.strokeStyle = corMix(pele, .25); g.lineWidth = 1.5; g.beginPath(); g.moveTo(x - w, y + .3); g.quadraticCurveTo(x - sd * 1, y - hS * 1.6, x + w, y - .4); g.stroke(); // cílios
+  g.strokeStyle = corMix(pele, .72); g.lineWidth = .7; g.beginPath(); g.moveTo(x - w * .8, y - hS - 1.6); g.quadraticCurveTo(x, y - hS * 1.9 - 1.6, x + w * .85, y - hS - 1.2); g.stroke(); // dobra
+  if (feliz) { g.strokeStyle = corMix(pele, .7); g.lineWidth = .7; g.beginPath(); g.moveTo(x - w * .7, y + hI + 1.6); g.quadraticCurveTo(x, y + hI + 2.6, x + w * .7, y + hI + 1.6); g.stroke(); }
+ }
+ // sobrancelhas (grossas por dentro, finas por fora)
+ const sc = cab === 'careca' ? '#2a1a10' : corMix(cc, cc === '#e8e8e8' ? .75 : .85);
+ for (const sd of [-1, 1]) {
+  const xi = 50 + sd * 4.2, xo = 50 + sd * 18, yi = brava ? 46.3 : 44.2, yo = brava ? 42.6 : 44.4, ym = brava ? 42.8 : 41.2;
+  g.fillStyle = sc; g.beginPath(); g.moveTo(xi, yi + 1.6); g.quadraticCurveTo((xi + xo) / 2, ym - .3, xo, yo); g.quadraticCurveTo((xi + xo) / 2, ym + 1.6, xi, yi + 2.4 + 1.2); g.closePath(); g.fill();
  }
  // nariz
- g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 2.2 * u; g.beginPath(); g.moveTo(50 * u, 56 * u); g.quadraticCurveTo(46 * u, 63 * u, 51 * u, 64 * u); g.stroke();
- // barba
- const bc = cab === 'careca' ? '#3b2414' : cc;
- if (L.barba === 'cheia') { g.fillStyle = bc; g.beginPath(); g.ellipse(50 * u, 66 * u, 26 * u, 22 * u, 0, .05, Math.PI - .05); g.lineTo(26 * u, 60 * u); g.quadraticCurveTo(50 * u, 72 * u, 74 * u, 60 * u); g.fill(); }
- if (L.barba === 'cavanhaque') elip(50, 82, 7, 6, bc);
- if (L.barba === 'bigode' || L.barba === 'cheia') { g.fillStyle = bc; g.beginPath(); g.ellipse(44 * u, 68 * u, 7 * u, 3 * u, .2, 0, 7); g.ellipse(56 * u, 68 * u, 7 * u, 3 * u, -.2, 0, 7); g.fill(); }
+ { const gr = g.createLinearGradient(44, 0, 50, 0); gr.addColorStop(0, 'rgba(60,25,10,.28)'); gr.addColorStop(1, 'rgba(60,25,10,0)'); g.fillStyle = gr; g.beginPath(); g.moveTo(47.5, 52); g.quadraticCurveTo(45.2, 60, 44.5, 64); g.lineTo(49, 64); g.lineTo(49.3, 52); g.fill(); }
+ el(50.5, 62.2, 2.6, 2.2, corMix(pele, 1.12)); // ponta
+ g.strokeStyle = corMix(pele, .62); g.lineWidth = .9;
+ for (const sd of [-1, 1]) { g.beginPath(); g.moveTo(50 + sd * 3.4, 61.4); g.quadraticCurveTo(50 + sd * 5.6, 63.4, 50 + sd * 3.6, 65.2); g.stroke(); el(50 + sd * 2.1, 65.1, 1.35, .75, corMix(pele, .38), sd * .35); }
+ el(50, 66.9, 3, .9, 'rgba(70,30,15,.15)'); // sombra sob o nariz
  // boca
- const my = 74;
- if (L.boca === 'sorriso') { g.strokeStyle = '#7a2a2a'; g.lineWidth = 3 * u; g.beginPath(); g.arc(50 * u, (my - 5) * u, 8 * u, .25 * Math.PI, .75 * Math.PI); g.stroke(); }
- else if (L.boca === 'dentes') { g.fillStyle = '#7a2a2a'; g.beginPath(); g.moveTo(40 * u, (my - 2) * u); g.quadraticCurveTo(50 * u, (my + 9) * u, 60 * u, (my - 2) * u); g.closePath(); g.fill(); g.fillStyle = '#fff'; g.fillRect(43 * u, (my - 2) * u, 14 * u, 3 * u); }
- else if (L.boca === 'o') elip(50, my, 4.5, 5.5, '#7a2a2a');
- else { g.strokeStyle = '#7a2a2a'; g.lineWidth = 3 * u; g.beginPath(); g.moveTo(43 * u, my * u); g.lineTo(57 * u, my * u); g.stroke(); }
+ const lab = corMix(pele, .42, '#9c3d3d'), labE = corMix(pele, .6, '#7a2626'), my = 72.6, sor = L.boca === 'sorriso' || L.boca === 'dentes' ? 1.4 : 0;
+ { const gr = g.createRadialGradient(50, my + 5.5, .5, 50, my + 5.5, 6); gr.addColorStop(0, 'rgba(60,25,10,.18)'); gr.addColorStop(1, 'rgba(60,25,10,0)'); g.fillStyle = gr; g.fillRect(40, my + 1, 20, 10); }
+ if (L.boca === 'o') { el(50, my + .4, 3.4, 3.8, labE); el(50, my + .8, 2.2, 2.6, '#2a0f0f'); }
+ else {
+  const xe = 43.2, xd = 56.8, ye = my - sor;
+  if (L.boca === 'dentes') { g.fillStyle = '#2a0f0f'; g.beginPath(); g.moveTo(xe, ye); g.quadraticCurveTo(50, my + 6.5, xd, ye); g.quadraticCurveTo(50, my + 1, xe, ye); g.fill(); g.fillStyle = '#f3efe6'; g.beginPath(); g.moveTo(xe + 2, ye + .6); g.quadraticCurveTo(50, my + 3.4, xd - 2, ye + .6); g.quadraticCurveTo(50, my + 1.2, xe + 2, ye + .6); g.fill(); }
+  g.fillStyle = labE; g.beginPath(); g.moveTo(xe, ye); g.quadraticCurveTo(46.5, my - 2.8, 50, my - 1.8); g.quadraticCurveTo(53.5, my - 2.8, xd, ye); g.quadraticCurveTo(50, my + .4 + sor * .6, xe, ye); g.fill(); // lábio de cima
+  g.fillStyle = lab; g.beginPath(); g.moveTo(xe + .8, ye + .3); g.quadraticCurveTo(50, my + (L.boca === 'dentes' ? 7.4 : 4.6) - sor * .3, xd - .8, ye + .3); g.quadraticCurveTo(50, my + (L.boca === 'dentes' ? 3.6 : 1.1) + sor * .6, xe + .8, ye + .3); g.fill(); // lábio de baixo
+  el(50, my + (L.boca === 'dentes' ? 5.6 : 2.6), 2.2, .7, 'rgba(255,255,255,.18)'); // brilho
+  g.strokeStyle = corMix(pele, .3, '#3a1010'); g.lineWidth = .8; g.beginPath(); g.moveTo(xe, ye); g.quadraticCurveTo(50, my + .5 + sor * .7, xd, ye); g.stroke();
+  if (sor) for (const sd of [-1, 1]) { g.strokeStyle = 'rgba(70,30,15,.25)'; g.lineWidth = .7; g.beginPath(); g.moveTo(50 + sd * 8.4, my - 6); g.quadraticCurveTo(50 + sd * 9.8, my - 1, 50 + sd * 7.4, my + 1.6); g.stroke(); }
+ }
+ // cabelo por cima
+ if (cab === 'curto' || cab === 'faixa' || cab === 'longo' || cab === 'topete' || cab === 'coque') { capa(30.5); pinta(); }
+ if (cab === 'raspado') { capa(31); g.save(); g.clip(); g.globalAlpha = .4; g.fillStyle = cc; g.fillRect(0, 0, 100, 60); g.globalAlpha = 1; for (let i = 0; i < 900; i++) el(20 + rr() * 60, 10 + rr() * 45, .35, .35, corMix(cc, .7)); g.restore(); }
+ if (cab === 'cacheado') { capa(30); pinta(null, 0); g.save(); capa(30); g.clip(); g.globalAlpha = .35; for (let i = 0; i < 120; i++) { const x = 20 + rr() * 60, y = 10 + rr() * 42; g.strokeStyle = rr() < .5 ? corMix(cc, 1.3) : corMix(cc, .55); g.lineWidth = .7; g.beginPath(); g.arc(x, y, 1.4 + rr(), rr() * 6, rr() * 6 + 3.5); g.stroke(); } g.globalAlpha = 1; g.restore();
+  for (let i = 0; i < 13; i++) { const a = Math.PI * (1.04 + i * .07); el(50 + Math.cos(a) * 28, 44 + Math.sin(a) * 28, 4.2, 4.2, corMix(cc, .85 + rr() * .3)); } }
+ if (cab === 'black') { capa(29); g.fillStyle = corMix(cc, .8); g.fill(); }
+ if (cab === 'moicano') { capa(31); g.save(); g.clip(); g.globalAlpha = .3; g.fillStyle = cc; g.fillRect(0, 0, 100, 60); g.restore(); g.globalAlpha = 1; g.beginPath(); g.moveTo(43, 34); g.quadraticCurveTo(42, 8, 50, 3); g.quadraticCurveTo(58, 8, 57, 34); g.closePath(); pinta(null, 40); }
+ if (cab === 'topete') { g.beginPath(); g.moveTo(30, 34); g.bezierCurveTo(30, 12, 50, 6, 66, 14); g.bezierCurveTo(60, 18, 58, 24, 62, 32); g.quadraticCurveTo(48, 26, 30, 34); g.closePath(); pinta(null, 40); }
+ if (cab === 'faixa') { g.fillStyle = '#e8e8e8'; g.beginPath(); g.moveTo(23.5, 38); g.quadraticCurveTo(50, 27, 76.5, 38); g.lineTo(76.8, 43); g.quadraticCurveTo(50, 32, 23.2, 43); g.closePath(); g.fill(); }
+ if (cab === 'careca') { const gr = g.createRadialGradient(42, 24, 1, 42, 24, 10); gr.addColorStop(0, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(28, 12, 30, 24); }
  g.restore();
 }
 const ROSTO_C = {};
@@ -742,10 +793,19 @@ const DIFF_ON = { n: 'Online', ai: .975, st: .9, err: .12, gk: 1, my: 1, re: .32
 const VF = () => ((MYT ? 1 : 0) ^ (S && S.half % 2 === 0 ? 1 : 0)) === 1;
 const penCamOn = () => !!(S && ctlOpt().pen === 'frontal' && S.penC && ((S.ph === 'sp' && S.sp && S.sp.type === 'pen') || S.ph === 'sok' || (S.ph === 'soW' && S.so) || S.penT > 0));
 function netEv(...a) { if (NET.host && S) NET.evq.push(a); }
+/* formações táticas: mesma ordem de vagas do ROSTER (GOL, LE, ZAG, ZAG, LD, VOL, MC, MEI, PE, ATA, PD) */
+const FORMS = { '4-3-3': FORM,
+ '4-4-2': [FORM[0], FORM[1], FORM[2], FORM[3], FORM[4], ['mid', 720, H / 2 + 150, 5], ['mid', 720, H / 2 - 150, 8], ['fwd', 990, H / 2 + 160, 10], ['mid', 800, H / 2 - 470, 7], ['fwd', 1010, H / 2 - 160, 9], ['mid', 800, H / 2 + 470, 11]],
+ '4-2-3-1': [FORM[0], FORM[1], FORM[2], FORM[3], FORM[4], ['mid', 690, H / 2 + 200, 5], ['mid', 690, H / 2 - 200, 8], ['mid', 790, H / 2, 10], ['fwd', 900, H / 2 - 450, 7], ['fwd', 1060, H / 2, 9], ['fwd', 900, H / 2 + 450, 11]],
+ '3-5-2': [FORM[0], ['mid', 700, H / 2 - 500, 2], ['def', 450, H / 2 - 260, 3], ['def', 450, H / 2 + 260, 4], ['mid', 700, H / 2 + 500, 6], ['def', 420, H / 2, 5], ['mid', 800, H / 2 - 230, 8], ['mid', 800, H / 2 + 230, 10], ['mid', 690, H / 2, 7], ['fwd', 1010, H / 2 - 150, 9], ['fwd', 1010, H / 2 + 150, 11]],
+ '5-3-2': [FORM[0], ['def', 560, H / 2 - 520, 2], ['def', 440, H / 2 - 260, 3], ['def', 440, H / 2 + 260, 4], ['def', 560, H / 2 + 520, 6], ['def', 420, H / 2, 5], ['mid', 760, H / 2 - 270, 8], ['mid', 760, H / 2 + 270, 10], ['mid', 800, H / 2, 7], ['fwd', 1010, H / 2 - 150, 9], ['fwd', 1010, H / 2 + 150, 11]] };
+const FORM_N = Object.keys(FORMS);
+const lblVaga = ([r, x, y]) => { const dy = y - H / 2, lado = Math.abs(dy) > 350; return r === 'gk' ? 'GOL' : r === 'def' ? (lado ? (dy < 0 ? 'LE' : 'LD') : 'ZAG') : r === 'mid' ? (lado ? (dy < 0 ? 'ME' : 'MD') : x < 730 ? 'VOL' : x > 860 ? 'MEI' : 'MC') : lado ? (dy < 0 ? 'PE' : 'PD') : 'ATA'; };
+const formOf = id => FORMS[(typeof ELEN !== 'undefined' && ELEN[id] && ELEN[id].form) || '4-3-3'] || FORM;
 const sgn = p => p.team ? -1 : 1, goalX = p => p.team ? 0 : W, ownX = p => p.team ? W : 0;
 const busy = p => p.stun > 0 || p.slide > 0 || p.fall > 0;
-function mkTeam(roster, side) {
- return FORM.map(([r, x, y], i) => ({ team: side, role: r, hx: side ? W - x : x, hy: y, d: roster[i], x: 0, y: 0, vx: 0, vy: 0, dir: 0, kc: 0, sc: 0, stun: 0, prot: 0, lunge: 0, lc: 0, think: 0, hold: 0, recv: 0, ka: 0, ph: Math.random() * 6, jy: 0, slide: 0, fall: 0, burst: 0, bc: 0, slid: false, spr: false }));
+function mkTeam(roster, side, F) {
+ return (F || FORM).map(([r, x, y], i) => ({ team: side, role: r, hx: side ? W - x : x, hy: y, d: roster[i], x: 0, y: 0, vx: 0, vy: 0, dir: 0, kc: 0, sc: 0, stun: 0, prot: 0, lunge: 0, lc: 0, think: 0, hold: 0, recv: 0, ka: 0, ph: Math.random() * 6, jy: 0, slide: 0, fall: 0, burst: 0, bc: 0, slid: false, spr: false }));
 }
 function goPlay() {
  S.lineup = false; screen(null); show(['hud', 'ctl', 'bPause', 'bMute'], true); document.body.classList.add('playing');
@@ -760,7 +820,7 @@ async function startMatch(me, op, ctx) {
  const r0 = applyElen(TB[me], mkRoster(TB[me])), r1 = applyElen(TB[op], mkRoster(TB[op]), e1);
  if (onl && ctx.nm1) for (const d of r1) if (d.ri === CAP0) d.lbl = ctx.nm1;
  for (const d of r0) { if (d.ri === CAP0) { if (opt.p1.nm) d.lbl = opt.p1.nm; if (opt.p1.look) setLook(d, opt.p1.look); } if (d.ri === C9) { if (opt.p2.nm) d.lbl = opt.p2.nm; if (opt.p2.look) setLook(d, opt.p2.look); } }
- S = { st: { fin: [0, 0], alv: [0, 0], pos: [0, 0], pas: [0, 0], pac: [0, 0], fal: [0, 0], imp: [0, 0] }, ctx, me, op, k: [k0, k1], D: onl ? DIFF_ON : DIFF[opt.d], t: 0, dur: opt.m * 60, score: [0, 0], P: [...mkTeam(r0, 0), ...mkTeam(r1, 1)], bench: [r0.slice(TIT), r1.slice(TIT)], subs: [5, 5], sent: [0, 0],
+ S = { st: { fin: [0, 0], alv: [0, 0], pos: [0, 0], pas: [0, 0], pac: [0, 0], fal: [0, 0], imp: [0, 0] }, ctx, me, op, k: [k0, k1], D: onl ? DIFF_ON : DIFF[opt.d], t: 0, dur: opt.m * 60, score: [0, 0], P: [...mkTeam(r0, 0, formOf(me)), ...mkTeam(r1, 1, formOf(op))], bench: [r0.slice(TIT), r1.slice(TIT)], subs: [5, 5], sent: [0, 0],
   b: { x: W / 2, y: H / 2, px: W / 2, py: H / 2, vx: 0, vy: 0, h: 0, vh: 0, o: null, last: null, want: null }, ref: { x: W / 2, y: H / 2 + 170, vx: 0, vy: 0, dir: 0, cardT: 0, col: '#ffd400', ph: 0 },
   est: ctx.est || estDaPartida(), clima: ctx.clima || opt.clima || 'auto', prorr: ctx.prorr != null ? ctx.prorr : !!opt.prorr, ph: 'ko', pt: 1.5, ctrl: null, ctrl2: null, aim2: null, cf: [], swT: 0, idle: 0, msgT: 0, cardT: 0, lastGoal: 0, jump: 0, aim: null, ch: [null, null], sp: null, dive: null, aiSub: false, tiredHint: false };
  if (!R) init3D();
@@ -2269,21 +2329,26 @@ function arrasta(cont, fim) {
   fim(a.b, t);
  });
 }
+function trocaForm() {
+ if (!S || !S.lineup) return; const e = eqData(S.me), i = FORM_N.indexOf(e.form || '4-3-3'); e.form = FORM_N[(i + 1) % FORM_N.length]; saveElen();
+ const F = FORMS[e.form]; S.P.filter(p => p.team === 0).forEach((p, j) => { const f = F[j]; if (!f) return; p.role = f[0]; p.hx = f[1]; p.hy = f[2]; p.x = p.hx; p.y = p.hy; }); renderSubs();
+}
 function renderSubs() {
  const T = MYT, field = S.P.filter(p => p.team === T).map(p => p.d), lu = !!S.lineup, left = lu ? 99 : S.subs[T];
  $('subH').textContent = lu ? 'Escalação' : 'Substituições'; $('subPlay').classList.toggle('hidden', !lu);
  $('subL1').textContent = lu ? 'Titulares: toque em quem vai para o banco' : 'Em campo: toque em quem sai'; $('subL2').textContent = lu ? 'Reservas: toque em quem entra' : 'Banco: toque em quem entra';
  $('subN').textContent = lu ? '' : left ? `${left} troca${left > 1 ? 's' : ''} restante${left > 1 ? 's' : ''}` : 'Sem trocas';
- const pos = p => { const x = T === 0 ? p.hx : W - p.hx, y = T === 0 ? p.hy : H - p.hy; return `left:${(8 + cl(y / H, 0, 1) * 84).toFixed(1)}%;top:${(88 - cl((x - 40) / 970, 0, 1) * 76).toFixed(1)}%`; };
+ const pos = p => { const x = T === 0 ? p.hx : W - p.hx, y = T === 0 ? p.hy : H - p.hy; return `left:${(8 + cl(y / H, 0, 1) * 84).toFixed(1)}%;top:${(86 - cl((x - 40) / 1030, 0, 1) * 72).toFixed(1)}%`; };
  $('subF').innerHTML = S.P.filter(p => p.team === T).map(p => subCard(p.d, p.d === subSel.f, p.d.role === 'gk' || !left, pos(p))).join('');
  $('subB').innerHTML = S.bench[MYT].map(d => subCard(d, d === subSel.b, !left)).join('');
  const sai = subSel.f, ent = subSel.b, lin = (d, r) => d ? `<div class="sbx"><small>${r}</small><b>${esc(nomeD(d) || d.pos)}</b><span>Nº ${d.n} · ${d.pos} · ${ovrOf(d)}</span><span class="sta"><i style="width:${d.sta * 100}%;background:${staCol(d.sta)}"></i></span></div>` : `<div class="sbx vz"><small>${r}</small><b>—</b></div>`;
- $('subInfo').innerHTML = lin(sai, lu ? 'VAI PARA O BANCO' : 'SAI') + '<i class="sbs">⇅</i>' + lin(ent, 'ENTRA');
+ $('subInfo').innerHTML = (lu ? `<button class="sbf" id="subForm"><small>FORMAÇÃO</small><b>${esc(eqData(S.me).form || '4-3-3')}</b><span>toque para trocar</span></button>` : '') + lin(sai, lu ? 'VAI PARA O BANCO' : 'SAI') + '<i class="sbs">⇅</i>' + lin(ent, 'ENTRA');
  $('subGo').disabled = !(subSel.f && subSel.b && left); $('subGo').style.opacity = $('subGo').disabled ? .5 : 1;
 }
 $('bSubs').onclick = () => { if (!S) return; subSel = { f: null, b: null }; renderSubs(); screen('subs'); };
 $('subBack').onclick = () => { if (S && S.lineup) { const m = S.ctx.mode, S0tid = S.ctx.tid; stopMatch(); if (m === 'tor') openHub(S0tid); else goMenu(); } else screen('pause'); };
 $('subPlay').onclick = () => { if (S && S.lineup) goPlay(); };
+$('subInfo').onclick = e => { if (e.target.closest('#subForm')) trocaForm(); };
 $('subF').onclick = e => { if ($('subs').dataset.arr) return; const b = e.target.closest('button'); if (!b || b.disabled) return; subSel.f = S.P.find(p => p.team === MYT && p.d.n === +b.dataset.n).d; renderSubs(); };
 $('subB').onclick = e => { if ($('subs').dataset.arr) return; const b = e.target.closest('button'); if (!b || b.disabled) return; subSel.b = S.bench[MYT].find(d => d.n === +b.dataset.n); renderSubs(); };
 arrasta($('subs'), (a, b) => {
@@ -2669,7 +2734,7 @@ function onSave(gk) { if (gk.team === 0) { narrate('defNossa'); palmasLongas(1.2
 function onMiss(p) { if (!p) return; narrate('fora'); if (p.team === 0) uhh(); }
 function onPause() { if (S && S.ph === 'hino') { pararHino(); S.pt = 0; } }
 
-window.ita = { get S() { return S; }, falta(a, b, s, bh) { foul(a, b, s, bh); }, gol(t) { goal(t); }, passa(a, b) { passTo(a, b); }, fimTorneio(top) { startCer({ top, nome: 'Teste' }, () => {}); }, get dbg() { return { cam, R, scene }; }, luz(m) { LIGHT.mode = ""; setLight(m); }, get voz() { return VOZ; }, narra(k, v) { narrate(k, v); }, canto: t => cantoNome(t), step(t) { for (let i = 0; i < t / .017; i++) if (S) update(.017, performance.now()); return clockTxt(); },
+window.ita = { get S() { return S; }, rosto: (L, px) => rostoURL(L, px), get lendas() { return lendas(); }, falta(a, b, s, bh) { foul(a, b, s, bh); }, gol(t) { goal(t); }, passa(a, b) { passTo(a, b); }, fimTorneio(top) { startCer({ top, nome: 'Teste' }, () => {}); }, get dbg() { return { cam, R, scene }; }, luz(m) { LIGHT.mode = ""; setLight(m); }, get voz() { return VOZ; }, narra(k, v) { narrate(k, v); }, canto: t => cantoNome(t), step(t) { for (let i = 0; i < t / .017; i++) if (S) update(.017, performance.now()); return clockTxt(); },
  // testes: um quadro completo (simulação + rede + desenho) sem depender do requestAnimationFrame
  frame(dt) { const ts = (last || performance.now()) + dt * 1000; loop.call(null, ts, true); } };
 // o app Android só aplica atualização baixada quando o menu está na tela
@@ -2949,9 +3014,33 @@ $('eqTabs').onclick = ev => { const b = ev.target.closest('button'); if (!b) ret
 const POSAB = ['GOL', 'LE', 'ZAG', 'ZAG', 'LD', 'VOL', 'MC', 'MEI', 'PE', 'ATA', 'PD', 'GOL', 'ZAG', 'LD', 'VOL', 'MC', 'MEI', 'PD', 'ATA', 'ATA', 'ZAG'];
 const nivel = o => o >= 85 ? 'lenda' : o >= 80 ? 'ouro' : o >= 70 ? 'prata' : 'bronze';
 // c = { nome, ovr, pos, look, t (id do time), n }
+// lendas históricas (nomes disfarçados): só no mercado de Lendas e no prêmio do dia
+// [nome, camisa, vaga do ROSTER, geral, país e época, pele, cabelo, cor do cabelo, barba, boca]
+const LENDAS = [['Pelô', 10, 9, 97, '🇧🇷 1970', 5, 'curto', '#1b1b1b', 'nada', 'sorriso'], ['Garrinxa', 7, 10, 94, '🇧🇷 1962', 3, 'curto', '#1b1b1b', 'nada', 'sorriso'],
+ ['Ronalto Fenômeno', 9, 9, 96, '🇧🇷 2002', 3, 'raspado', '#1b1b1b', 'nada', 'dentes'], ['Romárion', 11, 9, 93, '🇧🇷 1994', 4, 'curto', '#1b1b1b', 'nada', 'serio'],
+ ['Zicão', 10, 7, 93, '🇧🇷 1982', 1, 'curto', '#3b2414', 'nada', 'sorriso'], ['Ronaldinhu', 10, 7, 94, '🇧🇷 2005', 4, 'longo', '#1b1b1b', 'nada', 'dentes'],
+ ['Cacá', 8, 7, 91, '🇧🇷 2007', 1, 'curto', '#3b2414', 'nada', 'sorriso'], ['Rivalto', 10, 8, 91, '🇧🇷 1999', 4, 'curto', '#1b1b1b', 'nada', 'serio'],
+ ['Sócratis', 8, 6, 90, '🇧🇷 1982', 2, 'cacheado', '#1b1b1b', 'cheia', 'serio'], ['Cafum', 2, 4, 90, '🇧🇷 2002', 5, 'raspado', '#1b1b1b', 'nada', 'sorriso'],
+ ['Roberto Carlão', 6, 1, 90, '🇧🇷 1997', 4, 'careca', '#1b1b1b', 'nada', 'serio'], ['Carlos Albertão', 4, 4, 89, '🇧🇷 1970', 4, 'curto', '#1b1b1b', 'nada', 'serio'],
+ ['Jairzim', 7, 10, 90, '🇧🇷 1970', 5, 'curto', '#1b1b1b', 'nada', 'sorriso'], ['Tafarelo', 1, 0, 88, '🇧🇷 1994', 1, 'curto', '#3b2414', 'nada', 'serio'],
+ ['Maradonna', 10, 7, 97, '🇦🇷 1986', 2, 'cacheado', '#1b1b1b', 'nada', 'sorriso'], ['Di Estéfano', 9, 9, 93, '🇦🇷 1957', 1, 'curto', '#3b2414', 'nada', 'serio'],
+ ['Batistuto', 9, 9, 90, '🇦🇷 1998', 1, 'longo', '#3b2414', 'nada', 'serio'], ['Croiff', 14, 7, 94, '🇳🇱 1974', 0, 'longo', '#3b2414', 'nada', 'serio'],
+ ['Van Bastem', 9, 9, 92, '🇳🇱 1988', 0, 'curto', '#a0522d', 'nada', 'serio'], ['Bekenbaur', 5, 2, 94, '🇩🇪 1974', 0, 'curto', '#3b2414', 'nada', 'serio'],
+ ['Gerd Mulerr', 13, 9, 92, '🇩🇪 1974', 0, 'curto', '#3b2414', 'nada', 'serio'], ['Maldino', 3, 1, 92, '🇮🇹 1994', 0, 'longo', '#3b2414', 'nada', 'serio'],
+ ['Barezi', 6, 2, 91, '🇮🇹 1990', 0, 'curto', '#3b2414', 'nada', 'serio'], ['Pirlô', 21, 6, 90, '🇮🇹 2006', 0, 'longo', '#3b2414', 'cheia', 'serio'],
+ ['Bufão', 1, 0, 91, '🇮🇹 2006', 0, 'curto', '#3b2414', 'cavanhaque', 'serio'], ['Zidano', 10, 7, 96, '🇫🇷 1998', 1, 'careca', '#3b2414', 'nada', 'serio'],
+ ['Platino', 10, 7, 93, '🇫🇷 1984', 0, 'cacheado', '#6b3e1f', 'nada', 'sorriso'], ['Thierri', 14, 8, 92, '🇫🇷 2004', 5, 'raspado', '#1b1b1b', 'nada', 'sorriso'],
+ ['Eusébius', 10, 9, 93, '🇵🇹 1966', 5, 'curto', '#1b1b1b', 'nada', 'sorriso'], ['Puskaz', 10, 9, 94, '🇭🇺 1954', 0, 'curto', '#1b1b1b', 'nada', 'sorriso'],
+ ['Yáchin', 1, 0, 93, '🇷🇺 1963', 0, 'curto', '#1b1b1b', 'nada', 'serio'], ['Xavim', 6, 6, 91, '🇪🇸 2010', 1, 'curto', '#1b1b1b', 'cheia', 'serio'],
+ ['Iniestra', 8, 7, 92, '🇪🇸 2010', 0, 'careca', '#3b2414', 'nada', 'sorriso'], ['Casilhas', 1, 0, 90, '🇪🇸 2010', 1, 'curto', '#1b1b1b', 'nada', 'serio'],
+ ['Puiol', 5, 2, 89, '🇪🇸 2010', 1, 'longo', '#3b2414', 'nada', 'serio'], ['Bécam', 7, 10, 89, '🇬🇧 1999', 0, 'topete', '#d9a441', 'nada', 'sorriso'],
+ ['Bobi Xarlton', 9, 7, 91, '🇬🇧 1966', 0, 'careca', '#3b2414', 'nada', 'serio']];
+let HIST = null;
+const lendas = () => HIST || (HIST = LENDAS.map(([nome, n, ri, ovr, h, pe, cab, cc, barba, boca], i) => ({ k: 'hist:' + i, h, ri, nome, n, ovr, pos: POSAB[ri], look: { pele: PELES[pe], cab, cc, olho: 'normal', boca, barba } })));
+const precoC = c => c.h ? 8000 + (c.ovr - 88) * 1500 : preco(c.ovr);
 function cardHTML(c, extra) {
  const t = TB[c.t], nm = (c.nome || `Camisa ${c.n || ''}`).split(' '), curto = nm.length > 1 && (nm.join(' ').length > 13) ? nm[nm.length - 1] : nm.join(' ');
- return `<div class="fc ${nivel(c.ovr)}${extra || ''}"><div class="fo"><b>${c.ovr}</b><i>${c.pos}</i></div><img class="ff" src="${rostoURL(c.look, 112)}" alt=""><div class="fn">${esc(curto)}</div><div class="fx">${t ? `<span class="fe" style="background:${bgOf(t)}"></span><span>${t.a}</span>` : ''}${c.n ? `<span>${c.n}</span>` : ''}</div></div>`;
+ return `<div class="fc ${c.h ? 'icone' : nivel(c.ovr)}${extra || ''}"><div class="fo"><b>${c.ovr}</b><i>${c.pos}</i></div><img class="ff" src="${rostoURL(Object.assign({}, c.look, { cam: t ? t.c1 : c.h ? '#f4f1e8' : '#2b3a66', gola: t ? t.c2 : c.h ? '#c9a24a' : null }), 112)}" alt=""><div class="fn">${esc(curto)}</div><div class="fx">${c.h ? `<span>${c.h}</span>` : t ? `<span class="fe" style="background:${bgOf(t)}"></span><span>${t.a}</span>` : ''}${c.n ? `<span>${c.n}</span>` : ''}</div></div>`;
 }
 // todos os jogadores de verdade (nomes disfarçados) que podem virar card
 let POOL = null;
@@ -2975,10 +3064,11 @@ function moedasJogo(a, c, pk, campeao) {
  const el = $('eCoin'); if (el) el.innerHTML = `<b>+${fmtM(tot)} 🪙</b><small>${a > c || (pk && pk[0] > pk[1]) ? 'vitória' : a < c || pk ? 'jogou' : 'empate'} +${v}${g ? ` · gols +${g}` : ''}${ti ? ' · título +1.000' : ''} · total ${fmtM(CL.m)}</small>`;
 }
 // prêmio diário: 7 dias e recomeça. Se faltar um dia, não perde nada: continua de onde parou.
-const PREMIOS = [{ m: 300 }, { c: 'prata' }, { m: 600 }, { c: 'ouro' }, { m: 1000 }, { c: 'ouro' }, { c: 'lenda' }];
+const PREMIOS = [{ m: 300 }, { c: 'prata' }, { m: 600 }, { c: 'ouro' }, { m: 1000 }, { c: 'lenda' }, { c: 'icone' }];
 const ciPode = () => CL.ci.d !== hoje();
-const premioTxt = p => p.m ? `${fmtM(p.m)} 🪙` : p.c === 'lenda' ? 'Craque lenda' : p.c === 'ouro' ? 'Jogador ouro' : 'Jogador prata';
+const premioTxt = p => p.m ? `${fmtM(p.m)} 🪙` : p.c === 'icone' ? 'Lenda histórica' : p.c === 'lenda' ? 'Craque lenda' : p.c === 'ouro' ? 'Jogador ouro' : 'Jogador prata';
 function sorteiaCarta(tier) {
+ if (tier === 'icone' || (tier !== 'prata' && Math.random() < .07)) { const H = lendas().filter(c => !temCarta(c.k) && (tier === 'icone' || c.ri !== 0)); if (H.length) return Object.assign({}, H[Math.random() * H.length | 0]); }
  const P = pool(), faixa = { prata: [70, 79], ouro: [80, 84], lenda: [85, 99] }[tier] || [60, 99];
  let L = P.filter(c => c.ovr >= faixa[0] && c.ovr <= faixa[1] && !temCarta(c.k) && (tier !== 'lenda' || POSAB[c.ri] !== 'GOL'));
  if (!L.length) L = P.filter(c => c.ovr >= faixa[0] && !temCarta(c.k));
@@ -2987,9 +3077,9 @@ function sorteiaCarta(tier) {
 function renderCI(ganhou) {
  const pode = ciPode(), n = !pode && CL.ci.n > 0 && CL.ci.n % 7 === 0 ? 7 : CL.ci.n % 7;
  $('ciDias').innerHTML = PREMIOS.map((p, i) => { const st = i < n ? 'ok' : i === n && pode ? 'hj' : '';
-  return `<div class="cid ${st}${p.c === 'lenda' ? ' lj' : ''}"><small>Dia ${i + 1}</small><span>${p.m ? '🪙' : p.c === 'lenda' ? '🌟' : p.c === 'ouro' ? '🥇' : '🥈'}</span><b>${premioTxt(p)}</b>${i < n ? '<em>✓</em>' : ''}</div>`; }).join('');
+  return `<div class="cid ${st}${p.c === 'lenda' || p.c === 'icone' ? ' lj' : ''}"><small>Dia ${i + 1}</small><span>${p.m ? '🪙' : p.c === 'icone' ? '👑' : p.c === 'lenda' ? '🌟' : p.c === 'ouro' ? '🥇' : '🥈'}</span><b>${premioTxt(p)}</b>${i < n ? '<em>✓</em>' : ''}</div>`; }).join('');
  $('ciGo').classList.toggle('hidden', !pode); $('ciFim').classList.toggle('hidden', pode);
- $('ciSub').textContent = pode ? 'Pegue o prêmio de hoje! Volte todo dia: no 7º dia vem um craque lenda.' : 'Você já pegou o prêmio de hoje. Volte amanhã para o próximo!';
+ $('ciSub').textContent = pode ? 'Pegue o prêmio de hoje! Volte todo dia: no 7º dia vem uma lenda histórica do futebol!' : 'Você já pegou o prêmio de hoje. Volte amanhã para o próximo!';
  $('ciRes').innerHTML = ganhou || ''; $('ciMoe').textContent = fmtM(CL.m) + ' 🪙';
 }
 function abrirCI() { audio(); renderCI(); $('ci').classList.remove('hidden'); }
@@ -3007,7 +3097,7 @@ function openMer() { audio(); MER.arm = null; if (!MER.tid || !TB[MER.tid]) MER.
 function renderMer() {
  const cats = Object.keys(CATS).filter(g => g !== 'm' && TEAMS.some(t => t.g === g && elOf(t.id)));
  $('merMoe').textContent = fmtM(CL.m) + ' 🪙';
- $('merCat').innerHTML = cats.map(g => `<button data-c="${g}" class="${MER.aba === 'loja' && MER.cat === g ? 'sel' : ''}">${CATS[g]}</button>`).join('') + `<button data-c="clube" class="${MER.aba === 'clube' ? 'sel' : ''}">Meu clube (${CL.cards.length})</button>`;
+ $('merCat').innerHTML = cats.map(g => `<button data-c="${g}" class="${MER.aba === 'loja' && MER.cat === g ? 'sel' : ''}">${CATS[g]}</button>`).join('') + `<button data-c="hist" class="${MER.aba === 'hist' ? 'sel' : ''}">👑 Lendas</button><button data-c="clube" class="${MER.aba === 'clube' ? 'sel' : ''}">Meu clube (${CL.cards.length})</button>`;
  $('merTimes').classList.toggle('hidden', MER.aba !== 'loja');
  if (MER.aba === 'loja') {
   $('merTimes').innerHTML = TEAMS.filter(t => t.g === MER.cat && elOf(t.id)).map(t => `<button class="${t.id === MER.tid ? 'sel' : ''}" data-id="${t.id}">${shield(t)}<span>${esc(t.n)}</span></button>`).join('');
@@ -3015,22 +3105,26 @@ function renderMer() {
   const L = pool().filter(c => c.t === MER.tid).sort((a, b) => b.ovr - a.ovr);
   $('merG').innerHTML = L.map(c => { const tem = temCarta(c.k), p = preco(c.ovr), arm = MER.arm === c.k;
    return `<div class="mc">${cardHTML(c)}<button class="prc${tem ? ' tem' : arm ? ' arm' : CL.m < p ? ' pobre' : ''}" data-k="${c.k}">${tem ? '✓ No clube' : arm ? `Confirmar ${fmtM(p)}?` : `🪙 ${fmtM(p)}`}</button></div>`; }).join('');
+ } else if (MER.aba === 'hist') {
+  $('merHint').textContent = 'Lendas que marcaram a história do futebol. São raras e caras: junte moedas jogando! Também podem vir no prêmio do dia.';
+  $('merG').innerHTML = lendas().slice().sort((a, b) => b.ovr - a.ovr).map(c => { const tem = temCarta(c.k), p = precoC(c), arm = MER.arm === c.k;
+   return `<div class="mc">${cardHTML(c)}<button class="prc${tem ? ' tem' : arm ? ' arm' : CL.m < p ? ' pobre' : ''}" data-k="${c.k}">${tem ? '✓ No clube' : arm ? `Confirmar ${fmtM(p)}?` : `🪙 ${fmtM(p)}`}</button></div>`; }).join('');
  } else {
   $('merHint').textContent = CL.cards.length ? 'Seus jogadores. Para colocar no time: Meu time → escolha um time criado por você → Escalação → toque no jogador → "Colocar do clube".' : 'Seu clube está vazio. Pegue o prêmio do dia ou compre jogadores na loja!';
-  $('merG').innerHTML = CL.cards.slice().sort((a, b) => b.ovr - a.ovr).map(c => { const arm = MER.arm === 'v' + c.k, v = Math.round(preco(c.ovr) / 2);
+  $('merG').innerHTML = CL.cards.slice().sort((a, b) => b.ovr - a.ovr).map(c => { const arm = MER.arm === 'v' + c.k, v = Math.round(precoC(c) / 2);
    return `<div class="mc">${cardHTML(c)}<button class="prc vd${arm ? ' arm' : ''}" data-v="${c.k}">${arm ? `Vender por ${fmtM(v)}?` : `Vender ${fmtM(v)} 🪙`}</button></div>`; }).join('');
  }
 }
 $('mMer').onclick = openMer;
 $('mPres').onclick = abrirCI;
 $('merBack').onclick = goMenu;
-$('merCat').onclick = e => { const b = e.target.closest('button'); if (!b) return; MER.arm = null; if (b.dataset.c === 'clube') MER.aba = 'clube'; else { MER.aba = 'loja'; MER.cat = b.dataset.c; MER.tid = (TEAMS.find(t => t.g === MER.cat && elOf(t.id)) || {}).id; } renderMer(); $('merG').scrollTop = 0; };
+$('merCat').onclick = e => { const b = e.target.closest('button'); if (!b) return; MER.arm = null; if (b.dataset.c === 'clube') MER.aba = 'clube'; else if (b.dataset.c === 'hist') MER.aba = 'hist'; else { MER.aba = 'loja'; MER.cat = b.dataset.c; MER.tid = (TEAMS.find(t => t.g === MER.cat && elOf(t.id)) || {}).id; } renderMer(); $('merG').scrollTop = 0; };
 $('merTimes').onclick = e => { const b = e.target.closest('button'); if (!b) return; MER.tid = b.dataset.id; MER.arm = null; renderMer(); };
 $('merG').onclick = e => {
  const b = e.target.closest('button.prc'); if (!b) return;
  if (b.dataset.v) { const k = b.dataset.v; if (MER.arm !== 'v' + k) { MER.arm = 'v' + k; renderMer(); return; }
-  const c = CL.cards.find(x => x.k === k); if (c) { CL.m += Math.round(preco(c.ovr) / 2); CL.cards = CL.cards.filter(x => x.k !== k); for (const id in ELEN) { const ee = ELEN[id]; if (ee.cards) ee.cards = ee.cards.map(x => x === k ? null : x); } saveElen(); saveCL(); } MER.arm = null; renderMer(); return; }
- const k = b.dataset.k; if (temCarta(k)) return; const c = pool().find(x => x.k === k); if (!c) return; const p = preco(c.ovr);
+  const c = CL.cards.find(x => x.k === k); if (c) { CL.m += Math.round(precoC(c) / 2); CL.cards = CL.cards.filter(x => x.k !== k); for (const id in ELEN) { const ee = ELEN[id]; if (ee.cards) ee.cards = ee.cards.map(x => x === k ? null : x); } saveElen(); saveCL(); } MER.arm = null; renderMer(); return; }
+ const k = b.dataset.k; if (temCarta(k)) return; const c = (k.startsWith('hist:') ? lendas() : pool()).find(x => x.k === k); if (!c) return; const p = precoC(c);
  if (CL.m < p) { b.textContent = `Faltam ${fmtM(p - CL.m)} 🪙`; return; }
  if (MER.arm !== k) { MER.arm = k; renderMer(); return; }
  CL.m -= p; CL.cards.push(Object.assign({}, c)); saveCL(); MER.arm = null; sCrowd && sCrowd(.5); renderMer();
@@ -3045,9 +3139,9 @@ function renderCampo() {
  const tit = C.slice(0, TIT), med = Math.round(tit.reduce((s, c) => s + c.ovr, 0) / TIT);
  $('eqGer').innerHTML = `${shield(t, 'big')}<div class="ger"><small>GERAL</small><b>${med}</b></div>`;
  $('eqMoe').textContent = fmtM(CL.m) + ' 🪙';
- $('eqForm').textContent = '4-3-3';
- const pos = s => { const [, x, y] = FORM[s]; return `left:${(8 + y / H * 84).toFixed(1)}%;top:${(88 - (x - 40) / 970 * 76).toFixed(1)}%`; };
- $('eqCampo').innerHTML = tit.map(c => `<button class="ec${EQ.sel === c.slot ? ' sel' : ''}" data-s="${c.slot}" style="${pos(c.slot)}">${cardHTML(c)}<em>${POSAB[c.slot]}</em>${e.cap === c.pi ? '<u>C</u>' : ''}</button>`).join('');
+ $('eqForm').textContent = e.form || '4-3-3';
+ const FF = formOf(id), pos = s => { const [, x, y] = FF[s]; return `left:${(8 + y / H * 84).toFixed(1)}%;top:${(86 - cl((x - 40) / 1030, 0, 1) * 72).toFixed(1)}%`; };
+ $('eqCampo').innerHTML = tit.map(c => `<button class="ec${EQ.sel === c.slot ? ' sel' : ''}" data-s="${c.slot}" style="${pos(c.slot)}">${cardHTML(c)}<em>${lblVaga(FF[c.slot])}</em>${e.cap === c.pi ? '<u>C</u>' : ''}</button>`).join('');
  $('eqBanco').innerHTML = C.slice(TIT).map(c => `<button class="ec${EQ.sel === c.slot ? ' sel' : ''}" data-s="${c.slot}">${cardHTML(c)}</button>`).join('');
  const sc = EQ.sel != null ? C[EQ.sel] : null;
  $('eqAcao').innerHTML = sc ? `<b>${esc(sc.nome || 'Camisa ' + sc.n)}</b><small>Toque em outro jogador para trocar de lugar</small>
@@ -3056,6 +3150,7 @@ function renderCampo() {
 }
 arrasta($('eqEsc'), (a, b) => { if (a.dataset.s == null || b.dataset.s == null) return; const e = eqData(EQ.id), o = e.ord, i = +a.dataset.s, j = +b.dataset.s; [o[i], o[j]] = [o[j], o[i]]; saveElen(); EQ.sel = null; renderEqp(); });
 $('eqEsc').onclick = ev => { if ($('eqEsc').dataset.arr) return;
+ if (ev.target.closest('.eqfm')) { const e = eqData(EQ.id), i = FORM_N.indexOf(e.form || '4-3-3'); e.form = FORM_N[(i + 1) % FORM_N.length]; saveElen(); renderEqp(); return; }
  const a = ev.target.closest('[data-a]'), id = EQ.id, e = eqData(id);
  if (a) { const sc = cartasDoTime(id)[EQ.sel]; if (!sc) return; const pi = sc.pi;
   if (a.dataset.a === 'visual') { abrirEditor(sc.look, sc.nome || `Camisa ${sc.n}`, L => { const e2 = eqData(id); if (!e2.look) e2.look = ROSTER.map(() => null); e2.look[pi] = L; saveElen(); renderEqp(); }); return; }
