@@ -2548,12 +2548,16 @@ function subCard(d, sel, dis, st) {
  return `<button class="ec${sel ? ' sel' : ''}"${dis ? ' disabled' : ''} data-n="${d.n}"${st ? ` style="${st}"` : ''}>${cardHTML(c)}<span class="sta"><i style="width:${d.sta * 100}%;background:${staCol(d.sta)}"></i></span>${d.y ? '<u class="am"></u>' : ''}</button>`;
 }
 /* arrastar um card até outro: na substituição faz a troca; no Meu time troca de lugar */
+function bancoMais() { for (const l of document.querySelectorAll('.sbb,#eqBanco')) { const b = l.closest('.banco'); if (!b || !l.offsetParent) continue; const f = () => b.classList.toggle('mais', l.scrollHeight - l.scrollTop - l.clientHeight > 8); if (!l.dataset.mais) { l.dataset.mais = 1; l.addEventListener('scroll', f, { passive: true }); } f(); } }
+setInterval(bancoMais, 700);
 function arrasta(cont, fim) {
  let ini = null, fant = null; cont.addEventListener('dragstart', e => e.preventDefault());
  cont.addEventListener('pointerdown', e => { const b = e.target.closest('.ec'); if (!b || b.disabled || !cont.contains(b)) return; ini = { b, x: e.clientX, y: e.clientY, id: e.pointerId }; });
  window.addEventListener('pointermove', e => {
   if (!ini) return;
-  if (!fant) { if (Math.hypot(e.clientX - ini.x, e.clientY - ini.y) < 10) return; const fc = ini.b.querySelector('.fc'); fant = fc.cloneNode(true); fant.classList.add('fant'); fant.style.setProperty('--w', fc.getBoundingClientRect().width + 'px'); document.body.appendChild(fant); ini.b.classList.add('arr'); }
+  if (!fant) { const dx = Math.abs(e.clientX - ini.x), dy = Math.abs(e.clientY - ini.y); if (Math.hypot(dx, dy) < 10) return;
+   // no banco de reservas: deslizar na direção da lista rola; para arrastar, puxe em direção ao campo
+   const lst = ini.b.closest('.sbb,#eqBanco'); if (lst) { const vert = getComputedStyle(lst).flexDirection === 'column'; if (vert ? dy > dx : dx > dy) { ini = null; return; } } const fc = ini.b.querySelector('.fc'); fant = fc.cloneNode(true); fant.classList.add('fant'); fant.style.setProperty('--w', fc.getBoundingClientRect().width + 'px'); document.body.appendChild(fant); ini.b.classList.add('arr'); }
   fant.style.left = e.clientX + 'px'; fant.style.top = e.clientY + 'px'; e.preventDefault();
  }, { passive: false });
  window.addEventListener('pointercancel', () => { if (fant) { fant.remove(); fant = null; } if (ini) ini.b.classList.remove('arr'); ini = null; });

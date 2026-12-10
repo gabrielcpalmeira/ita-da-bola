@@ -419,6 +419,11 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
 @media (max-width:700px){.sbb{flex-direction:row;overflow-x:auto}}
 .fant{position:fixed;z-index:60;pointer-events:none;transform:translate(-50%,-50%) scale(1.1) rotate(-4deg);filter:drop-shadow(0 8px 14px #000c)}.ec.arr{opacity:.35}
 .ec{touch-action:none;user-select:none;-webkit-user-select:none}.ec img{-webkit-user-drag:none;pointer-events:none}
+.banco .ec,.sbb .ec,#eqBanco .ec{touch-action:pan-y}@media (max-width:700px){.banco .ec,.sbb .ec,#eqBanco .ec{touch-action:pan-x}}
+.sbb,#eqBanco{-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#ffd23f88 transparent;padding-bottom:18px}
+.sbb::-webkit-scrollbar,#eqBanco::-webkit-scrollbar{width:4px;height:4px}.sbb::-webkit-scrollbar-thumb,#eqBanco::-webkit-scrollbar-thumb{background:#ffd23f88;border-radius:4px}
+.banco{position:relative}.banco.mais::after{content:'▼';position:absolute;left:0;right:0;bottom:2px;text-align:center;color:var(--gold);font-size:13px;pointer-events:none;background:linear-gradient(transparent,#0b1430);padding-top:14px;border-radius:0 0 12px 12px;animation:maisP 1.2s ease-in-out infinite}
+@keyframes maisP{50%{transform:translateY(3px)}}@media (max-width:700px){.banco.mais::after{content:''}}
 /* cabeçalho do menu: logo encaixada num painel */
 .mhead{display:flex;align-items:center;gap:12px;background:linear-gradient(90deg,#16265ae6,#0b1430d9);box-shadow:inset 0 0 0 2px #5b8cff66;border-radius:16px;padding:8px 12px 8px 8px;position:relative;overflow:hidden}
 .mhead::after{content:"";position:absolute;right:-30px;top:-40px;width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,#ffd23f33,transparent 70%);pointer-events:none}
