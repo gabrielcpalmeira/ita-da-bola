@@ -304,8 +304,8 @@ body.var canvas{filter:saturate(.55) contrast(1.05)}
 .mhint{max-width:1040px;margin:4px auto 8px}
 .mg{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;max-width:1040px;margin:auto;justify-items:center}
 .mc{display:flex;flex-direction:column;align-items:center;gap:6px}
-.pr{border:0;border-radius:10px;padding:6px 8px;min-width:92px;font:900 13px Nunito,sans-serif;background:linear-gradient(#ffe16a,#ffb800);color:#4a2c00}
-.pr.arm{background:linear-gradient(#7dff8a,#21c43a);color:#06300c}.pr.tem{background:#ffffff30;color:#fff}.pr.pobre{opacity:.6}.pr.vd{background:#ffffff26;color:#fff}.pr.vd.arm{background:linear-gradient(#ff8f8f,#e0174f);color:#fff}
+.prc{border:0;border-radius:10px;padding:6px 8px;min-width:92px;font:900 13px Nunito,sans-serif;background:linear-gradient(#ffe16a,#ffb800);color:#4a2c00}
+.prc.arm{background:linear-gradient(#7dff8a,#21c43a);color:#06300c}.prc.tem{background:#ffffff30;color:#fff}.prc.pobre{opacity:.6}.prc.vd{background:#ffffff26;color:#fff}.prc.vd.arm{background:linear-gradient(#ff8f8f,#e0174f);color:#fff}
 /* ---- prêmio do dia / escolha ---- */
 #ci,#es{position:fixed;inset:0;z-index:40;background:#000c;display:grid;place-items:center;padding:calc(10px + var(--st)) calc(10px + var(--sr)) calc(10px + var(--sb)) calc(10px + var(--sl));overflow:auto}
 .cib{position:relative;width:min(760px,100%);max-height:100%;overflow:auto;background:linear-gradient(#1d2b55,#0b1322);border:2px solid #ffd23f66;border-radius:18px;padding:14px 16px;text-align:center}
@@ -353,6 +353,59 @@ body.var canvas{filter:saturate(.55) contrast(1.05)}
 .pzx{flex:1;min-height:44px;border-radius:22px;border:2px solid #3b6cff;background:linear-gradient(#16265a,#0b1330);font:900 15px Nunito,sans-serif;text-transform:uppercase}
 .pzx.ok{flex:1.4;border:0;background:linear-gradient(90deg,#2bf0b0,#1ec8ff);color:#06251e}.pzx.ok:disabled{opacity:.6}
 #quit.pzx{flex:.7}
+
+/* ================= TEMA: estilo dos anexos (painéis escuros, bordas finas, botões em pílula), mantendo as cores do jogo ================= */
+:root{--pn:#0b1430d9;--pb:#5b8cff66;--pb2:#8a5cffaa;--az:#3b6cff}
+.screen:not(.dim){background:linear-gradient(180deg,#050a16e6 0,#050a1680 22%,#050a1600 50%,#050a1699 100%),radial-gradient(ellipse at 50% 130%,#2aa04a 0,#135c2b 38%,#0b2a2a 70%,#0b1322 100%)}
+#ctls{background:repeating-linear-gradient(90deg,#2f9a4a 0 9%,#37a854 9% 18%)}
+h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
+.top{padding-bottom:10px;border-bottom:1px solid #ffffff26}
+.back{border-radius:50%;background:var(--pn);box-shadow:inset 0 0 0 2px var(--pb)}
+.l{text-transform:uppercase;letter-spacing:.6px;font-size:12px;color:#9dc2ff;opacity:1}
+.hint,.help{color:#d6e2ff}
+/* botões */
+.go{border-radius:28px;box-shadow:0 4px 14px #0008;text-transform:uppercase;font-size:22px;letter-spacing:.5px}
+.go:active{transform:scale(.97);box-shadow:0 2px 8px #0008}
+.go.alt{background:linear-gradient(#16265a,#0b1330);box-shadow:inset 0 0 0 2px var(--az),0 4px 14px #0008;color:#fff}
+.go.red{border-radius:28px;border-color:var(--az);background:linear-gradient(#16265a,#0b1330);text-transform:uppercase}
+.top .go{border-radius:24px}
+.cb{border-radius:12px;background:var(--pn);box-shadow:inset 0 0 0 2px var(--pb)}.cb.ok{border-radius:24px;box-shadow:none}
+.pill{border-radius:22px;background:var(--pn);border:2px solid var(--pb)}
+.cyc{border-radius:16px;background:#ffffff14}
+.tabs{border-radius:24px;box-shadow:0 0 0 2px var(--pb);background:#050a16cc}
+.tabs button{background:transparent;text-transform:uppercase;font-size:14px;letter-spacing:.4px}.tabs button.sel{background:linear-gradient(#6f8bff,#4a5fd8);border-radius:22px}
+.sel{border-color:var(--gold)!important;background:#ffd23f26!important}
+/* menu */
+.mode{border-radius:14px;background:linear-gradient(90deg,#16265ae6,#0b1430d9);box-shadow:inset 0 0 0 2px var(--pb);position:relative;overflow:hidden}
+.mode::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--az)}
+.mode b{text-transform:uppercase;font-size:19px;letter-spacing:.5px}
+.mode.pri{background:linear-gradient(90deg,#ffe16a,#ffb800);box-shadow:0 4px 14px #0008}.mode.pri::before{background:#a86f00}
+.mode.pisca::before{background:var(--gold)}
+.pc{background:var(--pn);box-shadow:inset 0 0 0 2px var(--pb);border-radius:14px}
+.stats{background:var(--pn);border-radius:12px;padding:8px 12px;box-shadow:inset 0 0 0 1px var(--pb)}
+/* escolha de times, competições, criar time, uniforme */
+.tb{background:var(--pn);border:2px solid var(--pb);border-radius:12px}
+.compw .mode .sh{margin-left:4px}
+.next,.onc,.onbig,.crf,.eqk,#eqPick{background:var(--pn);box-shadow:inset 0 0 0 2px var(--pb);border-radius:14px}
+.eqr{background:var(--pn);border:2px solid #5b8cff33;border-radius:12px}
+.eqr .sw,.eqr .cap{background:#16265a}
+/* tabelas e chaves do campeonato */
+.scroll{background:var(--pn);box-shadow:inset 0 0 0 2px var(--pb)}
+.tbl th{background:#0b1430;text-transform:uppercase;color:#9dc2ff}
+.mt,.mtl .mt{background:var(--pn);border:1px solid #5b8cff40}
+.res div{background:#0b143099}
+.col h3{text-transform:uppercase}
+/* substituições */
+.pr{background:var(--pn);border:2px solid #5b8cff40;border-radius:12px}
+.opt{background:#050a16e6;border:1px solid var(--pb);border-radius:10px}
+/* janelas */
+.edc,.cib{background:linear-gradient(#16265a,#0b1322);border:2px solid var(--pb2)}
+/* fim de jogo (igual à pausa) */
+#end{background:radial-gradient(ellipse at 50% 30%,#0f1d3cf2,#050a16f7 70%)}
+.endc{gap:6px}.endt{display:flex;align-items:center;justify-content:center;gap:10px}.endt span{font-size:34px}.endt b{font:clamp(26px,4.6vw,40px) 'Lilita One',Impact,sans-serif;color:var(--gold);text-transform:uppercase;text-shadow:0 3px 0 #8a5a00}
+.endc .pzh{border-bottom:1px solid #ffffff30;padding-bottom:4px}.endc .pzp b{font-size:clamp(34px,6vw,56px)}.endc .pze{gap:clamp(2px,.9vh,10px);padding:2px 0}.endc .sh.big{width:52px;height:58px}
+.endm{display:flex;align-items:center;justify-content:center;gap:18px;flex-wrap:wrap}.endm .sub{margin:0;text-align:center}.endm .ecoin{flex-direction:row;gap:8px;margin:0}.endm .ecoin b{font-size:24px}
+.endc .pzb{position:sticky;bottom:0;background:#050a16f2;padding-bottom:4px}.endt span{font-size:26px}
 </style>
 </head>
 <body>
@@ -531,14 +584,12 @@ body.var canvas{filter:saturate(.55) contrast(1.05)}
  <div class="wrap"><div><span class="l" id="subL1">Em campo: toque em quem sai</span><div class="plist" id="subF"></div></div><div><span class="l" id="subL2">Banco: toque em quem entra</span><div class="plist" id="subB"></div></div></div>
 </div>
 
-<div class="screen hidden" id="end"><div class="card">
- <div style="font-size:60px" id="eEmo">🏆</div>
- <div class="big" id="eT">VOCÊ VENCEU!</div>
- <div class="fs" id="eS"></div>
- <p class="sub" id="eM"></p>
- <div class="ecoin" id="eCoin"></div>
- <button class="go" id="eGo">Continuar</button>
- <button class="go alt" id="eMenu">Menu</button>
+<div class="screen hidden" id="end"><div class="pzc endc">
+ <div class="endt"><span id="eEmo">🏆</span><b id="eT">VOCÊ VENCEU!</b></div>
+ <div class="pzh" id="eS"></div>
+ <div class="pze" id="eEst"></div>
+ <div class="endm"><p class="sub" id="eM"></p><div class="ecoin" id="eCoin"></div></div>
+ <div class="pzb"><button class="pzx" id="eMenu">Menu</button><button class="pzx ok" id="eGo">Continuar</button></div>
 </div></div>
 
 <div id="rot"><div><div class="ph">📱</div><p>Vire o celular de lado<br>para jogar!</p></div></div>

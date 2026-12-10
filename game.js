@@ -2238,6 +2238,13 @@ function btns() {
 // online: só quem pausou pode voltar ao jogo; o outro espera (pode fazer as trocas dele enquanto isso)
 var pzDono = null;
 function pzBotao() { const r = $('resume'), esp = NET.on && pzDono === 'amigo'; r.disabled = esp; r.style.opacity = esp ? .55 : 1; r.textContent = esp ? '⏳ Esperando seu amigo voltar...' : 'Continuar'; }
+function placarHTML(T0, T1, a, c, sub) { return `<div class="pzt"><span>${esc(T0.n)}</span>${shield(T0, 'big')}</div><div class="pzp"><div><b>${a}</b><em>×</em><b>${c}</b></div><small>${sub || ''}</small></div><div class="pzt d">${shield(T1, 'big')}<span>${esc(T1.n)}</span></div>`; }
+function estHTML(me) {
+ const st = S && S.st; if (!st) return ''; const op = 1 - me, tp = st.pos[0] + st.pos[1], pos = t => tp ? Math.round(st.pos[t] / tp * 100) : 50, pr = t => st.pas[t] ? Math.round(st.pac[t] / st.pas[t] * 100) : 0;
+ const L = [['FINALIZAÇÕES (NO GOL)', t => `${st.fin[t]} (${st.alv[t]})`, t => st.fin[t]], ['POSSE DE BOLA', t => pos(t) + '%', pos], ['PRECISÃO DO PASSE', t => pr(t) + '%', pr], ['FALTAS', t => st.fal[t], t => st.fal[t]], ['IMPEDIMENTOS', t => st.imp[t], t => st.imp[t]]];
+ return L.map(([n, txt, v]) => { const a = v(me), c = v(op), mx = Math.max(a, c, 1);
+  return `<div class="pzr"><i class="pa"><u style="width:${Math.max(3, a / mx * 100)}%"></u></i><b>${txt(me)}</b><span>${n}</span><b>${txt(op)}</b><i class="pb"><u style="width:${Math.max(3, c / mx * 100)}%"></u></i></div>`; }).join('');
+}
 function pzPainel() {
  if (!S || !S.st) return; const me = NET.on ? MYT : 0, op = 1 - me, T0 = TB[me ? S.op : S.me], T1 = TB[me ? S.me : S.op], st = S.st;
  $('pzT0').innerHTML = `<span>${esc(T0.n)}</span>${shield(T0, 'big')}`; $('pzT1').innerHTML = `${shield(T1, 'big')}<span>${esc(T1.n)}</span>`;
@@ -2282,7 +2289,7 @@ function finishMatch() {
  const fim = () => {
  if (title.includes('CAMPEÃO')) speak(`${opt.p1.nm ? opt.p1.nm + ', você' : 'Você'} é campeão!`); else if (a > c && !cerInfo) speak(opt.p1.nm ? `Parabéns ${opt.p1.nm}!` : 'Parabéns!');
  $('eEmo').textContent = emo; $('eT').textContent = title; $('eM').textContent = msg; $('eGo').textContent = btn;
- $('eS').innerHTML = `${shield(TB[me])}<span>${a} - ${c}${pk ? `<small style="display:block;font-size:.45em">pên. ${pk[0]} x ${pk[1]}</small>` : ''}</span>${shield(TB[op])}`;
+ $('eS').innerHTML = placarHTML(TB[me], TB[op], a, c, pk ? `pênaltis ${pk[0]} x ${pk[1]}` : 'FIM DE JOGO'); $('eEst').innerHTML = estHTML(0);
  moedasJogo(a, c, pk, title.includes('CAMPEÃO'));
  screen('end'); };
  show(['hud', 'ctl', 'bPause', 'bMute', 'msg', 'card'], false); document.body.classList.remove('playing');
@@ -2785,7 +2792,7 @@ function netGuestEnd(m) {
  let title = a > c ? 'VOCÊ VENCEU!' : a < c ? 'Quase lá!' : 'EMPATE!', emo = a > c ? '🏆' : a < c ? '💪' : '🤝';
  if (pk) { const w = pk[0] > pk[1]; title = w ? 'VENCEU NOS PÊNALTIS!' : 'Perdeu nos pênaltis'; emo = w ? '🥅' : '💪'; }
  $('eEmo').textContent = emo; $('eT').textContent = title; $('eM').textContent = 'Partida online com o seu amigo. Quem criou a sala pode começar a revanche.'; $('eGo').textContent = 'Pedir revanche';
- $('eS').innerHTML = `${shield(TB[me])}<span>${a} - ${c}${pk ? `<small style="display:block;font-size:.45em">pên. ${pk[0]} x ${pk[1]}</small>` : ''}</span>${shield(TB[op])}`;
+ $('eS').innerHTML = placarHTML(TB[me], TB[op], a, c, pk ? `pênaltis ${pk[0]} x ${pk[1]}` : 'FIM DE JOGO'); $('eEst').innerHTML = estHTML(1);
  endGo = () => { netR({ t: 'again' }); netSt('Pedido de revanche enviado!'); }; moedasJogo(a, c, pk, false);
  show(['hud', 'ctl', 'bPause', 'bMute', 'msg', 'card'], false); document.body.classList.remove('playing', 'replay', 'hino'); pararHino(); screen('end');
 }
@@ -2927,11 +2934,11 @@ function renderMer() {
   $('merHint').textContent = 'Toque no preço para comprar. Os jogadores comprados vão para o Meu clube e podem jogar nos times que você criou.';
   const L = pool().filter(c => c.t === MER.tid).sort((a, b) => b.ovr - a.ovr);
   $('merG').innerHTML = L.map(c => { const tem = temCarta(c.k), p = preco(c.ovr), arm = MER.arm === c.k;
-   return `<div class="mc">${cardHTML(c)}<button class="pr${tem ? ' tem' : arm ? ' arm' : CL.m < p ? ' pobre' : ''}" data-k="${c.k}">${tem ? '✓ No clube' : arm ? `Confirmar ${fmtM(p)}?` : `🪙 ${fmtM(p)}`}</button></div>`; }).join('');
+   return `<div class="mc">${cardHTML(c)}<button class="prc${tem ? ' tem' : arm ? ' arm' : CL.m < p ? ' pobre' : ''}" data-k="${c.k}">${tem ? '✓ No clube' : arm ? `Confirmar ${fmtM(p)}?` : `🪙 ${fmtM(p)}`}</button></div>`; }).join('');
  } else {
   $('merHint').textContent = CL.cards.length ? 'Seus jogadores. Para colocar no time: Meu time → escolha um time criado por você → Escalação → toque no jogador → "Colocar do clube".' : 'Seu clube está vazio. Pegue o prêmio do dia ou compre jogadores na loja!';
   $('merG').innerHTML = CL.cards.slice().sort((a, b) => b.ovr - a.ovr).map(c => { const arm = MER.arm === 'v' + c.k, v = Math.round(preco(c.ovr) / 2);
-   return `<div class="mc">${cardHTML(c)}<button class="pr vd${arm ? ' arm' : ''}" data-v="${c.k}">${arm ? `Vender por ${fmtM(v)}?` : `Vender ${fmtM(v)} 🪙`}</button></div>`; }).join('');
+   return `<div class="mc">${cardHTML(c)}<button class="prc vd${arm ? ' arm' : ''}" data-v="${c.k}">${arm ? `Vender por ${fmtM(v)}?` : `Vender ${fmtM(v)} 🪙`}</button></div>`; }).join('');
  }
 }
 $('mMer').onclick = openMer;
@@ -2940,7 +2947,7 @@ $('merBack').onclick = goMenu;
 $('merCat').onclick = e => { const b = e.target.closest('button'); if (!b) return; MER.arm = null; if (b.dataset.c === 'clube') MER.aba = 'clube'; else { MER.aba = 'loja'; MER.cat = b.dataset.c; MER.tid = (TEAMS.find(t => t.g === MER.cat && elOf(t.id)) || {}).id; } renderMer(); $('merG').scrollTop = 0; };
 $('merTimes').onclick = e => { const b = e.target.closest('button'); if (!b) return; MER.tid = b.dataset.id; MER.arm = null; renderMer(); };
 $('merG').onclick = e => {
- const b = e.target.closest('button.pr'); if (!b) return;
+ const b = e.target.closest('button.prc'); if (!b) return;
  if (b.dataset.v) { const k = b.dataset.v; if (MER.arm !== 'v' + k) { MER.arm = 'v' + k; renderMer(); return; }
   const c = CL.cards.find(x => x.k === k); if (c) { CL.m += Math.round(preco(c.ovr) / 2); CL.cards = CL.cards.filter(x => x.k !== k); for (const id in ELEN) { const ee = ELEN[id]; if (ee.cards) ee.cards = ee.cards.map(x => x === k ? null : x); } saveElen(); saveCL(); } MER.arm = null; renderMer(); return; }
  const k = b.dataset.k; if (temCarta(k)) return; const c = pool().find(x => x.k === k); if (!c) return; const p = preco(c.ovr);
