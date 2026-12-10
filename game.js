@@ -703,9 +703,173 @@ function desenhaRosto(g, L, S0) {
  g.restore();
 }
 const ROSTO_C = {};
+/* ================= corpo humano realista (modelo 3D com esqueleto) =================
+   O modelo (Quaternius, CC0) vem em corpo3d.js. As animações continuam sendo as do jogo: o "boneco guia" invisível
+   (pernas, joelhos, braços e cotovelos) é calculado como antes e a pose dele é copiada para os ossos do modelo. */
+const CORPO = { ok: false, ESC: 29.6, todos: [] };
+function corpoPrep() {
+ if (CORPO.ok || CORPO.falhou || !window.ITA_CORPO) return CORPO.ok;
+ try {
+  const T = THREE, D = window.ITA_CORPO, raw = atob(D.bin), buf = new ArrayBuffer(raw.length), u8 = new Uint8Array(buf);
+  for (let i = 0; i < raw.length; i++) u8[i] = raw.charCodeAt(i);
+  const geo = {};
+  for (const k in D.meshes) {
+   const m = D.meshes[k], g = new T.BufferGeometry();
+   g.setAttribute('position', new T.BufferAttribute(new Float32Array(buf, m.pos, m.nv * 3), 3));
+   g.setAttribute('normal', new T.BufferAttribute(new Int8Array(buf, m.nor, m.nv * 3), 3, true));
+   g.setAttribute('uv', new T.BufferAttribute(new Float32Array(buf, m.uv, m.nv * 2), 2));
+   g.setAttribute('skinIndex', new T.BufferAttribute(new Uint8Array(buf, m.jo, m.nv * 4), 4));
+   g.setAttribute('skinWeight', new T.BufferAttribute(new Uint8Array(buf, m.we, m.nv * 4), 4, true));
+   g.setIndex(new T.BufferAttribute(new Uint16Array(buf, m.idx, m.ni), 1));
+   g.computeBoundingSphere(); geo[k] = g;
+  }
+  const ibm = new Float32Array(buf, D.ibm, D.bones.length * 16), inv = D.bones.map((_, i) => new T.Matrix4().fromArray(ibm, i * 16));
+  // orientação de cada osso na pose de repouso, no espaço do modelo
+  const W = [], P = [];
+  D.bones.forEach((b, i) => { const q = new T.Quaternion(...b.r); W[i] = b.p < 0 ? q : W[b.p].clone().multiply(q); });
+  const idx = n => D.bones.findIndex(b => b.n === n);
+  const B = {}; for (const n of ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'Head', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r', 'clavicle_l', 'clavicle_r', 'upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r', 'hand_l', 'hand_r']) B[n] = idx(n);
+  // braço caído ao lado do corpo: gira a pose em T para baixo
+  const QD = { l: new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), -1.36), r: new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), 1.36) };
+  const tl = new T.TextureLoader(), tx = (u, srgb) => { const t = tl.load(u); if (srgb) t.colorSpace = T.SRGBColorSpace; t.flipY = false; return t; };
+  Object.assign(CORPO, { geo, inv, W, B, QD, tex: { pele: tx(D.tex.pele, 1), normal: tx(D.tex.normal), olho: tx(D.tex.olho, 1), cabelo: tx(D.tex.cabelo, 1) }, ok: true });
+ } catch (e) { CORPO.falhou = true; console.warn('corpo 3D', e); }
+ return CORPO.ok;
+}
+// cor de referência da textura de pele clara: as outras peles são essa textura multiplicada
+const PELE_REF = [233, 186, 156];
+function corPele(hex) { const c = new THREE.Color(hex); c.r = Math.min(1.3, c.r * 255 / PELE_REF[0]); c.g = Math.min(1.3, c.g * 255 / PELE_REF[1]); c.b = Math.min(1.3, c.b * 255 / PELE_REF[2]); return c; }
+/* uniforme pintado no corpo pela posição de cada ponto na pose de repouso (metros, pés em 0, de frente para +Z) */
+/* tipo físico: magro, normal, atlético ou forte (tronco, braços/pernas, barriga, músculo aparente).
+   Sai do visual do jogador, então o card e o campo mostram o mesmo corpo. */
+const BIOTIPOS = [[.76, .72, 0, .15], [.87, .84, 0, .45], [.95, .94, 0, .8], [1.07, 1.06, .8, .9]];
+function biotipo(L) { let h = 99; for (const ch of [L.pele, L.cab, L.cc, L.barba, L.olho, L.boca].join('|')) h = Math.imul(h ^ ch.charCodeAt(0), 0x5bd1e995) >>> 0; h ^= h >>> 15; h = Math.imul(h, 0x27d4eb2d) >>> 0; h = (h ^ h >>> 13) >>> 0; return BIOTIPOS[h % 4]; }
+function matUniforme(o) {
+ const T = THREE, m = new T.MeshStandardMaterial({ map: CORPO.tex.pele, normalMap: CORPO.tex.normal, roughness: .62, metalness: 0, color: corPele(o.skin || '#c68642') });
+ const bt = biotipo(o.look || {}); m.normalScale.setScalar(bt[3]);
+ const U = { kB: { value: new T.Vector3(bt[0], bt[1], bt[2]) }, kShirt: { value: o.tex }, kSleeve: { value: new T.Color(o.sleeve || '#ffffff') }, kShorts: { value: new T.Color(o.shorts || '#ffffff') }, kSock: { value: new T.Color(o.sock || '#ffffff') }, kBoot: { value: new T.Color(o.boot || '#111111') }, kGlove: { value: new T.Color(o.glove || '#000000') }, kGl: { value: o.glove ? 1 : 0 }, kLin: { value: o.tex && o.tex.colorSpace === T.SRGBColorSpace ? 1 : 0 }, kCol: { value: new T.Color(o.collar || o.sleeve || '#ffffff') } };
+ m.onBeforeCompile = sh => {
+  Object.assign(sh.uniforms, U);
+  sh.vertexShader = 'varying vec3 vKP;\nuniform vec3 kB;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+ vKP = position;
+ { vec3 p = position; float ax = abs(p.x), sg = sign(p.x);
+   float fy = smoothstep(0.85, 0.98, p.y) * (ax < 0.11 ? 1.0 - smoothstep(1.48, 1.56, p.y) : 1.0);
+   if (ax > 0.2 && p.y > 1.25 && p.y < 1.65) { // braço (pose em T): grossura e ombro mais estreito ou largo
+     float s = mix(1.0, kB.y, smoothstep(0.2, 0.32, ax)); transformed.y = 1.435 + (p.y - 1.435) * s; transformed.z = -0.065 + (p.z + 0.065) * s;
+     transformed.x = p.x - sg * 0.2 * (1.0 - kB.x);
+   } else if (p.y < 1.0 && ax < 0.3) { float s = mix(1.0, kB.y, (1.0 - smoothstep(0.88, 1.0, p.y)) * smoothstep(0.09, 0.16, p.y)); float cx = sg * 0.112; transformed.x = cx + (p.x - cx) * s; transformed.z = -0.06 + (p.z + 0.06) * s; }
+   if (p.y > 0.85 && p.y < 1.65 && ax <= 0.2) {
+     float s = mix(1.0, kB.x, fy); transformed.x *= s; transformed.z = -0.016 + (transformed.z + 0.016) * mix(1.0, kB.x, fy * (ax < 0.11 ? 1.0 : 0.7));
+     transformed.z += kB.z * 0.045 * smoothstep(0.0, 0.1, p.z) * max(0.0, 1.0 - abs(p.y - 1.08) / 0.16);
+   }
+ }`);
+  sh.fragmentShader = 'varying vec3 vKP;\nuniform sampler2D kShirt; uniform vec3 kSleeve, kShorts, kSock, kBoot, kGlove, kCol; uniform float kGl, kLin;\n' + sh.fragmentShader
+   .replace('#include <map_fragment>', `#include <map_fragment>
+ { vec3 p = vKP; float ax = abs(p.x); float kit = 0.0; vec3 kc = vec3(0.0);
+   if (p.y < 0.105) { kit = 1.0; kc = kBoot; }
+   else if (p.y < 0.50 && ax < 0.25) { kit = 1.0; kc = kSock; }
+   else if (p.y > 0.60 && p.y < 1.03 && ax < 0.26) { kit = 1.0; kc = kShorts; }
+   else if (p.y >= 1.03 && p.y < 1.60 && ax < 0.235 && !(ax < 0.072 && p.y > 1.49) && !(p.z > 0.0 && ax < 0.045 && p.y > 1.42 + ax * 1.6)) {
+     kit = 1.0; vec2 uvk = vec2(atan(p.x, p.z) / 6.2831853 + 0.5, clamp((p.y - 1.03) / 0.47, 0.0, 1.0));
+     kc = texture2D(kShirt, vec2(uvk.x, uvk.y)).rgb; if (kLin < 0.5) kc = pow(kc, vec3(2.2));
+     if (ax < 0.095 && p.y > 1.47 || p.z > 0.0 && ax < 0.065 && p.y > 1.40 + ax * 1.6) kc = kCol;
+   }
+   else if (ax >= 0.235 && ax < 0.43 && p.y > 1.30 && p.y < 1.62) { kit = 1.0; kc = ax > 0.41 ? kCol : kSleeve; }
+   else if (kGl > 0.5 && ax > 0.66) { kit = 1.0; kc = kGlove; }
+   if (kit > 0.5) diffuseColor.rgb = kc;
+ }`);
+ };
+ m.customProgramCacheKey = () => 'uniforme';
+ return m;
+}
+function mkCorpo(o, body) {
+ const T = THREE, C = CORPO, D = window.ITA_CORPO, box = new T.Group();
+ box.scale.setScalar(C.ESC * (o.alt || 1)); box.position.y = -3.3; body.add(box);
+ const bones = D.bones.map(b => { const o2 = new T.Bone(); o2.name = b.n; o2.position.set(...b.t); o2.quaternion.set(...b.r); o2.scale.set(...b.s); return o2; });
+ D.bones.forEach((b, i) => (b.p < 0 ? box : bones[b.p]).add(bones[i]));
+ const sk = new T.Skeleton(bones, C.inv), LK = o.look || {};
+ const malha = (k, mat) => { const s = new T.SkinnedMesh(C.geo[k], mat); s.bind(sk, new T.Matrix4()); s.frustumCulled = false; s.castShadow = k === 'corpo'; box.add(s); return s; };
+ malha('corpo', matUniforme(o));
+ malha('olhos', new T.MeshStandardMaterial({ map: C.tex.olho, color: '#8a8a8a', roughness: .55 }));
+ const corCab = new T.Color(LK.cc || o.hair || '#1b1b1b');
+ const matCab = new T.MeshStandardMaterial({ map: C.tex.cabelo, color: corCab.clone().multiplyScalar(2.2), roughness: .75, side: T.DoubleSide });
+ malha('sobr', matCab); malha('cilios', new T.MeshStandardMaterial({ color: '#1a120c', roughness: .8, side: T.DoubleSide }));
+ const cab = LK.cab || (o.hs === 1 ? 'raspado' : 'curto'), tipo = cab === 'careca' ? null : cab === 'longo' ? 'cab_longo' : ['raspado', 'black', 'cacheado', 'moicano'].includes(cab) ? 'cab_raspado' : 'cab_curto';
+ if (tipo) malha(tipo, matCab); if (tipo === 'cab_longo') malha('cab_curto', matCab);
+ if (LK.barba && LK.barba !== 'nada') malha('barba', matCab);
+ const r = { box, bones, sk };
+ C.todos.push(r); return r;
+}
+/* copia a pose do boneco guia para os ossos (uma vez por quadro, antes de desenhar) */
+const _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion();
+function poseOsso(bone, pai, D, filho) { // local = inv(W pai) * D * W filho
+ _q1.copy(CORPO.W[pai]).invert().multiply(D).multiply(CORPO.W[filho]); bone.quaternion.copy(_q1);
+}
+function corpoSync(m) {
+ const c = m.corpo; if (!c) return; const B = CORPO.B, W = CORPO.W, bo = c.bones, L = m.legs, A = m.arms;
+ // pernas: legs[0] fica em x negativo = perna direita do modelo
+ for (const [i, s] of [[0, 'r'], [1, 'l']]) {
+  const lp = L[i]; poseOsso(bo[B['thigh_' + s]], B.pelvis, lp.quaternion, B['thigh_' + s]);
+  if (lp.knee) poseOsso(bo[B['calf_' + s]], B['thigh_' + s], lp.knee.quaternion, B['calf_' + s]);
+ }
+ for (const [i, s] of [[0, 'r'], [1, 'l']]) {
+  const ap = A[i], qd = CORPO.QD[s];
+  // braço: D = Rbraço * (gira para baixo)
+  _q2.copy(ap.quaternion).multiply(qd); poseOsso(bo[B['upperarm_' + s]], B['clavicle_' + s], _q2, B['upperarm_' + s]);
+  if (ap.elbow) { // antebraço: local = inv(W braço) * inv(QD) * Rcotovelo * QD * W antebraço
+   _q3.copy(qd).invert().multiply(ap.elbow.quaternion).multiply(qd);
+   _q1.copy(W[B['upperarm_' + s]]).invert().multiply(_q3).multiply(W[B['lowerarm_' + s]]); bo[B['lowerarm_' + s]].quaternion.copy(_q1);
+  }
+ }
+ if (m.body.head) { _q2.copy(m.body.head.quaternion); poseOsso(bo[B.Head], B.neck_01, _q2, B.Head); }
+}
+function corpoSyncTodos() {
+ if (!CORPO.ok) return; const L = CORPO.todos;
+ if (L.length > 160) CORPO.todos = L.filter(r => r.m && r.m.g.parent);
+ for (const r of CORPO.todos) { if (r.m && r.m.g.parent && r.m.g.visible !== false) corpoSync(r.m); }
+}
+
+/* retrato do card: foto do mesmo corpo 3D do jogo, de frente, do peito para cima */
+const FOTO = { pend: new Map() };
+function fotoPronta() {
+ if (FOTO.ok) return true; if (!corpoPrep()) return false;
+ const tx = CORPO.tex; if (![tx.pele, tx.normal, tx.olho, tx.cabelo].every(t => t.image && t.image.complete && t.image.naturalWidth)) {
+  if (!FOTO.esp) { FOTO.esp = setInterval(() => { if (fotoPronta()) { clearInterval(FOTO.esp); fotoTroca(); } }, 120); } return false;
+ }
+ try {
+  const T = THREE, c = document.createElement('canvas'); c.width = c.height = 192;
+  const r = new T.WebGLRenderer({ canvas: c, alpha: true, antialias: true, preserveDrawingBuffer: true }); r.setClearColor(0, 0);
+  const sc = new T.Scene(); sc.add(new T.HemisphereLight('#fff6ea', '#3a4a5a', 1.5));
+  const l1 = new T.DirectionalLight('#ffffff', 2.8); l1.position.set(25, 45, 80); sc.add(l1);
+  const l2 = new T.DirectionalLight('#9fc4ff', .9); l2.position.set(-60, 30, -20); sc.add(l2);
+  const cm = new T.PerspectiveCamera(17, 1, 1, 500); cm.position.set(0, 46.5, 62); cm.lookAt(0, 44.6, 0);
+  Object.assign(FOTO, { r, sc, cm, c, ok: true });
+ } catch (e) { FOTO.falhou = true; }
+ return FOTO.ok;
+}
+function fotoTroca() { // troca os retratos desenhados enquanto o modelo carregava
+ const p = FOTO.pend; FOTO.pend = new Map(); for (const k in ROSTO_C) delete ROSTO_C[k];
+ document.querySelectorAll('img').forEach(im => { const a = p.get(im.getAttribute('src')); if (a) im.src = rostoURL(a[0], a[1]); });
+}
+function fotoCorpo(g, L, px) {
+ if (FOTO.falhou || !fotoPronta()) return false;
+ const T = THREE, body = new T.Group(), cam = L.cam || '#2a6df0', cv = document.createElement('canvas'); cv.width = 64; cv.height = 32;
+ const x = cv.getContext('2d'); x.fillStyle = cam; x.fillRect(0, 0, 64, 32);
+ const tx = new T.CanvasTexture(cv); tx.colorSpace = T.SRGBColorSpace;
+ const r = mkCorpo({ tex: tx, skin: L.pele, hair: L.cc, look: L, sleeve: cam, collar: L.gola || '#ffffff', shorts: '#ffffff', sock: cam }, body);
+ CORPO.todos.pop();
+ const o3 = () => new T.Object3D(), fk = { corpo: r, legs: [o3(), o3()], arms: [o3(), o3()], body: { head: o3() } };
+ fk.arms[0].rotation.z = -.12; fk.arms[1].rotation.z = .12; fk.body.head.rotation.x = -.04; corpoSync(fk);
+ body.rotation.y = -.18; FOTO.sc.add(body); FOTO.r.render(FOTO.sc, FOTO.cm); FOTO.sc.remove(body);
+ g.drawImage(FOTO.c, 0, 0, px, px);
+ body.traverse(o => { if (o.material) o.material.dispose(); }); tx.dispose();
+ return true;
+}
 function rostoURL(L, px) {
  if (!L) return ''; px = px || 96; const k = px + JSON.stringify(L); if (ROSTO_C[k]) return ROSTO_C[k];
- const c = document.createElement('canvas'); c.width = c.height = px; desenhaRosto(c.getContext('2d'), L, px); return (ROSTO_C[k] = c.toDataURL());
+ const c = document.createElement('canvas'); c.width = c.height = px; const g = c.getContext('2d');
+ if (fotoCorpo(g, L, px)) return (ROSTO_C[k] = c.toDataURL());
+ desenhaRosto(g, L, px); const u = c.toDataURL(); if (!FOTO.falhou) FOTO.pend.set(u, [L, px]); return u;
 }
 // janela do editor
 let ED = null;
@@ -713,7 +877,7 @@ function abrirEditor(look, titulo, salvar) {
  audio(); ED = { L: Object.assign(lookPadrao('x'), look || {}), salvar }; $('edT').textContent = titulo || 'Editar jogador'; renderEd(); $('ed').classList.remove('hidden');
 }
 function renderEd() {
- const L = ED.L, cv = $('edCv'), g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height); desenhaRosto(g, L, cv.width);
+ const L = ED.L, cv = $('edCv'), g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height); if (!fotoCorpo(g, L, cv.width)) desenhaRosto(g, L, cv.width);
  const cor = (k, lista) => lista.map(c => `<button class="cor${L[k] === c ? ' on' : ''}" data-k="${k}" data-v="${c}" style="background:${c}" aria-label="cor"></button>`).join('');
  const opc = (k, lista) => lista.map(([v, n]) => `<button class="op${L[k] === v ? ' sel' : ''}" data-k="${k}" data-v="${v}"><img src="${rostoURL(Object.assign({}, L, { [k]: v }), 64)}" alt=""><span>${n}</span></button>`).join('');
  $('edOps').innerHTML = `<span class="l">Cor da pele</span><div class="edr">${cor('pele', PELES)}</div>
@@ -853,7 +1017,7 @@ function kickoff(side) {
  Object.assign(b, { x: W / 2, y: H / 2, vx: 0, vy: 0, h: 0, vh: 0, want: null, last: null, o: k, net: false }); S.rec = [];
  k.x = W / 2 - OFF * (side ? -1 : 1); k.y = H / 2; k.prot = 99;
  /* regra da saída: só quem bate fica dentro do círculo central; os outros esperam fora dele, no próprio campo */
- for (const p of S.P) { if (p === k) continue; const dy = p.y - H / 2, R0 = CCR + 24; if (hyp(p.x - W / 2, dy) < R0) p.x = W / 2 - sgn(p) * Math.sqrt(Math.max(0, R0 * R0 - dy * dy)); } S.restart = { team: side, p: k, x: k.x, y: k.y, t: 0, box: false };
+ for (const p of S.P) { if (p === k) continue; const dy = p.y - H / 2, R0 = CCR + 24; if (hyp(p.x - W / 2, dy) < R0) p.x = W / 2 - sgn(p) * Math.sqrt(Math.max(0, R0 * R0 - dy * dy)); } S.restart = { team: side, p: k, x: k.x, y: k.y, t: 0, box: false, ko: true };
  S.ctrl = side === 0 ? k : meio(0);
  if (NET.host) S.ctrl2 = side === 1 ? k : meio(1);
  S.ph = 'ko'; S.pt = 1.4; S.sp = null; S.koC = 0; setMsg(side === 0 ? 'Sua saída!' : 'Saída deles', 1.3);
@@ -1031,8 +1195,15 @@ function holdOff(p, dt) {
  const d = hyp(tx - b.x, ty - b.y); if (d < 100) { const a = Math.atan2(ty - b.y, tx - b.x); tx = b.x + Math.cos(a) * 100; ty = b.y + Math.sin(a) * 100; }
  seek(p, cl(tx, PR, W - PR), cl(ty, PR, H - PR), spd(p, 190), dt);
 }
+// saída de bola: o time que sai espera no próprio campo até a bola ser tocada
+function holdOwn(p, dt) {
+ const tx = p.team ? Math.max(p.hx, W / 2 + 14) : Math.min(p.hx, W / 2 - 14);
+ if (hyp(tx - p.x, p.hy - p.y) < 8) return steer(p, 0, 0, dt);
+ seek(p, tx, p.hy, spd(p, 120), dt);
+}
 function ai(p, dt) {
  if (S.restart && p.team !== S.restart.team && p.role !== 'gk') return holdOff(p, dt);
+ if (S.restart && S.restart.ko && p.team === S.restart.team && p !== S.restart.p && p.role !== 'gk') return holdOwn(p, dt);
  if (busy(p)) { if (!p.slide) steer(p, 0, 0, dt); return; }
  if (p.lunge > 0) return;
  if (p.role === 'gk') return keeper(p, dt);
@@ -1322,7 +1493,7 @@ function contacts(dt) {
     const pf = p.role === 'gk' ? 0 : p.lunge > 0 ? .07 * (1.35 - p.d.at.def / 100) * (p.team === 0 ? D.fk : 1) : p.team ? .03 : 0;
     if (Math.random() < pf) { foul(p, o, false, false); return; }
     if (S.varFalta && S.varFalta.team !== p.team) S.varFalta = null; if (S.ph === 'play' && p.role !== 'gk' && (p.x - W / 2) * sgn(p) > 0 && Math.random() < .2) S.varFalta = { team: p.team, pos: [o.x, o.y], fr: recRef() };
-    b.o = p; p.prot = p.role === 'gk' ? 99 : .5; p.hold = .9; o.sc = .8; o.stun = p.lunge > 0 ? .6 : .25; b.want = null; b.shot = null; sTackle(); if (p.team === 0 && talvez) talvez(.45, 'desarme'); if (p.team === 0 && p.role !== 'gk') S.ctrl = p; break;
+    b.o = p; p.prot = p.role === 'gk' ? 99 : .5; p.hold = .9; o.sc = .8; o.stun = p.lunge > 0 ? .6 : .35; if (p.role !== 'gk') { const ca = Math.atan2(o.y - p.y, o.x - p.x); p.dir = ca; p.ka = Math.max(p.ka || 0, .12); } b.want = null; b.shot = null; sTackle(); if (p.team === 0 && talvez) talvez(.45, 'desarme'); if (p.team === 0 && p.role !== 'gk') S.ctrl = p; break;
    }
   }
   return;
@@ -1590,11 +1761,14 @@ function update(dt, now) {
  // saída de bola no meio-campo (e outros recomeços com a bola no pé): 6 s para sair jogando, depois toca sozinho
  if (S.restart && !S.restart.box && b.o === S.restart.p && (b.o === S.ctrl || b.o === S.ctrl2)) {
   const r = S.restart, left = 6 - (r.t + dt);
-  if (left < 3 && left > 0 && Math.ceil(left) !== S.koC) { S.koC = Math.ceil(left); setMsg(`Sai com a bola! ${S.koC}`, .9); }
+  if (left < 3 && left > 0 && Math.ceil(left) !== S.koC) { S.koC = Math.ceil(left); setMsg(r.ko ? `Toque a bola! ${S.koC}` : `Sai com a bola! ${S.koC}`, .9); }
   if (left <= 0) { const g = b.o, sd = sgn(g), t = bestPass(g, sd, 0); S.koC = 0; if (t) passTo(g, t); else kick(g, g.x - sd * 160, g.y + rnd(-120, 120), 420, 0); }
  }
  if (S.restart) { const r = S.restart; r.t += dt; if (b.o !== r.p || hyp(r.p.x - r.x, r.p.y - r.y) > 45 || r.t > 6) { if (r.p.prot > 1 && r.p.role !== 'gk') r.p.prot = .3; S.restart = null; } }
  for (const p of S.P) p === S.ctrl ? human(p, dt) : NET.host && p === S.ctrl2 ? asGuest(() => human(p, dt)) : ai(p, dt);
+ // saída de bola é com toque: quem bate não pode sair correndo com a bola
+ if (S.restart && S.restart.ko && b.o === S.restart.p) { const r = S.restart, k = r.p; k.vx = k.vy = 0; k.x = r.x; k.y = r.y;
+  if (k !== S.ctrl && k !== S.ctrl2 && r.t > 1.1) { const sd = sgn(k), t = bestPass(k, sd, 0); if (t) passTo(k, t); else kick(k, k.x - sd * 160, k.y + rnd(-120, 120), 420, 0); } }
  S.press = []; S.rels = [];
  move(dt); ballPhys(dt); if (S.ph === 'play') contacts(dt);
  if (!NET.on && !S.aiSub && S.t > S.dur * .6 && S.ph === 'play') {
@@ -2001,13 +2175,17 @@ function mkBody(o) {
   }
   body.head = hd;
  }
+ let corpo = null;
+ if (!o.img && !o.boneco && corpoPrep()) { body.traverse(x => { if (x.isMesh) x.visible = false; }); corpo = mkCorpo(o, body); }
  if (o.lbl) { const l = labelSprite(o.lbl); l.position.y = o.img ? 69 : 63; body.add(l); }
- return { g, body, legs, arms };
+ const res = { g, body, legs, arms, corpo }; if (corpo) corpo.m = res; return res;
 }
 function playerMesh(p) {
  const k = S.k[p.team], d = p.d, gk = p.role === 'gk';
- return mkBody({ tex: gk ? shirtTex(k.gk, '#111', 's', '#111111', d.n) : shirtTex(k.c1, k.c2, k.p, k.t, d.n), shorts: gk ? '#151515' : k.sh, sock: gk ? '#151515' : k.c1, sleeve: gk ? k.gk : k.c1, collar: gk ? '#111' : (cdist(k.c2, k.c1) > 60 ? k.c2 : '#ffffff'), glove: gk ? '#f4f4f4' : null, skin: d.skin, hair: d.hair, look: d.look, lbl: d.lbl, seed: d.n, cap: d.cap, capC: capCor(k.c1) });
+ return mkBody({ tex: gk ? shirtTex(k.gk, '#111', 's', '#111111', d.n) : shirtTex(k.c1, k.c2, k.p, k.t, d.n), shorts: gk ? '#151515' : k.sh, sock: gk ? '#151515' : k.c1, sleeve: gk ? k.gk : k.c1, collar: gk ? '#111' : (cdist(k.c2, k.c1) > 60 ? k.c2 : '#ffffff'), glove: gk ? '#f4f4f4' : null, skin: d.skin, alt: altura(d), hair: d.hair, look: d.look, lbl: d.lbl, seed: d.n, cap: d.cap, capC: capCor(k.c1) });
 }
+// altura de cada jogador (1,70 m a 1,95 m): sempre a mesma para o mesmo jogador; goleiros e zagueiros tendem a ser mais altos
+function altura(d) { let h = 7; for (const ch of String(d.nome || '') + '#' + d.n + (d.pos || '')) h = Math.imul(h ^ ch.charCodeAt(0), 0x5bd1e995) >>> 0; h ^= h >>> 15; h = Math.imul(h, 0x27d4eb2d) >>> 0; h = (h ^ h >>> 13) >>> 0; const r = h / 4294967296, ps = String(d.pos || ''), b = d.role === 'gk' ? .05 : /^ZAG|Zagueiro/.test(ps) ? .03 : /^(PE|PD|MEI)$|Ponta|Meia/.test(ps) ? -.015 : 0; return cl(.94 + r * .11 + b, .94, 1.08); }
 const capCor = c1 => cdist(c1, '#ffd400') < 140 ? '#1d4dff' : '#ffd400';
 function buildPlayers() {
  if (FLAGM) S.k.forEach((k, t) => { FLAGM[t][0].color.set(k.c1); FLAGM[t][1].color.set(cdist(k.c2, k.c1) > 60 ? k.c2 : '#ffffff'); });
@@ -2066,8 +2244,8 @@ function cerRoster(id) {
 }
 function cerBody(id, d) {
  const k = S && id === S.me ? S.k[0] : S && id === S.op ? S.k[1] : kitFor(id);
- if (d.role === 'gk' && k.gk) return mkBody({ tex: shirtTex(k.gk, '#111', 's', '#111111', d.n), shorts: '#151515', sock: '#151515', sleeve: k.gk, collar: '#111', skin: d.skin, hair: d.hair, look: d.look, lbl: d.lbl, seed: d.n, cap: d.cap, capC: capCor(k.gk) });
- return mkBody({ tex: shirtTex(k.c1, k.c2, k.p, k.t, d.n), shorts: k.sh, sock: k.c1, sleeve: k.c1, collar: cdist(k.c2, k.c1) > 60 ? k.c2 : '#ffffff', skin: d.skin, hair: d.hair, look: d.look, lbl: d.lbl, seed: d.n, cap: d.cap, capC: capCor(k.c1) });
+ if (d.role === 'gk' && k.gk) return mkBody({ tex: shirtTex(k.gk, '#111', 's', '#111111', d.n), shorts: '#151515', sock: '#151515', sleeve: k.gk, collar: '#111', skin: d.skin, alt: altura(d), hair: d.hair, look: d.look, lbl: d.lbl, seed: d.n, cap: d.cap, capC: capCor(k.gk) });
+ return mkBody({ tex: shirtTex(k.c1, k.c2, k.p, k.t, d.n), shorts: k.sh, sock: k.c1, sleeve: k.c1, collar: cdist(k.c2, k.c1) > 60 ? k.c2 : '#ffffff', skin: d.skin, alt: altura(d), hair: d.hair, look: d.look, lbl: d.lbl, seed: d.n, cap: d.cap, capC: capCor(k.c1) });
 }
 function numTex(n, col) { const [c, g] = cnv(256, 128); g.fillStyle = col; g.fillRect(0, 0, 256, 128); g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(0, 100, 256, 28); g.font = '900 96px Nunito,Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(0,0,0,.25)'; g.fillText(n, 132, 62); g.fillStyle = '#fff'; g.fillText(n, 128, 58); return new THREE.CanvasTexture(c); }
 function emojiSprite(e) { const [c, g] = cnv(128, 128); g.font = '96px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e, 64, 70); const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthWrite: false })); s.scale.set(13, 13, 1); return s; }
@@ -2216,6 +2394,55 @@ function animBody(m, x, y, dir, sp, dt, o) {
  m.body.rotation.set(.05 + Math.min(sp, 240) / 240 * .2, Math.sin(ph) * .07 * run, -o.lean);
  if (m.body.head) m.body.head.rotation.set(-.06 - Math.min(sp, 240) / 240 * .12, 0, 0);
 }
+/* carrinho, bote e queda: o quadril é o centro do movimento (desce até o chão, desliza e levanta) */
+const _vq = new THREE.Vector3();
+const ease = t => t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t);
+function quadril(m, rx, ry, rz, hy, hz, e) { // coloca o quadril em (0, hy, hz) com o corpo girado; e mistura com a pose de corrida
+ const a = m.corpo ? m.corpo.box.scale.x / CORPO.ESC : 1, HIP = 28.1 * a - 3.3, b = m.body;
+ const x0 = b.rotation.x, y0 = b.rotation.y, z0 = b.rotation.z, p0 = b.position.y;
+ b.rotation.set(x0 + (rx - x0) * e, y0 + (ry - y0) * e, z0 + (rz - z0) * e);
+ _vq.set(0, HIP, 0).applyEuler(b.rotation);
+ b.position.set(-_vq.x * e, (p0 + HIP) * (1 - e) + hy * e - _vq.y, hz * e - _vq.z);
+}
+const mixR = (o, k, v, e) => { o.rotation[k] += (v - o.rotation[k]) * e; };
+function pernas(m, l0, k0, l1, k1, e) { const L = m.legs; mixR(L[0], 'x', l0, e); mixR(L[1], 'x', l1, e); L[0].rotation.z *= 1 - e; L[1].rotation.z *= 1 - e; if (L[0].knee) { mixR(L[0].knee, 'x', k0, e); mixR(L[1].knee, 'x', k1, e); } }
+function bracos(m, x0, z0, c0, x1, z1, c1, e) { const A = m.arms; mixR(A[0], 'x', x0, e); mixR(A[0], 'z', z0, e); mixR(A[1], 'x', x1, e); mixR(A[1], 'z', z1, e); if (A[0].elbow) { mixR(A[0].elbow, 'x', c0, e); mixR(A[1].elbow, 'x', c1, e); } }
+function disputaPose(m, p, dt, now) {
+ const G = -3.3; // chão
+ // estado da animação (funciona também no replay, que só guarda slide/fall)
+ if (p.slide > 0) { if (p._an !== 'sl') { p._an = 'sl'; p._t = 0; } }
+ else if (p.fall > 0) { if (p._an === 'sl') { p._an = 'lev'; p._t = 0; p._f0 = p.fall; } else if (p._an !== 'lev' && p._an !== 'qd') { p._an = 'qd'; p._t = 0; p._f0 = p.fall; } }
+ else p._an = null;
+ p._t = (p._t || 0) + dt; const t = p._t;
+ if (p._an === 'sl') { // carrinho: desce em 0,12 s e desliza sentado no quadril
+  const e = ease(t / .12), lado = (p.d.n || 0) % 2 ? 1 : -1;
+  quadril(m, -.82, .28 * lado, -.2 * lado, G + 5.5, 4, e);
+  pernas(m, -.62, .04, .18, 1.75, e); // perna da frente esticada rente ao chão; a de trás dobrada por baixo
+  bracos(m, .75, -.55, -.2, -1.25, .75, -.6, e); // uma mão apoia atrás, o outro braço sobe para equilibrar
+  if (m.body.head) m.body.head.rotation.x += (.45 - m.body.head.rotation.x) * e; // olha a bola
+ } else if (p._an === 'lev') { // levanta do carrinho: senta, apoia e fica de pé
+  const u = Math.min(1, t / Math.max(.2, p._f0 || .45)), e = 1 - ease(u);
+  quadril(m, -.82 + .5 * ease(u * 1.6), 0, 0, G + 5.5 + 10 * ease(u * 1.4), 4 - 4 * u, e);
+  pernas(m, -.9, 1.4, .1, 1.6, e); bracos(m, .7, -.5, -.3, .3, .5, -.6, e);
+ } else if (p._an === 'qd') { // levou a rasteira: tropeça, cai para frente amortecendo com as mãos e levanta
+  const f0 = p._f0 || .7, desce = .3, lev = Math.min(.35, f0 * .4), fim = f0 - lev;
+  const cai = ease(t / desce), q = t < desce ? cai : 1, up = t > fim ? ease((t - fim) / lev) : 0;
+  const pq = t > desce && t < desce + .18 ? Math.sin((t - desce) / .18 * Math.PI) * 1.6 : 0; // quique no chão
+  const e = q * (1 - up);
+  quadril(m, 1.42 - .2 * up, 0, Math.sin(p.dir * 3) * .15, G + 6 + pq + 12 * up, 9 * q, e);
+  pernas(m, .35, .5, .15, .9 + .6 * up, e);
+  const ab = -1.5 - .85 * ease((t - desce * .7) / .25) * (1 - up) + .4 * up; bracos(m, ab, -.45, -.7, ab, .45, -.7, e); // braços na frente para amortecer e depois apoiados à frente da cabeça
+  if (m.body.head) m.body.head.rotation.x += (-.55 - m.body.head.rotation.x) * e;
+ } else if (p.lunge > 0) { // bote em pé: abaixa, estica a perna e cutuca a bola
+  const u = 1 - p.lunge / .28, e = Math.sin(Math.min(1, u * 1.25) * Math.PI / 2);
+  quadril(m, .35, -.2, 0, G + 20.5, 4, e);
+  pernas(m, .45, 1.0, -1.3, .08, e); bracos(m, -.4, -.8, -.4, .35, .75, -.4, e);
+ } else if (p.stun > 0) { // perdeu a bola: cambaleia com os braços abertos
+  const w = Math.min(1, p.stun * 2.5);
+  m.body.rotation.z += Math.sin(now * 16) * .16 * w; m.body.rotation.x -= .18 * w;
+  bracos(m, -.5, -.9, -.3, -.2, .9, -.3, w * .8);
+ }
+}
 // chute: recua a perna com o joelho dobrado e solta com o corpo inclinado e os braços abertos
 function kickPose(m, ka) {
  const u = 1 - ka / .25, Lg = m.legs, A = m.arms;
@@ -2239,11 +2466,8 @@ function sync(dt, now) {
   const m = p.m, sp = hyp(p.vx, p.vy); animBody(m, p.x, p.y, p.dir, sp, dt, p);
   m.g.visible = !(pcm && (S.penC.bx - p.x) * pu > 28); // na câmera do pênalti, quem está atrás do batedor não tapa a visão
   if (p.ka > 0) kickPose(m, p.ka);
-  if (p.lunge > 0) m.body.rotation.x = .85;
   if (p.burst > 0) m.body.rotation.y = Math.sin(now * 30) * .5;
-  if (p.slide > 0) { m.body.rotation.x = -1.2; m.body.position.y = 3; m.legs[0].rotation.x = -.9; m.legs[1].rotation.x = -.5; if (m.legs[1].knee) { m.legs[0].knee.rotation.x = .1; m.legs[1].knee.rotation.x = 1.3; } m.arms[0].rotation.x = m.arms[1].rotation.x = -1.1; }
-  else if (p.fall > 0) { m.body.rotation.x = 1.35; m.body.position.y = 2; }
-  else if (p.stun > 0) m.body.rotation.z = Math.sin(now * 22) * .18;
+  disputaPose(m, p, dt, now);
   if (S.ph === 'goal' && p.team === S.lastGoal && p.role !== 'gk') { m.arms[0].rotation.x = m.arms[1].rotation.x = -2.6; }
   if (S.ph === 'goal' && S.cel && S.cel.p === p) celPose(m, S.cel);
   if (p.dv) { m.g.rotation.y = sgn(p) > 0 ? Math.PI / 2 : -Math.PI / 2; /* no pulo ele fica sempre de frente para o campo: cai de lado, nunca para frente/trás */
@@ -2452,8 +2676,8 @@ function loop(ts, once) {
  if (S && run && !paused) { const n = Math.ceil(dt / .017); for (let i = 0; i < n && run; i++) update(dt / n, now); if (S && run) { const c = clockTxt(); if (c !== ck) { ck = c; $('clk').textContent = c; } btns(); } }
  if (NET.host && S && NET.dr) netHostTx(now);
  if (NET.guest && S) netGuestFrame(dt, now);
- if (S && R && S.ph === 'cer' && CER) { cerTick(dt, now); R.render(scene, cam); drawOv(); }
- else if (S && R && refM && S.P[0] && S.P[0].m) { sync(dt, now); R.render(scene, cam); drawOv(); }
+ if (S && R && S.ph === 'cer' && CER) { cerTick(dt, now); corpoSyncTodos(); R.render(scene, cam); drawOv(); }
+ else if (S && R && refM && S.P[0] && S.P[0].m) { sync(dt, now); corpoSyncTodos(); R.render(scene, cam); drawOv(); }
  if (!once) requestAnimationFrame(loop);
 }
 /* Ita FC27 — hino, torcida e narração.
@@ -2734,7 +2958,17 @@ function onSave(gk) { if (gk.team === 0) { narrate('defNossa'); palmasLongas(1.2
 function onMiss(p) { if (!p) return; narrate('fora'); if (p.team === 0) uhh(); }
 function onPause() { if (S && S.ph === 'hino') { pararHino(); S.pt = 0; } }
 
-window.ita = { get S() { return S; }, rosto: (L, px) => rostoURL(L, px), get lendas() { return lendas(); }, falta(a, b, s, bh) { foul(a, b, s, bh); }, gol(t) { goal(t); }, passa(a, b) { passTo(a, b); }, fimTorneio(top) { startCer({ top, nome: 'Teste' }, () => {}); }, get dbg() { return { cam, R, scene }; }, luz(m) { LIGHT.mode = ""; setLight(m); }, get voz() { return VOZ; }, narra(k, v) { narrate(k, v); }, canto: t => cantoNome(t), step(t) { for (let i = 0; i < t / .017; i++) if (S) update(.017, performance.now()); return clockTxt(); },
+window.ita = { get S() { return S; }, bt: L => BIOTIPOS.indexOf(biotipo(L)),
+ posa(tipo, t, ang) { // teste: foto de lado de uma pose de disputa
+  if (!fotoPronta()) return ''; const T = THREE, m = mkBody({ tex: shirtTex('#d62828', '#fff', 's', '#fff', 7), shorts: '#fff', sock: '#d62828', sleeve: '#d62828', collar: '#fff', skin: '#c68642', look: lookPadrao('x7') });
+  const p = { d: { n: 7 }, dir: 0, ph: 0, slide: 0, fall: 0, lunge: 0, stun: 0 }; if (tipo === 'lev') { p.slide = 1; animBody(m, W / 2, H / 2, 0, 0, .016, p); disputaPose(m, p, .2, 0); p.slide = 0; p.fall = .45; }
+  else p[tipo] = tipo === 'fall' ? .7 : tipo === 'lunge' ? .28 - t : 1;
+  animBody(m, W / 2, H / 2, 0, tipo === 'lunge' ? 300 : 0, .016, p); m.g.position.set(0, 0, 0); m.g.rotation.y = ang == null ? Math.PI / 2 : ang; disputaPose(m, p, tipo === 'lunge' ? .016 : t, 0); corpoSync(m);
+  const c = FOTO.cm, sv = c.position.clone(); FOTO.r.setSize(360, 240, false); c.aspect = 1.5; c.fov = 40; c.position.set(0, 22, 110); c.lookAt(0, 16, 0); c.updateProjectionMatrix();
+  const ch = new T.Mesh(new T.PlaneGeometry(200, 200), new T.MeshStandardMaterial({ color: '#2f8a3a' })); ch.rotation.x = -Math.PI / 2; ch.position.y = -3.3; FOTO.sc.add(ch); FOTO.sc.add(m.g);
+  FOTO.r.render(FOTO.sc, c); const u = FOTO.c.toDataURL(); FOTO.sc.remove(m.g); FOTO.sc.remove(ch);
+  FOTO.r.setSize(192, 192, false); c.aspect = 1; c.fov = 17; c.position.copy(sv); c.lookAt(0, 44.6, 0); c.updateProjectionMatrix(); return u;
+ }, rosto: (L, px) => rostoURL(L, px), get lendas() { return lendas(); }, falta(a, b, s, bh) { foul(a, b, s, bh); }, gol(t) { goal(t); }, passa(a, b) { passTo(a, b); }, fimTorneio(top) { startCer({ top, nome: 'Teste' }, () => {}); }, get dbg() { return { cam, R, scene }; }, luz(m) { LIGHT.mode = ""; setLight(m); }, get voz() { return VOZ; }, narra(k, v) { narrate(k, v); }, canto: t => cantoNome(t), step(t) { for (let i = 0; i < t / .017; i++) if (S) update(.017, performance.now()); return clockTxt(); },
  // testes: um quadro completo (simulação + rede + desenho) sem depender do requestAnimationFrame
  frame(dt) { const ts = (last || performance.now()) + dt * 1000; loop.call(null, ts, true); } };
 // o app Android só aplica atualização baixada quando o menu está na tela
