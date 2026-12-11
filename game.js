@@ -2947,7 +2947,7 @@ function finishMatch() {
  if (S.fim) return; S.fim = true; run = false; ambOff(); const [a, c] = S.score, ctx = S.ctx, me = S.me, op = S.op;
  if (NET.host) netR({ t: 'end', sc: S.score, pk: S.pk || null });
  const pk = S.pk; if (a > c || (pk && pk[0] > pk[1])) rec.w++; else if (a < c || pk) rec.l++; else rec.e++; saveOpt(); show(['so'], false);
- let cerInfo = null, title = a > c ? 'VOCÊ VENCEU!' : a < c ? 'Quase lá!' : 'EMPATE!', emo = a > c ? '🏆' : a < c ? '💪' : '🤝', msg = a > c ? `Parabéns${opt.p1.nm ? ', ' + opt.p1.nm : ''}! Você é um craque!` : a < c ? 'Treine mais um pouquinho e tente de novo!' : 'Foi um jogão!', btn = 'Jogar de novo';
+ let cerInfo = null, title = a > c ? 'VOCÊ VENCEU!' : a < c ? 'Quase lá!' : 'EMPATE!', emo = a > c ? '🏆' : a < c ? '💪' : '🤝', msg = a > c ? 'Parabéns! Você é um craque!' : a < c ? 'Treine mais um pouquinho e tente de novo!' : 'Foi um jogão!', btn = 'Jogar de novo';
  endGo = () => startMatch(me, op, ctx);
  if (pk) { const w = pk[0] > pk[1]; title = w ? 'VENCEU NOS PÊNALTIS!' : 'Perdeu nos pênaltis'; emo = w ? '🥅' : '💪'; msg = `Pênaltis: ${pk[0]} x ${pk[1]}. ` + (w ? 'Que pontaria!' : 'Na próxima vai!'); }
  let ouro = null; const hat = bolaDoJogo();
@@ -2970,7 +2970,7 @@ function finishMatch() {
  }
  if (hat) msg += ` ⚽ ${hat.nome} fez ${hat.n} gols e levou a bola do jogo!`;
  const fim = () => {
- if (title.includes('CAMPEÃO')) speak(`${opt.p1.nm ? opt.p1.nm + ', você' : 'Você'} é campeão!`); else if (a > c && !cerInfo) speak(opt.p1.nm ? `Parabéns ${opt.p1.nm}!` : 'Parabéns!');
+ if (title.includes('CAMPEÃO')) speak('Você é campeão!'); else if (a > c && !cerInfo) speak('Parabéns!');
  $('eEmo').textContent = emo; $('eT').textContent = title; $('eM').textContent = msg; $('eGo').textContent = btn;
  $('eS').innerHTML = placarHTML(TB[me], TB[op], a, c, pk ? `pênaltis ${pk[0]} x ${pk[1]}` : 'FIM DE JOGO'); $('eEst').innerHTML = estHTML(0);
  const ganhou = moedasJogo(a, c, pk, title.includes('CAMPEÃO'));
