@@ -2372,6 +2372,9 @@ const CER_T = [.3, 5.7, 11.1], CER_TACA = 16.8;
 function mkPresidente() { return mkBody({ tex: shirtTex('#1d2433', '#1d2433', 's', '#1d2433', ''), shorts: '#1d2433', sock: '#1d2433', sleeve: '#1d2433', collar: '#ffffff', boot: '#111', skin: '#e0b48c', hair: '#8a8a8a', look: { pele: '#e0b48c', cab: 'curto', cc: '#9a9a9a', barba: 'nada', bt: 1, olho: 'p', boca: 'p', pr: { pe: 1, cab: 1 } }, alt: 1.01 }); }
 // onde o jogador para e recebe a medalha (do lado direito do pódio)
 const medPt = P => ({ x: P.x + P.w / 2 + 16, z: 34 });
+// ponto entre as duas mãos do modelo 3D (posição real dos ossos), para a taça e a bola ficarem nas mãos
+const _mA = new THREE.Vector3(), _mB = new THREE.Vector3();
+function maosMeio(m) { const c = m && m.corpo; if (!c || !c.M) return null; const B = c.M.B, a = c.bones[B.hand_l], b = c.bones[B.hand_r]; if (!a || !b) return null; a.getWorldPosition(_mA); b.getWorldPosition(_mB); return _mA.add(_mB).multiplyScalar(.5); }
 function startCer(info, fim) {
  const T = THREE; S.ph = 'cer'; S.cf = S.cf || [];
  pRoot.visible = false; ballM.visible = ringM.visible = coneM.visible = arrowG.visible = tgtM.visible = false;
@@ -2457,7 +2460,7 @@ function cerTick(dt, now) {
     const w = Math.sin(now * 14 + j); A[0].rotation.x = A[1].rotation.x = -1.35; A[0].rotation.z = -.25 - w * .22; A[1].rotation.z = .25 + w * .22; if (A[0].elbow) A[0].elbow.rotation.x = A[1].elbow.rotation.x = -.5;
    } else if (st === 3) { // campeão: festa e taça
     if (b.cap) { const u = cl((t - T3 - .5) / .9, 0, 1); A[0].rotation.x = A[1].rotation.x = -1.2 - u * 1.75; A[0].rotation.z = -.28; A[1].rotation.z = .28; if (A[0].elbow) A[0].elbow.rotation.x = A[1].elbow.rotation.x = -.7 * (1 - u);
-     C.tr.scale.setScalar(Math.min(1, (t - T3 - .1) / .3) * 1.15 || .001); C.tr.position.set(b.x, jy + 34 + u * 34, 9 * (1 - u) + 1); C.tr.rotation.y = Math.sin(now * 2) * .3; }
+     C.tr.scale.setScalar(Math.min(1, (t - T3 - .1) / .3) * 1.15 || .001); { const mm = maosMeio(m); if (mm) C.tr.position.set(mm.x, mm.y - 12, mm.z); else C.tr.position.set(b.x, jy + 34 + u * 34, 9 * (1 - u) + 1); } C.tr.rotation.y = Math.sin(now * 2) * .3; }
     else if (j % 2) celPose(m, { k: j === 1 ? 'danca' : 'robo', t: t - T3, a: 1 });
     else { A[0].rotation.x = A[1].rotation.x = -2.8; A[0].rotation.z = -.3 + Math.sin(now * 9) * .2; A[1].rotation.z = .3 - Math.sin(now * 9) * .2; }
    } else { A[0].rotation.x = A[1].rotation.x = -2.6; A[0].rotation.z = -.35; A[1].rotation.z = .35; }
@@ -2513,7 +2516,7 @@ function premTick(dt, now) {
   A[1].rotation.x = -1.3 - u * 1.4; A[1].rotation.z = .12 + u * (.35 + w * .25); if (A[1].elbow) A[1].elbow.rotation.x = -.7 * (1 - u) - .25 * u;
   pos(XF - 8.5 * a * u, (36 - 6 * u) * a, Z + 11 - u * 8);
   const w2 = Math.sin(now * 14); PA[0].rotation.x = PA[1].rotation.x = -1.35; PA[0].rotation.z = -.25 - w2 * .22; PA[1].rotation.z = .25 + w2 * .22; if (PA[0].elbow) PA[0].elbow.rotation.x = PA[1].elbow.rotation.x = -.5; }
- else { const u = cl((t - 4.2) / .6, 0, 1); fr(A, -1.3 - u * 1.6, -.7 * (1 - u)); pos(XF, 36 * a + u * 30 * a, Z + 11 - u * 9);
+ else { const u = cl((t - 4.2) / .6, 0, 1), mm = maosMeio(m); fr(A, -1.3 - u * 1.6, -.7 * (1 - u)); if (mm) pos(mm.x, mm.y + 4, mm.z); else pos(XF, 36 * a + u * 30 * a, Z + 11 - u * 9);
   const w = Math.sin(now * 14); PA[0].rotation.x = PA[1].rotation.x = -1.35; PA[0].rotation.z = -.25 - w * .22; PA[1].rotation.z = .25 + w * .22; if (PA[0].elbow) PA[0].elbow.rotation.x = PA[1].elbow.rotation.x = -.5; }
  B.rotation.y += dt * (t > 4.2 && C.ouro ? 2.5 : t > 4.2 ? 0 : .6);
  if (t > 3.3 && !C.fala) { C.fala = 1; const I = C.info;
