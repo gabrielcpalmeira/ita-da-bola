@@ -471,6 +471,18 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
 .opb{flex:none;display:flex;align-items:center;gap:6px;height:44px;border:0;border-radius:22px;padding:0 14px;background:var(--pn,#ffffff20);box-shadow:inset 0 0 0 2px var(--pb,#ffffff40);font:800 13px Nunito,sans-serif;color:#fff;margin-left:auto;max-width:42vw;white-space:nowrap;overflow:hidden}
 .opb span:first-child{font-size:18px}
 .top .opb+.go{margin-left:0}
+
+/* repaginação geral: gramado listrado em todas as telas de menu */
+#pick,#comp,#hub,#cria,#eqp,#mer,#onl,#opc,#end{background:repeating-linear-gradient(170deg,#ffffff00 0 46px,#ffffff08 46px 92px),radial-gradient(ellipse at 50% 120%,#2aa04a 0,#135c2b 40%,#0b3a1c 72%,#0b1f14 100%)}
+.compw{max-width:1040px}
+.compw .modes.cgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.cgrid .mode{flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:4px;padding:12px 8px;min-height:118px;border-radius:18px}
+.cgrid .mode::before{left:0;right:0;top:auto;bottom:0;width:auto;height:4px}
+.cgrid .mode .ic{font-size:34px;width:auto;line-height:1}
+.cgrid .mode small{font-size:11px;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.compw .modes.csalv{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+@media (max-width:700px){.compw .modes.cgrid{grid-template-columns:1fr 1fr}}
+.top h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 </style>
 </head>
 <body>
@@ -558,7 +570,7 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
 
 <div class="screen hidden" id="comp">
  <div class="top"><button class="back" id="compBack" aria-label="Voltar">←</button><h2>Competições</h2></div>
- <div class="compw"><span class="l">Suas competições salvas</span><div id="compL" class="modes"></div><span class="l">Começar uma nova</span><div id="compN" class="modes"></div></div>
+ <div class="compw"><div id="compS"><span class="l">Continuar</span><div id="compL" class="modes csalv"></div></div><span class="l">Começar uma nova</span><div id="compN" class="modes cgrid"></div></div>
 </div>
 <div class="screen hidden" id="cria">
  <div class="top"><button class="back" id="crBack" aria-label="Voltar">←</button><h2 id="crT">Criar time</h2></div>
