@@ -713,38 +713,62 @@ const ROSTO_C = {};
    O modelo (Quaternius, CC0) vem em corpo3d.js. As animações continuam sendo as do jogo: o "boneco guia" invisível
    (pernas, joelhos, braços e cotovelos) é calculado como antes e a pose dele é copiada para os ossos do modelo. */
 const CORPO = { ok: false, ESC: 29.6, todos: [] };
-function corpoPrep() {
- if (CORPO.ok || CORPO.falhou || !window.ITA_CORPO) return CORPO.ok;
- try {
-  const T = THREE, D = window.ITA_CORPO, raw = atob(D.bin), buf = new ArrayBuffer(raw.length), u8 = new Uint8Array(buf);
-  for (let i = 0; i < raw.length; i++) u8[i] = raw.charCodeAt(i);
-  const geo = {};
-  for (const k in D.meshes) {
-   const m = D.meshes[k], g = new T.BufferGeometry();
-   g.setAttribute('position', new T.BufferAttribute(new Float32Array(buf, m.pos, m.nv * 3), 3));
+function modeloPrep(D, base) { // monta geometrias, esqueleto de repouso e texturas de um modelo
+ const T = THREE, raw = atob(D.bin), buf = new ArrayBuffer(raw.length), u8 = new Uint8Array(buf);
+ for (let i = 0; i < raw.length; i++) u8[i] = raw.charCodeAt(i);
+ const tl = new T.TextureLoader(), tx = (u, srgb) => { const t = tl.load(u); if (srgb) t.colorSpace = T.SRGBColorSpace; t.flipY = false; return t; };
+ const tex = {}; for (const k in D.tex) tex[k] = tx(D.tex[k], k !== 'normal');
+ const lista = base ? [['base', D]] : Object.entries(D.mods);
+ const R = {};
+ for (const [nome, md] of lista) {
+  const geo = {}, f32 = (o, n, q) => { const a = new Int16Array(buf, o, n), r = new Float32Array(n); for (let i = 0; i < n; i++) r[i] = a[i] / q; return r; };
+  for (const k in md.meshes) {
+   const m = md.meshes[k], g = new T.BufferGeometry();
+   const pos = new T.BufferAttribute(m.pq ? f32(m.pos, m.nv * 3, m.pq) : new Float32Array(buf, m.pos, m.nv * 3), 3);
+   g.setAttribute('position', pos);
    g.setAttribute('normal', new T.BufferAttribute(new Int8Array(buf, m.nor, m.nv * 3), 3, true));
-   g.setAttribute('uv', new T.BufferAttribute(new Float32Array(buf, m.uv, m.nv * 2), 2));
+   g.setAttribute('uv', m.uq ? new T.BufferAttribute(new Uint16Array(buf, m.uv, m.nv * 2), 2, true) : new T.BufferAttribute(new Float32Array(buf, m.uv, m.nv * 2), 2));
    g.setAttribute('skinIndex', new T.BufferAttribute(new Uint8Array(buf, m.jo, m.nv * 4), 4));
    g.setAttribute('skinWeight', new T.BufferAttribute(new Uint8Array(buf, m.we, m.nv * 4), 4, true));
+   // kp: posição equivalente no modelo base (o uniforme é pintado por ela)
+   if (k === 'corpo') g.setAttribute('kp', m.kp != null ? new T.BufferAttribute(f32(m.kp, m.nv * 3, m.pq), 3) : pos);
    g.setIndex(new T.BufferAttribute(new Uint16Array(buf, m.idx, m.ni), 1));
    g.computeBoundingSphere(); geo[k] = g;
   }
-  const ibm = new Float32Array(buf, D.ibm, D.bones.length * 16), inv = D.bones.map((_, i) => new T.Matrix4().fromArray(ibm, i * 16));
-  // orientação de cada osso na pose de repouso, no espaço do modelo
-  const W = [], P = [];
-  D.bones.forEach((b, i) => { const q = new T.Quaternion(...b.r); W[i] = b.p < 0 ? q : W[b.p].clone().multiply(q); });
-  const idx = n => D.bones.findIndex(b => b.n === n);
-  const B = {}; for (const n of ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'Head', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r', 'clavicle_l', 'clavicle_r', 'upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r', 'hand_l', 'hand_r']) B[n] = idx(n);
-  // braço caído ao lado do corpo: gira a pose em T para baixo
-  const QD = { l: new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), -1.36), r: new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), 1.36) };
-  const tl = new T.TextureLoader(), tx = (u, srgb) => { const t = tl.load(u); if (srgb) t.colorSpace = T.SRGBColorSpace; t.flipY = false; return t; };
-  Object.assign(CORPO, { geo, inv, W, B, QD, tex: { pele: tx(D.tex.pele, 1), normal: tx(D.tex.normal), olho: tx(D.tex.olho, 1), cabelo: tx(D.tex.cabelo, 1) }, ok: true });
+  const bonesD = md.bones, ibm = new Float32Array(buf, md.ibm, bonesD.length * 16), inv = bonesD.map((_, i) => new T.Matrix4().fromArray(ibm, i * 16));
+  const W = []; bonesD.forEach((b, i) => { const q = new T.Quaternion(...b.r); W[i] = b.p < 0 ? q : W[b.p].clone().multiply(q); });
+  const idx = n => bonesD.findIndex(b => b.n === n), B = {};
+  for (const n of ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'Head', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r', 'clavicle_l', 'clavicle_r', 'upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r', 'hand_l', 'hand_r']) B[n] = idx(n);
+  // braço caído ao lado do corpo: gira a pose em T para baixo (no gordinho o braço fica um pouco mais aberto)
+  const qa = nome === 'gordo' ? 1.2 : 1.36, QD = { l: new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), -qa), r: new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), qa) };
+  R[nome] = { nome, base, bones: bonesD, geo, inv, W, B, QD, h: md.h || 1.81, hh: md.hh || 1.6, hip: md.hip || .971,
+   tex: base ? tex : { pele: tex[md.pele], olho: tex.olho, sobr: tex.sobr, cilios: tex.cilios, cab_curto: tex.cab_curto, cab_raspado: tex.cab_raspado, cab_afro: tex.cab_afro },
+   ref: base ? PELE_REF : D.peleRef[md.pele] };
+ }
+ return { R, tex };
+}
+function corpoPrep() {
+ if (CORPO.ok || CORPO.falhou || !window.ITA_CORPO) return CORPO.ok;
+ try {
+  const b = modeloPrep(window.ITA_CORPO, true), M = b.R.base;
+  CORPO.mod = { base: M }; CORPO.txs = Object.values(b.tex);
+  Object.assign(CORPO, { geo: M.geo, inv: M.inv, W: M.W, B: M.B, QD: M.QD, tex: M.tex, ok: true });
+  if (window.ITA_CORPO_MH) { try { const x = modeloPrep(window.ITA_CORPO_MH, false); Object.assign(CORPO.mod, x.R); CORPO.txs.push(...Object.values(x.tex)); } catch (e) { console.warn('corpos extras', e); } }
  } catch (e) { CORPO.falhou = true; console.warn('corpo 3D', e); }
  return CORPO.ok;
 }
+// qual modelo de corpo o jogador usa: o base (com os 4 tipos físicos) ou um dos corpos extras
+function modeloDe(L) {
+ const md = CORPO.mod || {}; if (L.md) return md[L.md] || md.base; if (CORPO.forca && md.baixo) return md[CORPO.forca[(L.olho || '').length % CORPO.forca.length]] || md.base;
+ if (!md.baixo || (L.barba && L.barba !== 'nada') || L.cab === 'longo') return md.base;
+ let h = 3; for (const ch of [L.pele, L.cab, L.cc, L.olho, L.boca, L.alt, L.bt, 'md'].join('#')) h = Math.imul(h ^ ch.charCodeAt(0), 0x2c1b3c6d) >>> 0; h = (h ^ h >>> 15) >>> 0;
+ const r = h % 100;
+ if (L.alt) return L.alt >= 191 && r < 45 ? md.alto : L.alt <= 171 && r < 45 ? md.baixo : md.base;
+ return r < 8 ? md.baixo : r < 16 ? md.alto : r < 21 ? md.veterano : md.base;
+}
 // cor de referência da textura de pele clara: as outras peles são essa textura multiplicada
 const PELE_REF = [233, 186, 156];
-function corPele(hex) { const c = new THREE.Color(hex); c.r = Math.min(1.3, c.r * 255 / PELE_REF[0]); c.g = Math.min(1.3, c.g * 255 / PELE_REF[1]); c.b = Math.min(1.3, c.b * 255 / PELE_REF[2]); return c; }
+function corPele(hex, ref) { const R = ref || PELE_REF, c = new THREE.Color(hex); c.r = Math.min(1.3, c.r * 255 / R[0]); c.g = Math.min(1.3, c.g * 255 / R[1]); c.b = Math.min(1.3, c.b * 255 / R[2]); return c; }
 /* uniforme pintado no corpo pela posição de cada ponto na pose de repouso (metros, pés em 0, de frente para +Z) */
 /* tipo físico: magro, normal, atlético ou forte (tronco, braços/pernas, barriga, músculo aparente).
    Sai do visual do jogador, então o card e o campo mostram o mesmo corpo. */
@@ -752,14 +776,14 @@ const BIOTIPOS = [[.76, .72, 0, .15], [.87, .84, 0, .45], [.95, .94, 0, .8], [1.
 function biotipo(L) { if (L.bt != null && BIOTIPOS[L.bt]) return BIOTIPOS[L.bt]; let h = 99; for (const ch of [L.pele, L.cab, L.cc, L.barba, L.olho, L.boca].join('|')) h = Math.imul(h ^ ch.charCodeAt(0), 0x5bd1e995) >>> 0; h ^= h >>> 15; h = Math.imul(h, 0x27d4eb2d) >>> 0; h = (h ^ h >>> 13) >>> 0; return BIOTIPOS[h % 4]; }
 // pernas (1 = normal, menor = mais curtas) e cabeça; sai do visual, então card e campo batem
 function proporcao(L) { if (L.pr) return L.pr; let h = 7; for (const ch of [L.pele, L.cab, L.cc, L.barba, L.olho, L.boca, L.alt, L.bt].join('/')) h = Math.imul(h ^ ch.charCodeAt(0), 0x45d9f3b) >>> 0; h = (h ^ h >>> 16) >>> 0; return { pe: [1, 1, 1, .93, .87][h % 5], cab: [1, .95, 1.05][(h >>> 5) % 3] }; }
-function matUniforme(o) {
- const T = THREE, m = new T.MeshStandardMaterial({ map: CORPO.tex.pele, normalMap: CORPO.tex.normal, roughness: .62, metalness: 0, color: corPele(o.skin || '#c68642') });
- const bt = biotipo(o.look || {}); m.normalScale.setScalar(bt[3]);
+function matUniforme(o, M) {
+ M = M || CORPO.mod.base; const T = THREE, m = new T.MeshStandardMaterial({ map: M.tex.pele, normalMap: M.tex.normal || null, roughness: .62, metalness: 0, color: corPele(o.skin || '#c68642', M.ref) });
+ const bt = M.base ? biotipo(o.look || {}) : [1, 1, 0, .4]; m.normalScale.setScalar(bt[3]);
  const U = { kB: { value: new T.Vector3(bt[0], bt[1], bt[2]) }, kShirt: { value: o.tex }, kSleeve: { value: new T.Color(o.sleeve || '#ffffff') }, kShorts: { value: new T.Color(o.shorts || '#ffffff') }, kSock: { value: new T.Color(o.sock || '#ffffff') }, kBoot: { value: new T.Color(o.boot || '#111111') }, kGlove: { value: new T.Color(o.glove || '#000000') }, kGl: { value: o.glove ? 1 : 0 }, kLin: { value: o.tex && o.tex.colorSpace === T.SRGBColorSpace ? 1 : 0 }, kCol: { value: new T.Color(o.collar || o.sleeve || '#ffffff') } };
  m.onBeforeCompile = sh => {
   Object.assign(sh.uniforms, U);
-  sh.vertexShader = 'varying vec3 vKP;\nuniform vec3 kB;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
- vKP = position;
+  sh.vertexShader = 'varying vec3 vKP;\nuniform vec3 kB;\nattribute vec3 kp;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+ vKP = kp;
  { vec3 p = position; float ax = abs(p.x), sg = sign(p.x);
    float fy = smoothstep(0.85, 0.98, p.y) * (ax < 0.11 ? 1.0 - smoothstep(1.48, 1.56, p.y) : 1.0);
    if (ax > 0.2 && p.y > 1.25 && p.y < 1.65) { // braço (pose em T): grossura e ombro mais estreito ou largo
@@ -787,48 +811,59 @@ function matUniforme(o) {
    if (kit > 0.5) diffuseColor.rgb = kc;
  }`);
  };
- m.customProgramCacheKey = () => 'uniforme';
+ m.customProgramCacheKey = () => 'uniforme' + (M.tex.normal ? 'n' : '');
  return m;
 }
 function mkCorpo(o, body) {
- const T = THREE, C = CORPO, D = window.ITA_CORPO, box = new T.Group();
- box.scale.setScalar(C.ESC * (o.alt || 1)); box.position.y = -3.3; body.add(box);
+ const T = THREE, C = CORPO, LK0 = o.look || {}, M = modeloDe(LK0), D = M, box = new T.Group();
+ // corpos extras: altura real do jogador quando conhecida; senão a do próprio corpo, limitada a 1,66–1,95 m
+ const k = M.base ? (o.alt || 1) : LK0.alt ? LK0.alt / 100 / M.h : cl(cl(M.h, 1.66, 1.95) * (o.alt || 1), 1.62, 2.02) / M.h;
+ box.scale.setScalar(C.ESC * k); box.position.y = -3.3; body.add(box);
  const bones = D.bones.map(b => { const o2 = new T.Bone(); o2.name = b.n; o2.position.set(...b.t); o2.quaternion.set(...b.r); o2.scale.set(...b.s); return o2; });
  D.bones.forEach((b, i) => (b.p < 0 ? box : bones[b.p]).add(bones[i]));
  // proporções: alguns jogadores com pernas mais curtas e cabeça um pouco maior ou menor
  let dy = 0;
- { const pr = proporcao(o.look || {}), id = n => D.bones.findIndex(b => b.n === n), pe = bones[id('pelvis')], ft = bones[id('foot_r')];
+ if (M.base) { const pr = proporcao(o.look || {}), id = n => D.bones.findIndex(b => b.n === n), pe = bones[id('pelvis')], ft = bones[id('foot_r')];
    if (pr.pe < 1 && pe && ft) { const v = new T.Vector3(), f0 = ft.getWorldPosition(new T.Vector3()).y;
      for (const sd of ['l', 'r']) { const c = bones[id('calf_' + sd)], f = bones[id('foot_' + sd)]; if (c) c.position.multiplyScalar(pr.pe); if (f) f.position.multiplyScalar(pr.pe); }
      dy = ft.getWorldPosition(new T.Vector3()).y - f0; pe.getWorldPosition(v); v.y -= dy; pe.position.copy(pe.parent.worldToLocal(v)); }
    const hd = bones[id('Head')]; if (hd && pr.cab !== 1) hd.scale.multiplyScalar(pr.cab); }
- const sk = new T.Skeleton(bones, C.inv), LK = o.look || {};
- const malha = (k, mat) => { const s = new T.SkinnedMesh(C.geo[k], mat); s.bind(sk, new T.Matrix4()); s.frustumCulled = false; s.castShadow = k === 'corpo'; box.add(s); return s; };
- malha('corpo', matUniforme(o));
- malha('olhos', new T.MeshStandardMaterial({ map: C.tex.olho, color: '#8a8a8a', roughness: .55 }));
- const corCab = new T.Color(LK.cc || o.hair || '#1b1b1b');
- const matCab = new T.MeshStandardMaterial({ map: C.tex.cabelo, color: corCab.clone().multiplyScalar(2.2), roughness: .75, side: T.DoubleSide });
- malha('sobr', matCab); malha('cilios', new T.MeshStandardMaterial({ color: '#1a120c', roughness: .8, side: T.DoubleSide }));
- const cab = LK.cab || (o.hs === 1 ? 'raspado' : 'curto'), tipo = cab === 'careca' ? null : cab === 'longo' ? 'cab_longo' : ['raspado', 'black', 'cacheado', 'moicano'].includes(cab) ? 'cab_raspado' : 'cab_curto';
- if (tipo) malha(tipo, matCab); if (tipo === 'cab_longo') malha('cab_curto', matCab);
- if (LK.barba && LK.barba !== 'nada') malha('barba', matCab);
- const r = { box, bones, sk, dy };
+ const sk = new T.Skeleton(bones, M.inv), LK = o.look || {};
+ const malha = (k, mat) => { if (!M.geo[k]) return null; const s = new T.SkinnedMesh(M.geo[k], mat); s.bind(sk, new T.Matrix4()); s.frustumCulled = false; s.castShadow = k === 'corpo'; box.add(s); return s; };
+ malha('corpo', matUniforme(o, M));
+ const corCab = new T.Color(LK.cc || o.hair || '#1b1b1b'), cab = LK.cab || (o.hs === 1 ? 'raspado' : 'curto');
+ if (M.base) {
+  malha('olhos', new T.MeshStandardMaterial({ map: M.tex.olho, color: '#8a8a8a', roughness: .55 }));
+  const matCab = new T.MeshStandardMaterial({ map: M.tex.cabelo, color: corCab.clone().multiplyScalar(2.2), roughness: .75, side: T.DoubleSide });
+  malha('sobr', matCab); malha('cilios', new T.MeshStandardMaterial({ color: '#1a120c', roughness: .8, side: T.DoubleSide }));
+  const tipo = cab === 'careca' ? null : cab === 'longo' ? 'cab_longo' : ['raspado', 'black', 'cacheado', 'moicano'].includes(cab) ? 'cab_raspado' : 'cab_curto';
+  if (tipo) malha(tipo, matCab); if (tipo === 'cab_longo') malha('cab_curto', matCab);
+  if (LK.barba && LK.barba !== 'nada') malha('barba', matCab);
+ } else { // corpos do MakeHuman: cabelo, sobrancelha e cílios em cartões com transparência
+  const alfa = (map, cor) => new T.MeshStandardMaterial({ map, color: cor, roughness: .8, alphaTest: .45, side: T.DoubleSide });
+  malha('olhos', new T.MeshStandardMaterial({ map: M.tex.olho, color: '#c8c8c8', roughness: .4 }));
+  malha('sobr', alfa(M.tex.sobr, corCab.clone().multiplyScalar(1.6))); malha('cilios', alfa(M.tex.cilios, new T.Color('#3a2a20')));
+  const tipo = cab === 'careca' ? null : ['black', 'cacheado'].includes(cab) ? 'cab_afro' : ['raspado', 'moicano'].includes(cab) ? 'cab_raspado' : 'cab_curto';
+  if (tipo) malha(tipo, alfa(M.tex[tipo], corCab.clone().multiplyScalar(2)));
+ }
+ const r = { box, bones, sk, dy, M, hy: M.hh * C.ESC * k - 3.3 - dy, hipU: M.base ? null : M.hip * C.ESC * k };
  C.todos.push(r); return r;
 }
 /* copia a pose do boneco guia para os ossos (uma vez por quadro, antes de desenhar) */
 const _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion();
+let _W = null;
 function poseOsso(bone, pai, D, filho) { // local = inv(W pai) * D * W filho
- _q1.copy(CORPO.W[pai]).invert().multiply(D).multiply(CORPO.W[filho]); bone.quaternion.copy(_q1);
+ _q1.copy(_W[pai]).invert().multiply(D).multiply(_W[filho]); bone.quaternion.copy(_q1);
 }
 function corpoSync(m) {
- const c = m.corpo; if (!c) return; const B = CORPO.B, W = CORPO.W, bo = c.bones, L = m.legs, A = m.arms;
+ const c = m.corpo; if (!c) return; const MD = c.M || CORPO.mod.base, B = MD.B, W = MD.W, bo = c.bones, L = m.legs, A = m.arms; _W = W;
  // pernas: legs[0] fica em x negativo = perna direita do modelo
  for (const [i, s] of [[0, 'r'], [1, 'l']]) {
   const lp = L[i]; poseOsso(bo[B['thigh_' + s]], B.pelvis, lp.quaternion, B['thigh_' + s]);
   if (lp.knee) poseOsso(bo[B['calf_' + s]], B['thigh_' + s], lp.knee.quaternion, B['calf_' + s]);
  }
  for (const [i, s] of [[0, 'r'], [1, 'l']]) {
-  const ap = A[i], qd = CORPO.QD[s];
+  const ap = A[i], qd = MD.QD[s];
   // braço: D = Rbraço * (gira para baixo)
   _q2.copy(ap.quaternion).multiply(qd); poseOsso(bo[B['upperarm_' + s]], B['clavicle_' + s], _q2, B['upperarm_' + s]);
   if (ap.elbow) { // antebraço: local = inv(W braço) * inv(QD) * Rcotovelo * QD * W antebraço
@@ -848,7 +883,7 @@ function corpoSyncTodos() {
 const FOTO = { pend: new Map() };
 function fotoPronta() {
  if (FOTO.ok) return true; if (!corpoPrep()) return false;
- const tx = CORPO.tex; if (![tx.pele, tx.normal, tx.olho, tx.cabelo].every(t => t.image && t.image.complete && t.image.naturalWidth)) {
+ if (!CORPO.txs.every(t => t.image && t.image.complete && t.image.naturalWidth)) {
   if (!FOTO.esp) { FOTO.esp = setInterval(() => { if (fotoPronta()) { clearInterval(FOTO.esp); fotoTroca(); } }, 120); } return false;
  }
  try {
@@ -873,7 +908,7 @@ function fotoCorpo(g, L, px) {
  const x = cv.getContext('2d'); x.fillStyle = cam; x.fillRect(0, 0, 64, 32);
  const tx = new T.CanvasTexture(cv); tx.colorSpace = T.SRGBColorSpace;
  const r = mkCorpo({ tex: tx, skin: L.pele, hair: L.cc, look: L, sleeve: cam, collar: L.gola || '#ffffff', shorts: '#ffffff', sock: cam }, body);
- CORPO.todos.pop(); body.position.y += r.dy || 0;
+ CORPO.todos.pop(); body.position.y += (1.6 * CORPO.ESC - 3.3) - r.hy;
  const o3 = () => new T.Object3D(), fk = { corpo: r, legs: [o3(), o3()], arms: [o3(), o3()], body: { head: o3() } };
  fk.arms[0].rotation.z = -.12; fk.arms[1].rotation.z = .12; fk.body.head.rotation.x = -.04; corpoSync(fk);
  body.rotation.y = -.18; FOTO.sc.add(body); FOTO.r.render(FOTO.sc, FOTO.cm); FOTO.sc.remove(body);
@@ -2301,6 +2336,7 @@ function cerBody(id, d) {
 }
 function numTex(n, col) { const [c, g] = cnv(256, 128); g.fillStyle = col; g.fillRect(0, 0, 256, 128); g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(0, 100, 256, 28); g.font = '900 96px Nunito,Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(0,0,0,.25)'; g.fillText(n, 132, 62); g.fillStyle = '#fff'; g.fillText(n, 128, 58); return new THREE.CanvasTexture(c); }
 function emojiSprite(e) { const [c, g] = cnv(128, 128); g.font = '96px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e, 64, 70); const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthWrite: false })); s.scale.set(13, 13, 1); return s; }
+const medAjusta = m => { if (m.corpo) m.med.position.y += (m.corpo.hy - (1.6 * CORPO.ESC - 3.3)) * .9; };
 function medalha(col) {
  const T = THREE, g = new T.Group(), m = new T.MeshPhongMaterial({ color: col, specular: '#ffffff', shininess: 90, emissive: col, emissiveIntensity: .25 });
  const d = new T.Mesh(new T.CylinderGeometry(2.7, 2.7, .8, 18), m); d.rotation.x = Math.PI / 2; g.add(d);
@@ -2348,12 +2384,12 @@ function startCer(info, fim) {
   const box = new T.Mesh(new T.BoxGeometry(P.w, P.h, 58), [side, side, top, side, new T.MeshLambertMaterial({ map: numTex(i + 1, P.col) }), side]); box.position.set(P.x, P.h / 2, 0); box.castShadow = box.receiveShadow = true; root.add(box);
   const L = cerRoster(id), cap = L.find(d => d.cap && !d.red) || L.find(d => d.role !== 'gk'), rest = L.filter(d => d !== cap && d.role !== 'gk' && !d.red);
   const ds = rest.slice(0, P.n - 1); ds.splice(Math.floor(ds.length / 2), 0, cap);
-  const B = ds.map((d, j) => { const m = cerBody(id, d), x = P.x + (j - (ds.length - 1) / 2) * (P.w / P.n) * .96; root.add(m.g); m.med = medalha(P.med); m.med.position.y -= (m.corpo && m.corpo.dy) || 0; m.body.add(m.med); if (i === 1) { m.sad = emojiSprite('😢'); m.sad.position.y = d.lbl ? 76 : 70; m.g.add(m.sad); m.sad.visible = false; } return { m, d, x, j, fr: true, o: { ph: rnd(0, 6) }, cap: d === cap }; });
+  const B = ds.map((d, j) => { const m = cerBody(id, d), x = P.x + (j - (ds.length - 1) / 2) * (P.w / P.n) * .96; root.add(m.g); m.med = medalha(P.med); medAjusta(m); m.body.add(m.med); if (i === 1) { m.sad = emojiSprite('😢'); m.sad.position.y = d.lbl ? 76 : 70; m.g.add(m.sad); m.sad.visible = false; } return { m, d, x, j, fr: true, o: { ph: rnd(0, 6) }, cap: d === cap }; });
   // os 11 de cada time na foto: 5 no pódio e os outros 6 num degrau atrás
   {
    const fundo = L.filter(d => !d.red).slice(0, 11).filter(d => !ds.includes(d)), RH = P.h + 36, RZ = -50, SP = 25;
    if (fundo.length) { const rw = fundo.length * SP + 10, rb = new T.Mesh(new T.BoxGeometry(rw, RH, 40), new T.MeshLambertMaterial({ color: P.col })); rb.position.set(P.x, RH / 2, RZ); rb.castShadow = rb.receiveShadow = true; root.add(rb); }
-   fundo.forEach((d, j) => { const m = cerBody(id, d), x = P.x + (j - (fundo.length - 1) / 2) * SP; root.add(m.g); m.med = medalha(P.med); m.med.position.y -= (m.corpo && m.corpo.dy) || 0; m.body.add(m.med); if (i === 1) { m.sad = emojiSprite('😢'); m.sad.position.y = d.lbl ? 76 : 70; m.g.add(m.sad); } B.push({ m, d, x, z: RZ, h: RH, o: { ph: rnd(0, 6) }, cap: false }); });
+   fundo.forEach((d, j) => { const m = cerBody(id, d), x = P.x + (j - (fundo.length - 1) / 2) * SP; root.add(m.g); m.med = medalha(P.med); medAjusta(m); m.body.add(m.med); if (i === 1) { m.sad = emojiSprite('😢'); m.sad.position.y = d.lbl ? 76 : 70; m.g.add(m.sad); } B.push({ m, d, x, z: RZ, h: RH, o: { ph: rnd(0, 6) }, cap: false }); });
   }
   return { id, i, P, B, t0: [CER_T[2], CER_T[1], CER_T[0]][i], med: false };
  });
@@ -2549,7 +2585,7 @@ function animBody(m, x, y, dir, sp, dt, o) {
 const _vq = new THREE.Vector3();
 const ease = t => t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t);
 function quadril(m, rx, ry, rz, hy, hz, e) { // coloca o quadril em (0, hy, hz) com o corpo girado; e mistura com a pose de corrida
- const a = m.corpo ? m.corpo.box.scale.x / CORPO.ESC : 1, HIP = 28.1 * a - 3.3, b = m.body;
+ const a = m.corpo ? m.corpo.box.scale.x / CORPO.ESC : 1, HIP = (m.corpo && m.corpo.hipU ? m.corpo.hipU : 28.1 * a) - 3.3, b = m.body;
  const x0 = b.rotation.x, y0 = b.rotation.y, z0 = b.rotation.z, p0 = b.position.y;
  b.rotation.set(x0 + (rx - x0) * e, y0 + (ry - y0) * e, z0 + (rz - z0) * e);
  _vq.set(0, HIP, 0).applyEuler(b.rotation);
@@ -3138,8 +3174,8 @@ function onMiss(p) { if (!p) return; narrate('fora'); if (p.team === 0) uhh(); }
 function onPause() { if (S && S.ph === 'hino') { pararHino(); S.pt = 0; } }
 
 window.ita = { get S() { return S; }, bt: L => BIOTIPOS.indexOf(biotipo(L)),
- posa(tipo, t, ang) { // teste: foto de lado de uma pose de disputa
-  if (!fotoPronta()) return ''; const T = THREE, m = mkBody({ tex: shirtTex('#d62828', '#fff', 's', '#fff', 7), shorts: '#fff', sock: '#d62828', sleeve: '#d62828', collar: '#fff', skin: '#c68642', look: lookPadrao('x7') });
+ posa(tipo, t, ang, md) { // teste: foto de lado de uma pose de disputa
+  if (!fotoPronta()) return ''; const T = THREE, m = mkBody({ tex: shirtTex('#d62828', '#fff', 's', '#fff', 7), shorts: '#fff', sock: '#d62828', sleeve: '#d62828', collar: '#fff', skin: '#c68642', look: Object.assign(lookPadrao('x7'), md ? { md, barba: 'nada' } : {}) });
   const p = { d: { n: 7 }, dir: 0, ph: 0, slide: 0, fall: 0, lunge: 0, stun: 0 }; if (tipo === 'lev') { p.slide = 1; animBody(m, W / 2, H / 2, 0, 0, .016, p); disputaPose(m, p, .2, 0); p.slide = 0; p.fall = .45; }
   else p[tipo] = tipo === 'fall' ? .7 : tipo === 'lunge' ? .28 - t : 1;
   animBody(m, W / 2, H / 2, 0, tipo === 'lunge' ? 300 : 0, .016, p); m.g.position.set(0, 0, 0); m.g.rotation.y = ang == null ? Math.PI / 2 : ang; disputaPose(m, p, tipo === 'lunge' ? .016 : t, 0); corpoSync(m);
@@ -3147,7 +3183,7 @@ window.ita = { get S() { return S; }, bt: L => BIOTIPOS.indexOf(biotipo(L)),
   const ch = new T.Mesh(new T.PlaneGeometry(200, 200), new T.MeshStandardMaterial({ color: '#2f8a3a' })); ch.rotation.x = -Math.PI / 2; ch.position.y = -3.3; FOTO.sc.add(ch); FOTO.sc.add(m.g);
   FOTO.r.render(FOTO.sc, c); const u = FOTO.c.toDataURL(); FOTO.sc.remove(m.g); FOTO.sc.remove(ch);
   FOTO.r.setSize(192, 192, false); c.aspect = 1; c.fov = 17; c.position.copy(sv); c.lookAt(0, 44.6, 0); c.updateProjectionMatrix(); return u;
- }, rosto: (L, px) => rostoURL(L, px), get lendas() { return lendas(); }, falta(a, b, s, bh) { foul(a, b, s, bh); }, gol(t) { goal(t); }, passa(a, b) { passTo(a, b); }, fimTorneio(top) { startCer({ top, nome: 'Teste' }, () => {}); }, premio(tipo, id, i) { const d = cerRoster(id).find(q => q.ri === i) || applyElen(TB[id], mkRoster(TB[id]))[i]; startPremio({ tipo, id, d, nome: nomeD(d) || 'Craque', sub: 'teste', fala: 'teste' }, () => {}); }, prop: L => proporcao(L), get dbg() { return { cam, R, scene }; }, luz(m) { LIGHT.mode = ""; setLight(m); }, get voz() { return VOZ; }, narra(k, v) { narrate(k, v); }, canto: t => cantoNome(t), step(t) { for (let i = 0; i < t / .017; i++) if (S) update(.017, performance.now()); return clockTxt(); },
+ }, rosto: (L, px) => rostoURL(L, px), get lendas() { return lendas(); }, falta(a, b, s, bh) { foul(a, b, s, bh); }, gol(t) { goal(t); }, passa(a, b) { passTo(a, b); }, fimTorneio(top) { startCer({ top, nome: 'Teste' }, () => {}); }, premio(tipo, id, i) { const d = cerRoster(id).find(q => q.ri === i) || applyElen(TB[id], mkRoster(TB[id]))[i]; startPremio({ tipo, id, d, nome: nomeD(d) || 'Craque', sub: 'teste', fala: 'teste' }, () => {}); }, prop: L => proporcao(L), forca(l) { CORPO.forca = l; }, modelo: L => (corpoPrep(), modeloDe(L).nome), get dbg() { return { cam, R, scene }; }, luz(m) { LIGHT.mode = ""; setLight(m); }, get voz() { return VOZ; }, narra(k, v) { narrate(k, v); }, canto: t => cantoNome(t), step(t) { for (let i = 0; i < t / .017; i++) if (S) update(.017, performance.now()); return clockTxt(); },
  // testes: um quadro completo (simulação + rede + desenho) sem depender do requestAnimationFrame
  frame(dt) { const ts = (last || performance.now()) + dt * 1000; loop.call(null, ts, true); } };
 // o app Android só aplica atualização baixada quando o menu está na tela
