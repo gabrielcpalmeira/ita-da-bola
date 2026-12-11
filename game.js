@@ -3466,27 +3466,27 @@ $('eqTabs').onclick = ev => { const b = ev.target.closest('button'); if (!b) ret
 const POSAB = ['GOL', 'LE', 'ZAG', 'ZAG', 'LD', 'VOL', 'MC', 'MEI', 'PE', 'ATA', 'PD', 'GOL', 'ZAG', 'LD', 'VOL', 'MC', 'MEI', 'PD', 'ATA', 'ATA', 'ZAG'];
 const nivel = o => o >= 85 ? 'lenda' : o >= 80 ? 'ouro' : o >= 70 ? 'prata' : 'bronze';
 // c = { nome, ovr, pos, look, t (id do time), n }
-// lendas históricas (nomes disfarçados): só no mercado de Lendas e no prêmio do dia
+// lendas históricas: só no mercado de Lendas e no prêmio do dia
 // [nome, camisa, vaga do ROSTER, geral, país e época, pele, cabelo, cor do cabelo, barba, boca]
-const LENDAS = [['Pelô', 10, 9, 97, '🇧🇷 1970', 5, 'curto', '#1b1b1b', 'nada', 'sorriso'], ['Garrinxa', 7, 10, 94, '🇧🇷 1962', 3, 'curto', '#1b1b1b', 'nada', 'sorriso'],
- ['Ronalto Fenômeno', 9, 9, 96, '🇧🇷 2002', 3, 'raspado', '#1b1b1b', 'nada', 'dentes'], ['Romárion', 11, 9, 93, '🇧🇷 1994', 4, 'curto', '#1b1b1b', 'nada', 'serio'],
- ['Zicão', 10, 7, 93, '🇧🇷 1982', 1, 'curto', '#3b2414', 'nada', 'sorriso'], ['Ronaldinhu', 10, 7, 94, '🇧🇷 2005', 4, 'longo', '#1b1b1b', 'nada', 'dentes'],
- ['Cacá', 8, 7, 91, '🇧🇷 2007', 1, 'curto', '#3b2414', 'nada', 'sorriso'], ['Rivalto', 10, 8, 91, '🇧🇷 1999', 4, 'curto', '#1b1b1b', 'nada', 'serio'],
- ['Sócratis', 8, 6, 90, '🇧🇷 1982', 2, 'cacheado', '#1b1b1b', 'cheia', 'serio'], ['Cafum', 2, 4, 90, '🇧🇷 2002', 5, 'raspado', '#1b1b1b', 'nada', 'sorriso'],
- ['Roberto Carlão', 6, 1, 90, '🇧🇷 1997', 4, 'careca', '#1b1b1b', 'nada', 'serio'], ['Carlos Albertão', 4, 4, 89, '🇧🇷 1970', 4, 'curto', '#1b1b1b', 'nada', 'serio'],
- ['Jairzim', 7, 10, 90, '🇧🇷 1970', 5, 'curto', '#1b1b1b', 'nada', 'sorriso'], ['Tafarelo', 1, 0, 88, '🇧🇷 1994', 1, 'curto', '#3b2414', 'nada', 'serio'],
- ['Maradonna', 10, 7, 97, '🇦🇷 1986', 2, 'cacheado', '#1b1b1b', 'nada', 'sorriso'], ['Di Estéfano', 9, 9, 93, '🇦🇷 1957', 1, 'curto', '#3b2414', 'nada', 'serio'],
- ['Batistuto', 9, 9, 90, '🇦🇷 1998', 1, 'longo', '#3b2414', 'nada', 'serio'], ['Croiff', 14, 7, 94, '🇳🇱 1974', 0, 'longo', '#3b2414', 'nada', 'serio'],
- ['Van Bastem', 9, 9, 92, '🇳🇱 1988', 0, 'curto', '#a0522d', 'nada', 'serio'], ['Bekenbaur', 5, 2, 94, '🇩🇪 1974', 0, 'curto', '#3b2414', 'nada', 'serio'],
- ['Gerd Mulerr', 13, 9, 92, '🇩🇪 1974', 0, 'curto', '#3b2414', 'nada', 'serio'], ['Maldino', 3, 1, 92, '🇮🇹 1994', 0, 'longo', '#3b2414', 'nada', 'serio'],
- ['Barezi', 6, 2, 91, '🇮🇹 1990', 0, 'curto', '#3b2414', 'nada', 'serio'], ['Pirlô', 21, 6, 90, '🇮🇹 2006', 0, 'longo', '#3b2414', 'cheia', 'serio'],
- ['Bufão', 1, 0, 91, '🇮🇹 2006', 0, 'curto', '#3b2414', 'cavanhaque', 'serio'], ['Zidano', 10, 7, 96, '🇫🇷 1998', 1, 'careca', '#3b2414', 'nada', 'serio'],
- ['Platino', 10, 7, 93, '🇫🇷 1984', 0, 'cacheado', '#6b3e1f', 'nada', 'sorriso'], ['Thierri', 14, 8, 92, '🇫🇷 2004', 5, 'raspado', '#1b1b1b', 'nada', 'sorriso'],
- ['Eusébius', 10, 9, 93, '🇵🇹 1966', 5, 'curto', '#1b1b1b', 'nada', 'sorriso'], ['Puskaz', 10, 9, 94, '🇭🇺 1954', 0, 'curto', '#1b1b1b', 'nada', 'sorriso'],
- ['Yáchin', 1, 0, 93, '🇷🇺 1963', 0, 'curto', '#1b1b1b', 'nada', 'serio'], ['Xavim', 6, 6, 91, '🇪🇸 2010', 1, 'curto', '#1b1b1b', 'cheia', 'serio'],
- ['Iniestra', 8, 7, 92, '🇪🇸 2010', 0, 'careca', '#3b2414', 'nada', 'sorriso'], ['Casilhas', 1, 0, 90, '🇪🇸 2010', 1, 'curto', '#1b1b1b', 'nada', 'serio'],
- ['Puiol', 5, 2, 89, '🇪🇸 2010', 1, 'longo', '#3b2414', 'nada', 'serio'], ['Bécam', 7, 10, 89, '🇬🇧 1999', 0, 'topete', '#d9a441', 'nada', 'sorriso'],
- ['Bobi Xarlton', 9, 7, 91, '🇬🇧 1966', 0, 'careca', '#3b2414', 'nada', 'serio']];
+const LENDAS = [['Pelé', 10, 9, 97, '🇧🇷 1970', 5, 'curto', '#1b1b1b', 'nada', 'sorriso'], ['Garrincha', 7, 10, 94, '🇧🇷 1962', 3, 'curto', '#1b1b1b', 'nada', 'sorriso'],
+ ['Ronaldo Fenômeno', 9, 9, 96, '🇧🇷 2002', 3, 'raspado', '#1b1b1b', 'nada', 'dentes'], ['Romário', 11, 9, 93, '🇧🇷 1994', 4, 'curto', '#1b1b1b', 'nada', 'serio'],
+ ['Zico', 10, 7, 93, '🇧🇷 1982', 1, 'curto', '#3b2414', 'nada', 'sorriso'], ['Ronaldinho', 10, 7, 94, '🇧🇷 2005', 4, 'longo', '#1b1b1b', 'nada', 'dentes'],
+ ['Kaká', 8, 7, 91, '🇧🇷 2007', 1, 'curto', '#3b2414', 'nada', 'sorriso'], ['Rivaldo', 10, 8, 91, '🇧🇷 1999', 4, 'curto', '#1b1b1b', 'nada', 'serio'],
+ ['Sócrates', 8, 6, 90, '🇧🇷 1982', 2, 'cacheado', '#1b1b1b', 'cheia', 'serio'], ['Cafu', 2, 4, 90, '🇧🇷 2002', 5, 'raspado', '#1b1b1b', 'nada', 'sorriso'],
+ ['Roberto Carlos', 6, 1, 90, '🇧🇷 1997', 4, 'careca', '#1b1b1b', 'nada', 'serio'], ['Carlos Alberto', 4, 4, 89, '🇧🇷 1970', 4, 'curto', '#1b1b1b', 'nada', 'serio'],
+ ['Jairzinho', 7, 10, 90, '🇧🇷 1970', 5, 'curto', '#1b1b1b', 'nada', 'sorriso'], ['Taffarel', 1, 0, 88, '🇧🇷 1994', 1, 'curto', '#3b2414', 'nada', 'serio'],
+ ['Maradona', 10, 7, 97, '🇦🇷 1986', 2, 'cacheado', '#1b1b1b', 'nada', 'sorriso'], ['Di Stéfano', 9, 9, 93, '🇦🇷 1957', 1, 'curto', '#3b2414', 'nada', 'serio'],
+ ['Batistuta', 9, 9, 90, '🇦🇷 1998', 1, 'longo', '#3b2414', 'nada', 'serio'], ['Cruyff', 14, 7, 94, '🇳🇱 1974', 0, 'longo', '#3b2414', 'nada', 'serio'],
+ ['Van Basten', 9, 9, 92, '🇳🇱 1988', 0, 'curto', '#a0522d', 'nada', 'serio'], ['Beckenbauer', 5, 2, 94, '🇩🇪 1974', 0, 'curto', '#3b2414', 'nada', 'serio'],
+ ['Gerd Müller', 13, 9, 92, '🇩🇪 1974', 0, 'curto', '#3b2414', 'nada', 'serio'], ['Maldini', 3, 1, 92, '🇮🇹 1994', 0, 'longo', '#3b2414', 'nada', 'serio'],
+ ['Baresi', 6, 2, 91, '🇮🇹 1990', 0, 'curto', '#3b2414', 'nada', 'serio'], ['Pirlo', 21, 6, 90, '🇮🇹 2006', 0, 'longo', '#3b2414', 'cheia', 'serio'],
+ ['Buffon', 1, 0, 91, '🇮🇹 2006', 0, 'curto', '#3b2414', 'cavanhaque', 'serio'], ['Zidane', 10, 7, 96, '🇫🇷 1998', 1, 'careca', '#3b2414', 'nada', 'serio'],
+ ['Platini', 10, 7, 93, '🇫🇷 1984', 0, 'cacheado', '#6b3e1f', 'nada', 'sorriso'], ['Thierry Henry', 14, 8, 92, '🇫🇷 2004', 5, 'raspado', '#1b1b1b', 'nada', 'sorriso'],
+ ['Eusébio', 10, 9, 93, '🇵🇹 1966', 5, 'curto', '#1b1b1b', 'nada', 'sorriso'], ['Puskás', 10, 9, 94, '🇭🇺 1954', 0, 'curto', '#1b1b1b', 'nada', 'sorriso'],
+ ['Yashin', 1, 0, 93, '🇷🇺 1963', 0, 'curto', '#1b1b1b', 'nada', 'serio'], ['Xavi', 6, 6, 91, '🇪🇸 2010', 1, 'curto', '#1b1b1b', 'cheia', 'serio'],
+ ['Iniesta', 8, 7, 92, '🇪🇸 2010', 0, 'careca', '#3b2414', 'nada', 'sorriso'], ['Casillas', 1, 0, 90, '🇪🇸 2010', 1, 'curto', '#1b1b1b', 'nada', 'serio'],
+ ['Puyol', 5, 2, 89, '🇪🇸 2010', 1, 'longo', '#3b2414', 'nada', 'serio'], ['Beckham', 7, 10, 89, '🇬🇧 1999', 0, 'topete', '#d9a441', 'nada', 'sorriso'],
+ ['Bobby Charlton', 9, 7, 91, '🇬🇧 1966', 0, 'careca', '#3b2414', 'nada', 'serio']];
 let HIST = null;
 // altura (cm) e porte (0 magro .. 3 forte) de cada lenda, na mesma ordem de LENDAS
 const LALT = [[173, 2], [169, 0], [183, 2], [167, 1], [172, 1], [182, 1], [186, 1], [186, 0], [191, 0], [176, 2], [168, 3], [179, 2], [172, 2], [181, 1], [165, 3], [178, 1], [185, 2], [178, 0], [188, 1], [181, 1], [176, 3], [186, 2], [176, 1], [177, 0], [192, 2], [185, 2], [178, 1], [188, 2], [175, 2], [172, 3], [189, 1], [170, 1], [171, 0], [185, 1], [178, 2], [183, 1], [173, 1]];
@@ -3498,7 +3498,7 @@ function cardHTML(c, extra) {
  const t = TB[c.t], nm = (c.nome || `Camisa ${c.n || ''}`).split(' '), curto = nm.length > 1 && (nm.join(' ').length > 13) ? nm[nm.length - 1] : nm.join(' ');
  return `<div class="fc ${c.h ? 'icone' : nivel(c.ovr)}${extra || ''}" data-fala="${esc(c.nome || '')}"><div class="fo"><b>${c.ovr}</b><i>${c.pos}</i></div><img class="ff" src="${rostoURL(Object.assign({}, c.look, { cam: t ? t.c1 : c.h ? '#f4f1e8' : '#2b3a66', gola: t ? t.c2 : c.h ? '#c9a24a' : null }), 112)}" alt=""><div class="fn">${esc(curto)}</div><div class="fx">${c.h ? `<span>${c.h}</span>` : t ? `<span class="fe" style="background:${bgOf(t)}"></span><span>${t.a}</span>` : ''}${c.n ? `<span>${c.n}</span>` : ''}</div></div>`;
 }
-// todos os jogadores de verdade (nomes disfarçados) que podem virar card
+// todos os jogadores de verdade que podem virar card
 let POOL = null;
 function pool() {
  if (POOL) return POOL; POOL = [];
@@ -3510,7 +3510,7 @@ function pool() {
 var CL = LS.get('ita-clube', null) || { m: 500, cards: [], ci: { d: '', n: 0 } };
 const saveCL = () => LS.set('ita-clube', CL);
 // cartas já compradas ganham o visual do jogador real (quando conhecido)
-for (const c of CL.cards || []) { if (c.h || !c.k || c.k.startsWith('hist:')) continue; const [id, i] = c.k.split(':'); const v = visReal(id, +i); if (v) c.look = Object.assign({}, c.look, v); }
+for (const c of CL.cards || []) { if (!c.k) continue; if (c.k.startsWith('hist:')) { const l = LENDAS[+c.k.slice(5)]; if (l) c.nome = l[0]; continue; } if (c.h) continue; const [id, i] = c.k.split(':'); { const el = elOf(id); if (el && el[+i]) c.nome = el[+i][0]; } const v = visReal(id, +i); if (v) c.look = Object.assign({}, c.look, v); }
 const fmtM = v => v.toLocaleString('pt-BR');
 const hoje = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 const temCarta = k => CL.cards.some(c => c.k === k);
