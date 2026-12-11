@@ -2651,7 +2651,7 @@ function sync(dt, now) {
  if (!b.o && bsp > 470 && S.ph !== 'replay') S.trH.unshift([b.x - W / 2, 5.5 + b.h, b.y - H / 2, Math.min(1, (bsp - 470) / 250)]); else S.trH.unshift(null);
  if (S.trH.length > 9) S.trH.length = 9;
  S.trail.forEach((t, i) => { const h = S.trH[i]; t.visible = !!h; if (h) { t.position.set(h[0], h[1], h[2]); t.scale.setScalar(1 - i * .085); t.material.opacity = (1 - i / 9) * .55 * (.4 + .6 * h[3]); t.material.color.set(h[3] > .7 ? '#ffb347' : '#fff6c8'); } });
- ballM.position.set(b.x - W / 2, 5.5 + b.h, b.y - H / 2);
+ { const rs = S.ph === 'replay' || S.ph === 'var' ? .62 : 1; ballM.scale.setScalar(rs); ballM.position.set(b.x - W / 2, 5.5 * rs + b.h, b.y - H / 2); } // no replay a câmera chega perto: bola no tamanho real
  if (thr) ballM.position.set(thr.x - W / 2, 59, thr.y - H / 2);
  // goleiro com a bola: ela fica de verdade entre as luvas (inclusive deitado depois do mergulho)
  else if (b.o && b.o.hands && b.o.m && b.o.m.arms[0].hand) { const m = b.o.m, h0 = m.arms[0].hand, h1 = m.arms[1].hand; m.g.updateMatrixWorld(true); h0.getWorldPosition(_hA); h1.getWorldPosition(_hB); ballM.position.addVectors(_hA, _hB).multiplyScalar(.5); m.arms[0].getWorldPosition(_hA); m.arms[1].getWorldPosition(_hB); _hA.add(_hB).multiplyScalar(.5); _hB.subVectors(ballM.position, _hA).normalize(); ballM.position.addScaledVector(_hB, 4.5); if (ballM.position.y < 5.5) ballM.position.y = 5.5; }
@@ -3452,10 +3452,12 @@ let HIST = null;
 // altura (cm) e porte (0 magro .. 3 forte) de cada lenda, na mesma ordem de LENDAS
 const LALT = [[173, 2], [169, 0], [183, 2], [167, 1], [172, 1], [182, 1], [186, 1], [186, 0], [191, 0], [176, 2], [168, 3], [179, 2], [172, 2], [181, 1], [165, 3], [178, 1], [185, 2], [178, 0], [188, 1], [181, 1], [176, 3], [186, 2], [176, 1], [177, 0], [192, 2], [185, 2], [178, 1], [188, 2], [175, 2], [172, 3], [189, 1], [170, 1], [171, 0], [185, 1], [178, 2], [183, 1], [173, 1]];
 const lendas = () => HIST || (HIST = LENDAS.map(([nome, n, ri, ovr, h, pe, cab, cc, barba, boca], i) => ({ k: 'hist:' + i, h, ri, nome, n, ovr, pos: POSAB[ri], look: Object.assign({ pele: PELES[pe], cab, cc, olho: 'normal', boca, barba }, LALT[i] ? { alt: LALT[i][0], bt: LALT[i][1] } : {}) })));
-const precoC = c => c.h ? 8000 + (c.ovr - 88) * 1500 : preco(c.ovr);
+const precoC = c => c.h ? 2500 + Math.max(0, c.ovr - 88) * 400 : preco(c.ovr); // lendas: de ~3.300 (90) a ~6.900 (99)
+// tocar no card fala o nome do jogador (para quem ainda não lê)
+addEventListener('click', e => { const f = e.target.closest && e.target.closest('.fc[data-fala]'); if (f && f.dataset.fala && !f.classList.contains('fant')) lerAlto(f.dataset.fala); });
 function cardHTML(c, extra) {
  const t = TB[c.t], nm = (c.nome || `Camisa ${c.n || ''}`).split(' '), curto = nm.length > 1 && (nm.join(' ').length > 13) ? nm[nm.length - 1] : nm.join(' ');
- return `<div class="fc ${c.h ? 'icone' : nivel(c.ovr)}${extra || ''}"><div class="fo"><b>${c.ovr}</b><i>${c.pos}</i></div><img class="ff" src="${rostoURL(Object.assign({}, c.look, { cam: t ? t.c1 : c.h ? '#f4f1e8' : '#2b3a66', gola: t ? t.c2 : c.h ? '#c9a24a' : null }), 112)}" alt=""><div class="fn">${esc(curto)}</div><div class="fx">${c.h ? `<span>${c.h}</span>` : t ? `<span class="fe" style="background:${bgOf(t)}"></span><span>${t.a}</span>` : ''}${c.n ? `<span>${c.n}</span>` : ''}</div></div>`;
+ return `<div class="fc ${c.h ? 'icone' : nivel(c.ovr)}${extra || ''}" data-fala="${esc(c.nome || '')}"><div class="fo"><b>${c.ovr}</b><i>${c.pos}</i></div><img class="ff" src="${rostoURL(Object.assign({}, c.look, { cam: t ? t.c1 : c.h ? '#f4f1e8' : '#2b3a66', gola: t ? t.c2 : c.h ? '#c9a24a' : null }), 112)}" alt=""><div class="fn">${esc(curto)}</div><div class="fx">${c.h ? `<span>${c.h}</span>` : t ? `<span class="fe" style="background:${bgOf(t)}"></span><span>${t.a}</span>` : ''}${c.n ? `<span>${c.n}</span>` : ''}</div></div>`;
 }
 // todos os jogadores de verdade (nomes disfarçados) que podem virar card
 let POOL = null;
