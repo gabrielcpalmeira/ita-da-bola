@@ -2450,6 +2450,7 @@ function startPremio(info, fim) {
  const root = new T.Group(); scene.add(root);
  const ouro = info.tipo === 'ouro', m = cerBody(info.id, info.d), pr = mkPresidente(); root.add(m.g); root.add(pr.g);
  const bola = ouro ? new T.Mesh(new T.SphereGeometry(5.4, 28, 18), new T.MeshPhongMaterial({ color: '#ffcc33', specular: '#fff6c0', shininess: 140, emissive: '#8a5a00', emissiveIntensity: .5 })) : new T.Mesh(ballM.geometry, ballM.material);
+ if (!ouro) bola.scale.setScalar(.6); // tamanho de bola de verdade perto do jogador
  root.add(bola);
  PREM = { root, m, pr, bola, ouro, info, fim, t: 0, o: { ph: 0 }, po: { ph: 0 }, a: altura(info.d), fx: [], fog: 0, cam: { x: CAM.x, y: CAM.y, z: CAM.z, lx: CAM.lx, ly: 0, lz: CAM.lz } };
  $('cerT').innerHTML = ''; $('cerS').innerHTML = ''; $('cer').classList.remove('hidden'); ambOn(); sCrowd(.6);
@@ -2474,7 +2475,7 @@ function premTick(dt, now) {
   const u = cl((t - 4.2) / .5, 0, 1), w = Math.sin(now * 7);
   A[0].rotation.x = -1.3 + u * 1.05; A[0].rotation.z = -.12 - u * .2; if (A[0].elbow) A[0].elbow.rotation.x = -.7 - u * .75;
   A[1].rotation.x = -1.3 - u * 1.4; A[1].rotation.z = .12 + u * (.35 + w * .25); if (A[1].elbow) A[1].elbow.rotation.x = -.7 * (1 - u) - .25 * u;
-  pos(XF - 10 * a * u, (36 - 6 * u) * a, Z + 11 - u * 7);
+  pos(XF - 8.5 * a * u, (36 - 6 * u) * a, Z + 11 - u * 8);
   const w2 = Math.sin(now * 14); PA[0].rotation.x = PA[1].rotation.x = -1.35; PA[0].rotation.z = -.25 - w2 * .22; PA[1].rotation.z = .25 + w2 * .22; if (PA[0].elbow) PA[0].elbow.rotation.x = PA[1].elbow.rotation.x = -.5; }
  else { const u = cl((t - 4.2) / .6, 0, 1); fr(A, -1.3 - u * 1.6, -.7 * (1 - u)); pos(XF, 36 * a + u * 30 * a, Z + 11 - u * 9);
   const w = Math.sin(now * 14); PA[0].rotation.x = PA[1].rotation.x = -1.35; PA[0].rotation.z = -.25 - w * .22; PA[1].rotation.z = .25 + w * .22; if (PA[0].elbow) PA[0].elbow.rotation.x = PA[1].elbow.rotation.x = -.5; }
