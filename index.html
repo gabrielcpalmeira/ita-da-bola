@@ -444,6 +444,33 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
 .fc.icone{background:linear-gradient(160deg,#fffdf5,#efe3c4 38%,#cfa54a 66%,#fff1c9);color:#3a2600}
 .fc.icone::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,#ffffffa0 45%,transparent 60%);background-size:250% 100%;animation:brilho 3.2s linear infinite;pointer-events:none}
 .fc.icone .fo b{color:#7a4b00}.fc.icone .fn{border-top-color:#a87a2066}
+
+/* tela inicial repaginada: 4 modos grandes + atalhos pequenos */
+#menu{background:repeating-linear-gradient(170deg,#ffffff00 0 46px,#ffffff08 46px 92px),radial-gradient(ellipse at 50% 120%,#2aa04a 0,#135c2b 40%,#0b3a1c 72%,#0b1f14 100%)}
+.mwrap{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:stretch;min-height:100%}
+.mcol{display:flex;flex-direction:column;gap:10px;min-width:0}
+.mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.mini .mode{flex-direction:column;justify-content:center;gap:2px;text-align:center;padding:8px 4px;min-height:0}
+.mini .mode::before{display:none}
+.mini .mode .ic{font-size:24px;width:auto}
+.mini .mode b{font-size:13px;letter-spacing:.3px}
+.mini .mode small{display:none}
+.mini .mode b{font-size:14px}
+#menu .modes.big{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:12px;margin:0;align-self:stretch;min-height:min(320px,calc(100vh - 40px))}
+.modes.big .mode{flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:6px;padding:12px 10px;border-radius:20px}
+.modes.big .mode::before{left:0;right:0;top:auto;bottom:0;width:auto;height:5px}
+.modes.big .mode .ic{font-size:clamp(38px,9vh,58px);width:auto;line-height:1;filter:drop-shadow(0 4px 6px #0008)}
+.modes.big .mode b{font-size:clamp(20px,3vw,28px)}
+.modes.big .mode small{font-size:12px;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:92%}
+.modes.big .mode.pri b{color:#3d2500}
+#menu .stats{margin-top:auto;font-size:12px}
+@media (max-width:700px){.mwrap{grid-template-columns:1fr}#menu .modes.big{min-height:300px}}
+#opc{z-index:12}
+.opw{max-width:1040px;margin:0 auto;display:flex;flex-direction:column;gap:6px}
+.opw .help{margin-top:12px;font-size:13px;opacity:.8}
+.opb{flex:none;display:flex;align-items:center;gap:6px;height:44px;border:0;border-radius:22px;padding:0 14px;background:var(--pn,#ffffff20);box-shadow:inset 0 0 0 2px var(--pb,#ffffff40);font:800 13px Nunito,sans-serif;color:#fff;margin-left:auto;max-width:42vw;white-space:nowrap;overflow:hidden}
+.opb span:first-child{font-size:18px}
+.top .opb+.go{margin-left:0}
 </style>
 </head>
 <body>
@@ -478,25 +505,32 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
  <div id="sk"><div class="btn sk s1" id="s1"><span><i>🌀</i>EFEITO</span></div><div class="btn sk s2" id="s2"><span><i>🪂</i>CAVADINHA</span></div><div class="btn sk s3" id="s3"><span><i>🎩</i>CHAPÉU</span></div></div>
 </div>
 
-<div class="screen" id="menu"><div class="wrap">
- <div>
-  <div class="mhead"><h1 class="logo"><img src="logo.png" alt="Ita FC27"></h1><div class="mhi"><b>ITA FC27</b><p class="sub">O futebol do Brasileirão na palma da mão!</p><div class="moe" id="mMoe"></div></div></div>
-  <div class="modes">
-   <button class="mode pri" id="mAmis"><span class="ic">⚽</span><span><b>Amistoso</b><small>Escolha dois times e jogue</small></span></button>
-   <button class="mode" id="mComp"><span class="ic">🏆</span><span><b>Competições</b><small id="mCompS"></small></span></button>
-   <button class="mode" id="mPen"><span class="ic">🥅</span><span><b>Pênaltis</b><small>Disputa de pênaltis direto</small></span></button>
-  <button class="mode" id="mOnl"><span class="ic">🌐</span><span><b>Online com amigo</b><small>Crie uma sala ou entre com o código</small></span></button>
-  <button class="mode" id="mPres"><span class="ic">🎁</span><span><b>Prêmio do dia</b><small id="mPresS"></small></span></button>
-  <button class="mode" id="mMer"><span class="ic">🛒</span><span><b>Mercado</b><small id="mMerS"></small></span></button>
-  <button class="mode" id="mEqp"><span class="ic">👕</span><span><b>Meu time</b><small>Nomes, números, escalação e camisa</small></span></button>
-  <button class="mode" id="mCria"><span class="ic">🛡️</span><span><b>Criar time</b><small>Seu próprio time: nome, escudo, cores e jogadores</small></span></button>
-  <button class="mode" id="mCtl"><span class="ic">🎮</span><span><b>Controles</b><small>Botões, joystick, câmera e goleiro</small></span></button>
+<div class="screen" id="menu"><div class="wrap mwrap">
+ <div class="mcol">
+  <div class="mhead"><h1 class="logo"><img src="logo.png" alt="Ita FC27"></h1><div class="mhi"><b>ITA FC27</b><p class="sub">Futebol na palma da mão!</p><div class="moe" id="mMoe"></div></div></div>
+  <div class="mini">
+   <button class="mode" id="mPres"><span class="ic">🎁</span><span><b>Prêmio</b><small id="mPresS"></small></span></button>
+   <button class="mode" id="mMer"><span class="ic">🛒</span><span><b>Mercado</b><small id="mMerS"></small></span></button>
+   <button class="mode" id="mEqp"><span class="ic">👕</span><span><b>Meu time</b><small>Escalação e camisa</small></span></button>
+   <button class="mode" id="mCria"><span class="ic">🛡️</span><span><b>Criar time</b><small>Seu próprio time</small></span></button>
+   <button class="mode" id="mCtl"><span class="ic">🎮</span><span><b>Controles</b><small>Botões e câmera</small></span></button>
+   <button class="mode" id="mOpc"><span class="ic">⚙️</span><span><b>Opções</b><small>Tempo, estádio, bola</small></span></button>
   </div>
   <div class="stats" id="stats"></div>
   <div class="versao" id="versao"></div>
  </div>
- <div>
-  <div class="pcs hidden">
+ <div class="modes big">
+  <button class="mode pri" id="mAmis"><span class="ic">⚽</span><span><b>Jogar</b><small>Escolha dois times e jogue</small></span></button>
+  <button class="mode" id="mComp"><span class="ic">🏆</span><span><b>Competições</b><small id="mCompS"></small></span></button>
+  <button class="mode" id="mPen"><span class="ic">🥅</span><span><b>Pênaltis</b><small>Disputa de pênaltis direto</small></span></button>
+  <button class="mode" id="mOnl"><span class="ic">🌐</span><span><b>Online</b><small>Jogue com um amigo</small></span></button>
+ </div>
+</div></div>
+
+<div class="screen hidden" id="opc">
+ <div class="top"><button class="back" id="opBack" aria-label="Voltar">←</button><h2>⚙️ Opções da partida</h2><button class="go" id="opOk">Pronto</button></div>
+ <div class="opw">
+ <div class="pcs hidden">
    <div class="pc"><button class="face" id="f_p1" aria-label="Visual do camisa 10"></button><div><label for="n_p1">Camisa 10</label><input id="n_p1" maxlength="12" placeholder="Seu nome" autocomplete="off"></div></div>
    <div class="pc"><button class="face" id="f_p2" aria-label="Visual do camisa 9"></button><div><label for="n_p2">Camisa 9</label><input id="n_p2" maxlength="12" placeholder="Parceiro" autocomplete="off"></div></div>
   </div>
@@ -514,10 +548,10 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
   <div class="row" id="clima"></div>
   <p class="help"><b>Ataque:</b> TOCAR (passe curto), PASSE FUNDO (lança na frente do companheiro), CHUTAR (segure para mais força), ELÁSTICO, e os botões pequenos EFEITO, CAVADINHA e CHAPÉU. O jogador corre sozinho quando você empurra o joystick até o fim. <b>Defesa:</b> PRESSIONAR (segure para caçar a bola), CARRINHO (por trás é falta!) e TROCAR. Depois do gol, escolha a comemoração na tela. Ajuste tudo em Controles.<br>No computador: setas/WASD, ESPAÇO chuta, X toca, V passe fundo, C elástico/carrinho, Q efeito, E cavadinha, R chapéu, P pausa.</p>
  </div>
-</div></div>
+</div>
 
 <div class="screen hidden" id="pick">
- <div class="top"><button class="back" id="pkBack" aria-label="Voltar">←</button><h2 id="pkT">Escolha seu time</h2><button class="go" id="pkGo">Avançar</button></div>
+ <div class="top"><button class="back" id="pkBack" aria-label="Voltar">←</button><h2 id="pkT">Escolha seu time</h2><button class="opb" id="pkOpc"><span>⚙️</span><span id="pkOpcS"></span></button><button class="go" id="pkGo">Avançar</button></div>
  <div class="tabs pcat" id="pkCat"></div>
  <div class="tg" id="pkG"></div>
 </div>

@@ -200,7 +200,7 @@ $('crApaga').onclick = () => {
 
 /* --- escolha de times --- */
 let PK = null;
-function openPick(mode, comp) {
+function openPick(mode, comp) { opcResumo();
  audio(); const l = LS.get('ita-last', 'fla'), cats = (comp ? COMP[comp].cats : Object.keys(CATS)).filter(c => TEAMS.some(t => t.g === c) && !(mode === 'online' && c === 'm'));
  const sel = TB[l] && cats.includes(TB[l].g) ? l : TEAMS.find(t => cats.includes(t.g)).id;
  PK = { mode, comp, cats, step: 'me', me: null, sel }; PK.cat = TB[PK.sel].g; renderPick(); screen('pick');
@@ -2946,7 +2946,7 @@ $('eMenu').onclick = () => { netClose(); goMenu(); };
 $('bPause').onclick = pauseGame; $('resume').onclick = resume;
 $('quit').onclick = () => { if (NET.on && pzDono === 'eu') netR({ t: 'pz', on: 0 }); pzDono = null; pzBotao(); netClose(); const m = S && S.ctx.mode, tid = S && S.ctx.tid; stopMatch(); if (m === 'tor') openHub(tid); else goMenu(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); });
-window.onBack = () => { if (NET.on && S) { const n = performance.now(); if (n - NET.backAt < 2200) { netClose(); goMenu(); } else { NET.backAt = n; setMsg('Aperte voltar de novo para sair', 1.6); } return true; } if (!$('onl').classList.contains('hidden')) { netClose(); goMenu(); return true; } if (!$('ctls').classList.contains('hidden')) { $('cOk').click(); return true; } if (S && S.lineup) { $('subBack').click(); return true; } if (S && run && !paused) { pauseGame(); return true; } if (paused && !$('subs').classList.contains('hidden')) { screen('pause'); return true; } if (paused) { resume(); return true; } if (!$('menu').classList.contains('hidden')) return false; goMenu(); return true; };
+window.onBack = () => { if (!$('opc').classList.contains('hidden')) { opcFecha(); return true; } if (NET.on && S) { const n = performance.now(); if (n - NET.backAt < 2200) { netClose(); goMenu(); } else { NET.backAt = n; setMsg('Aperte voltar de novo para sair', 1.6); } return true; } if (!$('onl').classList.contains('hidden')) { netClose(); goMenu(); return true; } if (!$('ctls').classList.contains('hidden')) { $('cOk').click(); return true; } if (S && S.lineup) { $('subBack').click(); return true; } if (S && run && !paused) { pauseGame(); return true; } if (paused && !$('subs').classList.contains('hidden')) { screen('pause'); return true; } if (paused) { resume(); return true; } if (!$('menu').classList.contains('hidden')) return false; goMenu(); return true; };
 let last = 0, ck = '';
 function loop(ts, once) {
  const dt = Math.min(.05, (ts - last) / 1000 || 0); last = ts; const now = ts / 1000;
@@ -3270,7 +3270,12 @@ function renderCtl() {
  $('tA').classList.toggle('sel', ctlTab === 'a'); $('tD').classList.toggle('sel', ctlTab === 'd'); btnHTML(ctlTab, $('cPrev')); applyCtl();
 }
 function openCtl(from) { ctlBack = from; ctlTab = 'a'; renderCtl(); screen('ctls'); }
-$('mCtl').onclick = () => openCtl('menu'); $('pCtl').onclick = () => openCtl('pause');
+$('mCtl').onclick = () => openCtl('menu');
+// opções da partida: painel por cima da tela inicial ou da escolha de times
+const opcResumo = () => { const e = ESTADIOS.find(x => x.id === opt.est); $('pkOpcS').textContent = `${DIFF[opt.d] ? DIFF[opt.d].n : ''} · ${opt.m} min · ${e ? e.n : 'Sorteio'}`; };
+const opcAbre = () => { renderMenu(); $('opc').classList.remove('hidden'); $('opc').scrollTop = 0; };
+const opcFecha = () => { $('opc').classList.add('hidden'); opcResumo(); };
+$('mOpc').onclick = opcAbre; $('pkOpc').onclick = opcAbre; $('opBack').onclick = opcFecha; $('opOk').onclick = opcFecha; opcResumo(); $('pCtl').onclick = () => openCtl('pause');
 $('tA').onclick = () => { ctlTab = 'a'; renderCtl(); }; $('tD').onclick = () => { ctlTab = 'd'; renderCtl(); };
 document.querySelectorAll('#ctls .cyc').forEach(b => b.onclick = () => { const k = b.dataset.k, L = CYC[k], i = L.findIndex(x => x[0] === ctlOpt()[k]); ctlOpt()[k] = L[(i + 1) % L.length][0]; renderCtl(); });
 $('rOp').oninput = e => { ctlOpt().op = e.target.value / 100; renderCtl(); };
