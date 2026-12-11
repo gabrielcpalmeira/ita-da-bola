@@ -151,6 +151,12 @@ body:not(.playing) #celP{display:none}
 #cerT{position:absolute;top:6%;left:0;right:0;font:clamp(32px,7vw,64px) 'Lilita One',Impact,sans-serif;color:var(--gold);text-shadow:0 4px 0 #8a5a00,0 8px 22px #000c}
 #cerT.pop{animation:gbin .5s both}
 #cerS{position:absolute;top:calc(6% + clamp(40px,8vw,74px));left:0;right:0;display:flex;align-items:center;justify-content:center;gap:10px;font:900 clamp(16px,3vw,24px) Nunito,sans-serif;color:#fff;text-shadow:0 2px 8px #000}
+#coachBar{position:fixed;left:50%;bottom:calc(8px + var(--sb));transform:translateX(-50%);z-index:5;display:none;gap:6px;padding:6px 10px;border-radius:40px;background:#0b1430cc;box-shadow:0 6px 18px #0008}
+body.coach.playing #coachBar{display:flex}body.coach.playing #ctl{display:none!important}
+#coachBar button{width:50px;height:50px;border-radius:50%;border:3px solid #ffd23f;background:#ffffff1a;font-size:28px;line-height:1;padding:0;touch-action:manipulation}#coachBar button:active{transform:scale(.88)}
+#coachPop{position:fixed;left:50%;top:42%;z-index:5;font-size:min(120px,30vh);pointer-events:none;opacity:0;transform:translate(-50%,-50%)}
+#coachPop.on{animation:cPop 1.4s ease-out both}
+@keyframes cPop{0%{transform:translate(-50%,-50%) scale(.2) rotate(-20deg);opacity:0}18%{transform:translate(-50%,-50%) scale(1.25) rotate(8deg);opacity:1}35%{transform:translate(-50%,-50%) scale(1) rotate(0)}80%{opacity:1}100%{transform:translate(-50%,-65%) scale(1);opacity:0}}
 #cerSkip{position:absolute;right:16px;bottom:16px;pointer-events:auto;border:0;border-radius:14px;padding:12px 18px;background:#ffd400;color:#111;font:900 16px Nunito,sans-serif;box-shadow:0 6px 16px #0008}
 .eqr .nm{flex:1;min-width:0;height:40px;border:0;border-radius:8px;padding:0 10px;background:#ffffffe0;color:#222;font:900 16px Nunito,sans-serif}
 @media (max-width:700px){.eqw{flex-direction:column}.eqk{width:100%;box-sizing:border-box}}
@@ -213,6 +219,7 @@ body.var canvas{filter:saturate(.55) contrast(1.05)}
 #prorr .pill{font-size:12px;padding:4px 8px}
 #clima{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}#clima .pill{font-size:12px;padding:4px 6px}
 #est{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}#est .pill{font-size:12px;padding:4px 6px;line-height:1.15}#est small{display:block;font-size:10px;opacity:.7;font-weight:700}
+#bolas{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}#bolas .pill{font-size:12px;padding:4px 6px;line-height:1.15}#bolas i{display:block;width:30px;height:30px;margin:0 auto 2px;border-radius:50%;background-size:200% 100%;background-position:center;box-shadow:inset -5px -6px 9px #0006,0 2px 4px #0006}#bolas .sorte i{background:#ffffff20;font-style:normal;font-size:22px;line-height:30px;box-shadow:none}
 #cel{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}#cel .pill{font-size:13px;padding:4px 6px}.ce{display:block;font-size:20px;line-height:1.1}
 .pill{flex:1;min-height:44px;border-radius:12px;border:3px solid transparent;background:#00000030;font:900 15px Nunito,sans-serif;padding:6px 10px}
 .sel{border-color:var(--gold)!important;background:#ffd23f33!important}
@@ -455,6 +462,7 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
 <div id="gbar" class="hidden"><div class="gl">GOL</div><div class="gc" id="gbC"></div><div class="gi"><b id="gbT"></b><small id="gbP"></small></div><div class="gm" id="gbM"></div></div>
 <div id="wipe"></div>
 <div id="celP" class="hidden"></div>
+<div id="coachBar"><button data-e="👏">👏</button><button data-e="🔥">🔥</button><button data-e="💪">💪</button><button data-e="⚽">⚽</button><button data-e="😱">😱</button><button data-e="🙌">🙌</button><button data-e="😤">😤</button><button data-e="❤️">❤️</button></div><div id="coachPop"></div>
 <div id="cer" class="hidden"><div id="cerT"></div><div id="cerS"></div><button id="cerSkip">Continuar ▶</button></div>
 <button class="ib hidden" id="bPause" aria-label="Pausar">⏸</button>
 <button class="ib hidden" id="bMute" aria-label="Som">🔊</button>
@@ -499,6 +507,8 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
   <div class="row" id="prorr"></div>
   <span class="l">Estádio</span>
   <div class="row" id="est"></div>
+  <span class="l">Bola</span>
+  <div class="row" id="bolas"></div>
   <span class="l">Clima</span>
   <div class="row" id="clima"></div>
   <p class="help"><b>Ataque:</b> TOCAR (passe curto), PASSE FUNDO (lança na frente do companheiro), CHUTAR (segure para mais força), ELÁSTICO, e os botões pequenos EFEITO, CAVADINHA e CHAPÉU. O jogador corre sozinho quando você empurra o joystick até o fim. <b>Defesa:</b> PRESSIONAR (segure para caçar a bola), CARRINHO (por trás é falta!) e TROCAR. Depois do gol, escolha a comemoração na tela. Ajuste tudo em Controles.<br>No computador: setas/WASD, ESPAÇO chuta, X toca, V passe fundo, C elástico/carrinho, Q efeito, E cavadinha, R chapéu, P pausa.</p>
@@ -605,11 +615,11 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
  <div class="pzh"><div class="pzt" id="pzT0"></div><div class="pzp"><div><b id="pzS0">0</b><em>⏸</em><b id="pzS1">0</b></div><small id="pzClk"></small></div><div class="pzt d" id="pzT1"></div></div>
  <div class="pze" id="pzEst"></div>
  <div id="pzWho" class="pzw"></div>
- <div class="pzb"><button class="pzx" id="quit">Sair</button><button class="pzx" id="pCtl">Controles</button><button class="pzx" id="bSubs">Substituições</button><button class="pzx ok" id="resume">Continuar</button></div>
+ <div class="pzb"><button class="pzx" id="quit">Sair</button><button class="pzx" id="pCtl">Controles</button><button class="pzx" id="bSubs">Substituições</button><button class="pzx" id="pCoach">🧢 Treinador</button><button class="pzx ok" id="resume">Continuar</button></div>
 </div></div>
 
 <div class="screen hidden" id="subs">
- <div class="top"><button class="back" id="subBack" aria-label="Voltar">←</button><h2 id="subH">Substituições</h2><span class="rd" id="subN"></span><button class="go alt" id="subGo">Trocar</button><button class="go hidden" id="subPlay">Jogar!</button></div>
+ <div class="top"><button class="back" id="subBack" aria-label="Voltar">←</button><h2 id="subH">Substituições</h2><span class="rd" id="subN"></span><button class="go alt" id="subGo">Trocar</button><button class="go alt hidden" id="subCoach">🧢 Treinador</button><button class="go hidden" id="subPlay">Jogar!</button></div>
  <div class="eqesc subesc"><div class="eqlado"><span class="l" id="subL1">Em campo: toque em quem sai</span><span class="l" id="subL2">Banco: toque em quem entra</span><div class="sbi" id="subInfo"></div></div>
  <div class="eqmeio"><div class="campo" id="subF"></div><div class="banco"><span>RESERVAS</span><div id="subB" class="sbb"></div></div></div></div>
 </div>
