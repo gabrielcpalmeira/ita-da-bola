@@ -2470,9 +2470,15 @@ function premTick(dt, now) {
  if (t < 2.4) { fr(PA, -1.3, -.6); pos(XP - 11, 36, Z); }
  else if (t < 3.3) { const u = (t - 2.4) / .9; fr(PA, -1.3, -.6); fr(A, -1.3 * Math.min(1, u * 2), -.6); pos(XP - 11 + (XF + 11 - XP + 11) * u, 36 + (36 * a - 36) * u, Z); }
  else if (t < 4.2) { fr(A, -1.3, -.7); const u = cl((t - 3.5) / .4, 0, 1); pos(XF + 11 * (1 - u), 36 * a, Z + 11 * u); }
+ else if (!C.ouro) { // bola do jogo: põe a bola debaixo do braço e acena para a torcida
+  const u = cl((t - 4.2) / .5, 0, 1), w = Math.sin(now * 7);
+  A[0].rotation.x = -1.3 + u * 1.05; A[0].rotation.z = -.12 - u * .2; if (A[0].elbow) A[0].elbow.rotation.x = -.7 - u * .75;
+  A[1].rotation.x = -1.3 - u * 1.4; A[1].rotation.z = .12 + u * (.35 + w * .25); if (A[1].elbow) A[1].elbow.rotation.x = -.7 * (1 - u) - .25 * u;
+  pos(XF - 10 * a * u, (36 - 6 * u) * a, Z + 11 - u * 7);
+  const w2 = Math.sin(now * 14); PA[0].rotation.x = PA[1].rotation.x = -1.35; PA[0].rotation.z = -.25 - w2 * .22; PA[1].rotation.z = .25 + w2 * .22; if (PA[0].elbow) PA[0].elbow.rotation.x = PA[1].elbow.rotation.x = -.5; }
  else { const u = cl((t - 4.2) / .6, 0, 1); fr(A, -1.3 - u * 1.6, -.7 * (1 - u)); pos(XF, 36 * a + u * 30 * a, Z + 11 - u * 9);
   const w = Math.sin(now * 14); PA[0].rotation.x = PA[1].rotation.x = -1.35; PA[0].rotation.z = -.25 - w * .22; PA[1].rotation.z = .25 + w * .22; if (PA[0].elbow) PA[0].elbow.rotation.x = PA[1].elbow.rotation.x = -.5; }
- B.rotation.y += dt * (t > 4.2 ? 2.5 : .6);
+ B.rotation.y += dt * (t > 4.2 && C.ouro ? 2.5 : t > 4.2 ? 0 : .6);
  if (t > 3.3 && !C.fala) { C.fala = 1; const I = C.info;
   $('cerT').innerHTML = C.ouro ? '🌟 BOLA DE OURO 🌟' : '⚽ BOLA DO JOGO ⚽'; $('cerS').innerHTML = `${TB[I.id] ? shield(TB[I.id]) : ''}<span>${esc(I.nome)} — ${esc(I.sub)}</span>`;
   const el = $('cerT'); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); speak(I.fala); confetti(); sCrowd(1); palmasLongas(2.2, .09); }
