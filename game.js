@@ -115,7 +115,9 @@ const CONQ = [
  ['cabecaGol', '🗣️', 'Gol de cabeça', 'Faça um gol de cabeça no escanteio'], ['des1', '⭐', 'Missão cumprida', 'Complete um desafio do dia'], ['des7', '🌠', 'Desafiante', 'Complete 7 desafios do dia'],
  ['amigos', '👫', 'Copa dos Amigos', 'Termine uma Copa dos Amigos'], ['fig10', '📒', 'Colecionador', 'Tenha 10 figurinhas'], ['fig50', '📚', 'Álbum cheio de craques', 'Tenha 50 figurinhas'],
  // moedas
- ['moe5k', '💰', 'Cofrinho', 'Junte 5.000 moedas'], ['moe20k', '💎', 'Milionário', 'Junte 20.000 moedas']];
+ ['moe5k', '💰', 'Cofrinho', 'Junte 5.000 moedas'], ['moe20k', '💎', 'Milionário', 'Junte 20.000 moedas'],
+ // estádio
+ ['obra', '🏗️', 'Mestre de obras', 'Faça 10 melhorias no estádio'], ['estadiomax', '🏟️', 'Estádio dos sonhos', 'Compre tudo para o estádio']];
 const CNT = (k, n) => { const c = LS.get('ita-cnt', {}); c[k] = (c[k] || 0) + (n == null ? 1 : n); LS.set('ita-cnt', c); return c[k]; };
 let CQ = null; const cqLe = () => CQ || (CQ = LS.get('ita-conq', {}));
 const DES = [['gol1', '⚽', 'Faça 1 gol'], ['vit1', '🏆', 'Vença uma partida'], ['falta', '🎯', 'Faça um gol de falta'], ['cavadinha', '🪂', 'Faça um gol de cavadinha'], ['efeitoGol', '🌀', 'Faça um gol com efeito'],
@@ -174,7 +176,7 @@ const shield = (t, sz) => `<span class="sh${sz ? ' ' + sz : ''}${t.fm && t.fm !=
 const stars = r => r >= 86 ? 5 : r >= 81 ? 4 : r >= 78 ? 3 : r >= 75 ? 2 : 1;
 
 /* ================= telas ================= */
-const SCR = ['menu', 'pick', 'hub', 'comp', 'pause', 'end', 'subs', 'ctls', 'eqp', 'onl', 'cria', 'mer', 'conq', 'amg', 'fig', 'trof', 'cj'];
+const SCR = ['menu', 'pick', 'hub', 'comp', 'pause', 'end', 'subs', 'ctls', 'eqp', 'onl', 'cria', 'mer', 'conq', 'amg', 'fig', 'trof', 'cj', 'evo'];
 const screen = id => { SCR.forEach(s => $(s).classList.toggle('hidden', s !== id)); TELA_T = 1e12; setTimeout(() => { TELA_T = performance.now(); }, 0); };
 /* toques dados enquanto o jogo carregava não podem cair na tela nova (ex.: o 2º toque em "Começar" virava "Jogar!" na escalação) */
 let TELA_T = 0;
@@ -314,6 +316,130 @@ function recTexto() {
  if (R.seq && R.seq.best) L.push(['📈', 'Vitórias seguidas', `${R.seq.best}`, R.seq.cur ? `agora: ${R.seq.cur} seguida${R.seq.cur > 1 ? 's' : ''}` : 'comece uma nova sequência!', `Sua maior sequência foi de ${R.seq.best} vitória${R.seq.best > 1 ? 's' : ''} seguida${R.seq.best > 1 ? 's' : ''}.${R.seq.cur > 1 ? ` E agora você está com ${R.seq.cur} seguidas!` : ''}`]);
  return L;
 }
+/* ================= evolução do estádio: o clube investe, a torcida cresce, o cofre enche ================= */
+const ARQ_HT = [200, 270, 340, 420, 500], ARQ_CAP = [4000, 10000, 22000, 40000, 65000];
+const EVI = [
+ { id: 'arq', ic: '🏟️', n: 'Arquibancada', lv: ['Pequena', 'Média', 'Grande', 'Enorme', 'Gigante'], c: [0, 800, 2200, 5000, 10000], d: l => `Cabem ${fmtM(ARQ_CAP[l])} torcedores` },
+ { id: 'gra', ic: '🌱', n: 'Gramado', lv: ['Terrão', 'Listrado', 'Xadrez', 'Círculos'], c: [0, 300, 900, 1600], ap: [0, 1, 2, 3], d: () => 'Grama bonita atrai torcida' },
+ { id: 'cad', ic: '💺', n: 'Cadeiras', lv: ['Cimento', 'Cor do time', 'Duas cores'], c: [0, 500, 1300], ap: [0, 1, 2], d: () => 'Cadeiras nas cores do clube' },
+ { id: 'luz', ic: '💡', n: 'Refletores', lv: ['Sem refletor', 'Torres de luz', 'Luz de LED'], c: [0, 900, 2800], ap: [0, 2, 3], d: () => 'Jogos à noite com luz forte' },
+ { id: 'cob', ic: '⛱️', n: 'Cobertura', lv: ['Sem cobertura', 'Telhado', 'Anel completo'], c: [0, 1500, 4500], ap: [0, 2, 4], d: () => 'A torcida não toma chuva' },
+ { id: 'ban', ic: '🚩', n: 'Bandeiras', lv: ['Poucas', 'Muitas', 'Bandeirão'], c: [0, 400, 1200], ap: [0, 1, 2], d: () => 'Bandeiras e um bandeirão gigante' },
+ { id: 'bat', ic: '🥁', n: 'Bateria da torcida', lv: ['Sem bateria', 'Bateria', 'Bateria completa'], c: [0, 700, 2000], ap: [0, 2, 3], d: () => 'Mais cantos, bumbo e caixa' },
+ { id: 'pla', ic: '📢', n: 'Placas', lv: ['Simples', 'Placas de LED'], c: [0, 1100], ap: [0, 1], d: () => 'Placas que brilham e andam' },
+ { id: 'lan', ic: '🌭', n: 'Lanchonetes', lv: ['Nenhuma', 'Carrinhos', 'Lanchonetes', 'Praça de alimentação'], c: [0, 600, 1600, 3500], ap: [0, 1, 1, 2], rd: [0, .15, .3, .5], d: () => 'Cada torcedor gasta mais' },
+ { id: 'arv', ic: '🌴', n: 'Paisagem', lv: ['Nada', 'Árvores', 'Coqueiros e mar'], c: [0, 500, 1500], ap: [0, 1, 2], d: () => 'Em volta do estádio' },
+ { id: 'est', ic: '🚗', n: 'Estacionamento', lv: ['Sem', 'Estacionamento'], c: [0, 1200], ap: [0, 2], d: () => 'Mais fácil chegar ao jogo' },
+ { id: 'bil', ic: '🎟️', n: 'Bilheterias', lv: ['Sem', 'Bilheterias'], c: [0, 800], ap: [0, 1], rd: [0, .1], d: () => 'Vendem mais ingressos na entrada' },
+ { id: 'let', ic: '🪧', n: 'Letreiro gigante', lv: ['Sem', 'Letreiro'], c: [0, 1500], ap: [0, 1], d: () => 'O nome do estádio na entrada' },
+ { id: 'pra', ic: '⛲', n: 'Praça da entrada', lv: ['Sem', 'Praça'], c: [0, 2000], ap: [0, 2], d: () => 'Fonte, estátua do ídolo e postes' },
+ { id: 'ram', ic: '🌀', n: 'Rampas de acesso', lv: ['Sem', 'Rampas'], c: [0, 3000], ap: [0, 2], d: () => 'Rampas em espiral nos cantos' },
+ { id: 'fac', ic: '🏛️', n: 'Fachada com arcos', lv: ['Sem', 'Fachada'], c: [0, 4000], ap: [0, 3], d: () => 'Paredão branco com arcos' },
+ { id: 'cid', ic: '🏙️', n: 'Cidade em volta', lv: ['Campo aberto', 'Vila', 'Bairro', 'Cidade grande', 'Metrópole'], c: [0, 1000, 3000, 7000, 12000], ap: [0, 1, 2, 3, 4], d: () => 'Uma cidade cresce em volta' },
+ { id: 'sin', ic: '🔥', n: 'Sinalizadores', lv: ['Sem', 'Fumaça colorida'], c: [0, 1400], ap: [0, 2], d: () => 'Fumaça no hino e no gol' },
+ { id: 'fog', ic: '🎆', n: 'Fogos de artifício', lv: ['Sem', 'Fogos no gol'], c: [0, 1800], ap: [0, 2], d: () => 'Fogos no céu a cada gol' },
+ { id: 'tel', ic: '📺', n: 'Telão', lv: ['Sem', 'Telão'], c: [0, 2400], ap: [0, 3], d: () => 'Placar e nome de quem fez o gol' },
+ { id: 'neo', ic: '✨', n: 'Luz neon', lv: ['Sem', 'Neon'], c: [0, 2500], ap: [0, 2], d: () => 'Luzes coloridas em volta do campo' },
+ { id: 'pil', ic: '🏛️', n: 'Pilares de concreto', lv: ['Sem', 'Pilares'], c: [0, 2500], ap: [0, 2], d: () => 'Colunas em volta do estádio' },
+ { id: 'mos', ic: '🎨', n: 'Mosaico no hino', lv: ['Sem', 'Mosaico'], c: [0, 2600], ap: [0, 2], d: () => 'A torcida forma um desenho' },
+ { id: 'loj', ic: '👕', n: 'Loja do clube', lv: ['Sem', 'Loja'], c: [0, 2800], ap: [0, 1], rd: [0, .25], d: () => 'Vende camisas: mais dinheiro' },
+ { id: 'cxa', ic: '📦', n: 'Arquibancada caixão', lv: ['Sem', 'Caixão'], c: [0, 3500], ap: [0, 2], d: () => 'Paredão alto com camarotes' },
+ { id: 'tor', ic: '🗼', n: 'Torres redondas', lv: ['Sem', 'Torres'], c: [0, 5000], ap: [0, 3], d: () => 'Quatro torres com vigas no teto' },
+ { id: 'arc', ic: '🌈', n: 'Arco gigante', lv: ['Sem', 'Arco'], c: [0, 6000], ap: [0, 4], d: () => 'Um arco enorme por cima' }
+];
+const EVB = {}; EVI.forEach(x => EVB[x.id] = x);
+const evNovo = () => ({ cofre: 1500, fama: 0, jogos: 0, lv: { arq: 0, gra: 0, cad: 0, luz: 0 } });
+function evDe(t) {
+ if (!t.ev) { const E = t.est || {}, h = E.ht || 360; t.ev = { cofre: 1500, fama: 0, jogos: 0, lv: { arq: h >= 460 ? 3 : h >= 360 ? 2 : 1, cob: E.f === 'anel' ? 2 : 1, cad: 2, gra: { terra: 0, listras: 1, xadrez: 2, circulos: 3 }[E.g || 'listras'] || 1, luz: 1, pil: E.f === 'pilares' ? 1 : 0, arc: E.f === 'arco' ? 1 : 0, cxa: E.f === 'caixa' ? 1 : 0 } }; }
+ return t.ev;
+}
+const evAp = v => EVI.reduce((s, x) => s + (x.ap ? x.ap[v.lv[x.id] || 0] : 0), 0);
+const evCap = v => ARQ_CAP[v.lv.arq || 0];
+const evFans = v => Math.min(evCap(v), Math.round((1500 + evAp(v) * 1100 + (v.fama || 0) * 450) / 100) * 100);
+const evRd = v => EVI.reduce((s, x) => s + (x.rd ? x.rd[v.lv[x.id] || 0] : 0), 0);
+// depois de cada jogo do time criado: bilheteria vai para o cofre do clube
+function evJogo(t, a, c, pk) {
+ const v = evDe(t), vence = a > c || (pk && pk[0] > pk[1]), perde = a < c || (pk && pk[0] < pk[1]);
+ v.fama = cl((v.fama || 0) + (vence ? 2 : perde ? -1 : 1), 0, 40); v.jogos = (v.jogos || 0) + 1;
+ const fans = evFans(v), renda = Math.round(fans * .045 * (1 + evRd(v)) / 10) * 10 + (vence ? 150 : 50); v.cofre += renda;
+ const i = MEUS.findIndex(x => x.id === t.id); if (i >= 0) MEUS[i].ev = v; LS.set('ita-meus', MEUS); regEstMeus();
+ return { fans, renda, html: `<div class="evfim">🏟️ <b>${fmtM(fans)}</b> torcedores no estádio · <b>+${fmtM(renda)} 💰</b> no cofre do clube <button id="eEvo">🏗️ Evoluir estádio</button></div>` };
+}
+let EVSEL = null, EVCAM = 0;
+const EVCAMS = [[-W * .78, 1.2, H * 1.55, 0, 40, -60, 1250], [W * .95, 1, H * 1.25, 0, 60, -40, 950], [0, 0, H * .35, 0, 0, -40, 2900], [-W * .32, 0, H * .3, -W * .1, 160, -H * .45, 330]];
+function openEvo(id) {
+ if (!MEUS.length) { speak('Primeiro crie o seu time! Depois você evolui o estádio dele.'); openCria(); return; }
+ if (id) EVSEL = id; if (!MEUS.some(x => x.id === EVSEL)) EVSEL = (MEUS.find(x => x.id === LS.get('ita-last', '')) || MEUS[0]).id;
+ screen('evo'); renderEvo(); setTimeout(evPrev, 60);
+}
+function renderEvo(novo) {
+ const t = MEUS.find(x => x.id === EVSEL); if (!t) return; const v = evDe(t), fans = evFans(v), cap = evCap(v), ap = evAp(v);
+ $('evTs').innerHTML = MEUS.length > 1 ? MEUS.map(m => `<button data-t="${m.id}" class="${m.id === EVSEL ? 'sel' : ''}">${shield(TB[m.id] || m)}</button>`).join('') : '';
+ $('evNm').innerHTML = `${shield(TB[t.id] || t)}<span><b>${esc((t.est && t.est.n) || 'Arena ' + t.n)}</b><small>${esc(t.n)} · ${v.jogos || 0} jogo${v.jogos === 1 ? '' : 's'} em casa</small></span>`;
+ $('evFans').textContent = fmtM(fans); $('evBar').style.width = Math.round(fans / cap * 100) + '%'; $('evCap').textContent = `de ${fmtM(cap)} lugares · fama ${'⭐'.repeat(Math.min(5, Math.ceil((v.fama || 0) / 8))) || '–'}`;
+ $('evCofre').textContent = fmtM(v.cofre); $('evRen').textContent = `≈ +${fmtM(Math.round(fans * .045 * (1 + evRd(v)) / 10) * 10 + 150)} por vitória`;
+ $('evL').innerHTML = EVI.map(x => { const l = v.lv[x.id] || 0, mx = x.lv.length - 1, c = x.c[l + 1], pode = c != null && v.cofre >= c;
+  return `<div class="evi${novo === x.id ? ' novo' : ''}${l ? ' tem' : ''}"><span class="eic">${x.ic}</span><div class="etx"><b>${x.n}</b><small>${x.lv[l]}${x.id === 'arq' ? ' · ' + x.d(l) : x.id === 'cid' ? ' · ' + CID_ESTILOS[estiloDe(t.id)] : l ? '' : ' · ' + x.d(l)}</small><span class="elv">${x.lv.map((_, i) => i <= l ? '●' : '○').join('')}</span></div>`
+   + (l >= mx ? `<button class="ebuy max" disabled>✅<small>Máximo</small></button>` : `<button class="ebuy${pode ? '' : ' pobre'}" data-id="${x.id}">💰 ${fmtM(c)}<small>${x.lv[l + 1]}</small></button>`) + '</div>'; }).join('');
+}
+function evPrev() {
+ const t = MEUS.find(x => x.id === EVSEL), cv = $('evCv'); if (!t || !cv) return;
+ try {
+  if (!R) init3D(); const T = THREE, d = estDeTime(t), esc = [pRoot, ballM, ringM, coneM, tgtM, arrowG, FKM, CKM, ...MASCM].filter(Boolean), vis = esc.map(o => o.visible);
+  esc.forEach(o => o.visible = false); buildStadium(d); setLight(d.luz === 'auto' ? 'dia' : d.luz); STANDS.s.visible = true; [...SG.userData.N, ...SG.userData.S].forEach(o => o.visible = true);
+  SG.userData.dono = t.id; pintaTorcida({ c1: t.c1, c2: t.c2 }, { c1: t.c2, c2: t.c1 }); telaoDesenha();
+  if (SG.userData.bandeirao) SG.userData.bandeirao.m.visible = true;
+  const w = cv.width, h = cv.height, c3 = new T.PerspectiveCamera(44, w / h, 10, 9000 * K), C = EVCAMS[EVCAM % EVCAMS.length], alt = d.ht || 340;
+  c3.position.set(C[0], C[6] + alt * C[1], C[2]); c3.lookAt(C[3], C[4], C[5]);
+  const sz = new T.Vector2(); R.getSize(sz); const pr = R.getPixelRatio(); R.setPixelRatio(1); R.setSize(w, h, false); R.render(scene, c3);
+  cv.getContext('2d').drawImage(R.domElement, 0, 0, w, h, 0, 0, w, h); R.setPixelRatio(pr); R.setSize(sz.x, sz.y, false); esc.forEach((o, i) => o.visible = vis[i]); SDid = '';
+ } catch (e) { console.warn('evPrev', e); }
+}
+function evCompra(id) {
+ const t = MEUS.find(x => x.id === EVSEL); if (!t) return; const v = evDe(t), x = EVB[id], l = v.lv[id] || 0, c = x.c[l + 1]; if (c == null) return;
+ if (v.cofre < c) { audio(); speak(`Faltam ${fmtM(c - v.cofre)} moedas no cofre. Jogue com o ${t.n} para encher o cofre!`); $('evCofre').parentNode.classList.remove('pisca'); void $('evCofre').offsetWidth; $('evCofre').parentNode.classList.add('pisca'); return; }
+ const antes = evFans(v); v.cofre -= c; v.lv[id] = l + 1; const depois = evFans(v); LS.set('ita-meus', MEUS); regEstMeus(); audio(); try { tone(1320, 1760, .12, .1); setTimeout(() => tone(1760, 2093, .2, .1), 110); } catch (e) {}
+ const nl = x.lv[l + 1], mais = depois - antes; speak(`${x.n}: ${nl}!${mais > 0 ? ` Vieram mais ${fmtM(mais)} torcedores!` : ''}`);
+ if (mais > 0) { const f = $('evMais'); f.textContent = `+${fmtM(mais)} 👥`; f.classList.remove('sobe'); void f.offsetWidth; f.classList.add('sobe'); }
+ const tot = EVI.reduce((s, y) => s + (v.lv[y.id] || 0), 0); if (tot >= 10) conquista('obra'); if (EVI.every(y => (v.lv[y.id] || 0) >= y.lv.length - 1)) conquista('estadiomax');
+ renderEvo(id); evPrev();
+}
+$('evL').onclick = e => { const b = e.target.closest('.ebuy'); if (b && b.dataset.id) evCompra(b.dataset.id); };
+$('evTs').onclick = e => { const b = e.target.closest('button'); if (b) { EVSEL = b.dataset.t; renderEvo(); evPrev(); } };
+$('evGira').onclick = () => { EVCAM++; evPrev(); };
+$('evBack').onclick = goMenu;
+document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#eEvo')) { audio(); openEvo(EVSEL); } });
+$('mEvo').onclick = () => { audio(); openEvo(); };
+$('bCam').onclick = e => { e.stopPropagation(); if (!S) return; S.camCraque = !S.camCraque; $('bCam').classList.toggle('on', S.camCraque); setMsg(S.camCraque ? '🎥 Câmera do craque' : '📺 Câmera normal', 1.2, S.camCraque ? 'Seguindo ' + (CJ ? CJ.nome : 'o craque') : ''); };
+/* ================= clássicos ================= */
+const CLASSICOS = [['fla', 'flu', 'Fla-Flu'], ['fla', 'vas', 'Clássico dos Milhões'], ['flu', 'vas', 'Clássico dos Gigantes'], ['bot', 'flu', 'Clássico Vovô'], ['bot', 'vas', 'Clássico da Amizade'], ['bot', 'fla', 'Clássico da Rivalidade'], ['gre', 'int', 'Gre-Nal'], ['bah', 'vit', 'Ba-Vi'], ['cam', 'cru', 'Clássico Mineiro'], ['cor', 'pal', 'Derby Paulista'], ['pal', 'sao', 'Choque-Rei'], ['cor', 'sao', 'Majestoso'], ['san', 'sao', 'San-São'], ['pal', 'san', 'Clássico da Saudade'], ['cor', 'san', 'Clássico Alvinegro'], ['cap', 'cfc', 'Atletiba'], ['bra', 'arg', 'Superclássico das Américas'], ['arg', 'uru', 'Clássico do Rio da Prata'], ['esp', 'por', 'Clássico Ibérico'], ['rma', 'bar', 'El Clásico'], ['rma', 'atm', 'Dérbi de Madri'], ['mci', 'mun', 'Dérbi de Manchester'], ['liv', 'mun', 'Clássico da Inglaterra'], ['fen', 'gal', 'Dérbi de Istambul'], ['ale', 'hol', 'Clássico europeu']];
+function classicoDe(a, b) { const c = CLASSICOS.find(([x, y]) => (x === a && y === b) || (x === b && y === a)); return c ? c[2] : ''; }
+/* ================= paradinha no pênalti ================= */
+function paradinha(p) {
+ const gk = S.P.find(q => q.role === 'gk' && q.team !== p.team); if (!gk) return; audio(); S.parGk = 0;
+ if (p.ru > 26) { S.cor = { p, alvo: 24, fim: () => { S.parGk = null; paradinha(p); } }; return; } p.jy = 7;
+ if (Math.random() < .8) { const sd = Math.random() < .5 ? -1 : 1; S.parGk = sd; gk.y = cl(gk.y + sd * 34, GT, GB); setMsg('Paradinha! 😎', 1.6, 'O goleiro se mexeu! Chute no outro canto'); speak('Paradinha! O goleiro foi para o lado!'); }
+ else { S.parGk = 0; S.parNao = true; setMsg('Paradinha...', 1.4, 'Esse goleiro não caiu! Escolha bem o canto'); speak('O goleiro não caiu na paradinha!'); }
+}
+/* ================= álbum de golaços ================= */
+const r1 = v => typeof v === 'number' ? Math.round(v * 10) / 10 : Array.isArray(v) ? v.map(r1) : v;
+function albumSalva(quem) {
+ try {
+  if (NET.on || !S || !S.rec || S.rec.length < 40 || S.lastGoal !== 0) return; const F = S.rec.slice(-RGOL);
+  const f = F.map(fr => ({ b: r1(fr.b), r: r1(fr.r), p: fr.p.map(e => [S.P.indexOf(e[0])].concat(r1(e.slice(1)))) }));
+  const A = LS.get('ita-album', []); A.unshift({ id: Date.now(), me: S.me, op: S.op, est: SDid, quem, sc: [S.score[0], S.score[1]], d: Date.now(), f }); while (A.length > 8) A.pop();
+  try { localStorage.setItem('ita-album', JSON.stringify(A)); } catch (e) { A.length = Math.max(1, A.length - 3); try { localStorage.setItem('ita-album', JSON.stringify(A)); } catch (e2) {} }
+ } catch (e) { console.warn('album', e); }
+}
+function albumToca(e) {
+ if (!S) return; if (ESTB[e.est]) useStadium(e.est); S.score = [e.sc[0], e.sc[1]]; hud();
+ const F = e.f.map(fr => ({ b: fr.b, r: fr.r, p: fr.p.map(q => [S.P[q[0]]].concat(q.slice(1))).filter(q => q[0]) }));
+ startReplay({ f: F, sp: .3, gol: 1 }); setMsg('🎬 ' + (e.quem || 'Golaço'), 2.4, `${(TB[e.me] || {}).n || ''} x ${(TB[e.op] || {}).n || ''}`);
+}
+function albumHTML() {
+ const A = LS.get('ita-album', []); if (!A.length) return '<span class="l">🎬 Álbum de golaços</span><p class="hint" style="text-align:center">Faça um golaço (de longe, de cabeça, de cavadinha ou de efeito) e ele fica guardado aqui para ver de novo!</p>';
+ return '<span class="l">🎬 Álbum de golaços</span><div class="albw">' + A.map((g, i) => { const t0 = TB[g.me], t1 = TB[g.op]; if (!t0 || !t1) return ''; const dt = new Date(g.d); return `<button class="alb" data-i="${i}"><span class="albp">▶</span>${shield(t0)}<b>${esc(g.quem || t0.n)}</b><small>${esc(t0.a)} ${g.sc[0]} x ${g.sc[1]} ${esc(t1.a)} · ${dt.getDate()}/${dt.getMonth() + 1}</small></button>`; }).join('') + '</div>';
+}
 let TROF = null; const trLe = () => TROF || (TROF = LS.get('ita-trof', []));
 function trofeuAdd(nome, me, op, a, c, pk, quem) {
  const L = trLe(), t = TB[me], o = op && TB[op]; if (!t) return;
@@ -328,13 +454,14 @@ function openTrof(de) {
  const shelves = []; for (let i = 0; i < L.length; i += 4) shelves.push(L.slice(i, i + 4));
  $('trG').innerHTML = L.length ? shelves.map((sh, k) => `<div class="trs">${sh.map((t, j) => { const dt = new Date(t.d); return `<button class="trf" data-i="${L.length - 1 - (k * 4 + j)}"><span class="tri">${trIc(t.nome)}</span>${TB[t.id] ? shield(TB[t.id]) : ''}<b>${esc(t.nome)}</b><small>${esc(t.tn)}${t.quem ? ' · ' + esc(t.quem) : ''}</small><small>${dt.getDate()}/${dt.getMonth() + 1}/${dt.getFullYear()}</small></button>`; }).join('')}</div>`).join('')
   : '<p class="hint" style="text-align:center;margin-top:30px">Sua estante ainda está vazia! 🏆<br>Ganhe um campeonato em Competições ou a Copa dos Amigos para colocar a primeira taça aqui.</p>';
- const RC = recTexto(); $('trRec').innerHTML = RC.length ? `<span class="l">📊 Recordes</span><div class="trrw">${RC.map((r, i) => `<button class="trr" data-r="${i}"><span>${r[0]}</span><b>${r[2]}</b><small>${r[1]}</small><small>${esc(r[3])}</small></button>`).join('')}<button class="trr" data-r="todos"><span>🔊</span><b>Ouvir</b><small>todos os recordes</small></button></div>` : '';
+ $('trAlb').innerHTML = albumHTML(); const RC = recTexto(); $('trRec').innerHTML = RC.length ? `<span class="l">📊 Recordes</span><div class="trrw">${RC.map((r, i) => `<button class="trr" data-r="${i}"><span>${r[0]}</span><b>${r[2]}</b><small>${r[1]}</small><small>${esc(r[3])}</small></button>`).join('')}<button class="trr" data-r="todos"><span>🔊</span><b>Ouvir</b><small>todos os recordes</small></button></div>` : '';
  screen('trof'); setTimeout(() => speak(L.length ? `Sua estante tem ${L.length === 1 ? 'uma taça' : L.length + ' taças'}! Toque numa taça para ouvir a história.` : 'Sua estante ainda está vazia. Vamos ganhar a primeira taça!'), 300);
 }
 $('trG').onclick = e => { const b = e.target.closest('.trf'); if (!b) return; const t = trLe()[+b.dataset.i]; if (!t) return; const dt = new Date(t.d);
  const fin = t.op ? ` Na final, ${t.tn} ${t.a} a ${t.c} ${t.op}${t.pk ? `, e nos pênaltis ${t.pk[0]} a ${t.pk[1]}` : ''}.` : '';
  speak(`${t.nome}! ${t.quem ? t.quem + ' foi campeão' : 'Você foi campeão'} com o ${t.tn}, no dia ${dt.getDate()} de ${MESES[dt.getMonth()]}.${fin}`); };
 $('trRec').onclick = e => { const b = e.target.closest('.trr'); if (!b) return; const RC = recTexto(); speak(b.dataset.r === 'todos' ? 'Seus recordes! ' + RC.map(r => r[4]).join(' ') : RC[+b.dataset.r][4]); };
+$('trAlb').onclick = e => { const b = e.target.closest('.alb'); if (!b) return; const g = LS.get('ita-album', [])[+b.dataset.i]; if (g && TB[g.me] && TB[g.op]) { audio(); startMatch(g.me, g.op, { mode: 'album', alb: g }); } };
 $('trBack').onclick = () => { if (TRDE === 'conq') $('mConq').click(); else if (TRDE === 'comp') openComp(); else if (TRDE === 'cj') openCj(); else goMenu(); };
 const mascNomeDe = (e, n) => n || (MASCS.find(m => m[0] === e) || MASCS[0])[2];
 const MASC_C = {};
@@ -362,7 +489,7 @@ const semAc = x => x.normalize('NFD').replace(/[̀-ͯ]/g, '');
 const siglaDe = n => { const w = semAc(n).toUpperCase().replace(/[^A-Z0-9 ]/g, '').split(' ').filter(Boolean); return (w.length > 1 ? w.map(x => x[0]).join('') : (w[0] || 'NOV')).slice(0, 3).padEnd(3, 'X'); };
 function openCria(id) {
  audio(); const t = id && MEUS.find(x => x.id === id);
- CR = t ? Object.assign({}, t) : { id: null, n: '', a: '', r: 79, c1: '#1d4dff', c2: '#ffffff', sh: '#ffffff', t: '#ffffff', p: 's', ic: '⚽', fm: 'e' };
+ CR = t ? Object.assign({}, t) : { id: null, ev: evNovo(), n: '', a: '', r: 79, c1: '#1d4dff', c2: '#ffffff', sh: '#ffffff', t: '#ffffff', p: 's', ic: '⚽', fm: 'e' };
  CR.masc = Object.assign({ e: '🦁', n: '' }, CR.masc || {}); CR.grito = CR.grito || ''; CR.k2 = Object.assign({ c1: CR.c2 || '#ffffff', c2: CR.c1 || '#1d4dff', sh: CR.c2 || '#ffffff', t: CR.c1 || '#1d4dff', p: 's' }, CR.k2 || {}); CR.est = Object.assign({ n: '', f: 'anel', ht: 360, g: 'listras', luz: 'auto' }, CR.est || {});
  crApArm = false; crAba = 'time'; renderCria(); screen('cria');
 }
@@ -383,7 +510,7 @@ function renderCria() {
  $('crMp').src = mascURL(c, 160);
  if (document.activeElement !== $('crGr')) $('crGr').value = c.grito || ''; $('crGr').placeholder = 'Vai, ' + (c.n.trim() || 'Meu Time') + '!';
  if (document.activeElement !== $('crEn')) $('crEn').value = c.est.n; $('crEn').placeholder = 'Arena ' + (c.n || 'do time');
- for (const [id, k] of [['crEf', 'f'], ['crEh', 'ht'], ['crEg', 'g'], ['crEl', 'luz']]) $(id).querySelectorAll('button').forEach(b => b.classList.toggle('sel', String(c.est[k]) === b.dataset.v));
+ crEvoInfo(c); for (const [id, k] of [['crEl', 'luz']]) $(id).querySelectorAll('button').forEach(b => b.classList.toggle('sel', String(c.est[k]) === b.dataset.v));
  $('crTab').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.t === crAba));
  document.querySelectorAll('#cria .crpg').forEach(d => d.classList.toggle('on', d.dataset.p === crAba));
  const vM = crAba === 'masc', vE = crAba === 'est';
@@ -407,20 +534,25 @@ $('crMn').oninput = e => { CR.masc.n = e.target.value.slice(0, 14); renderCria()
 $('crGr').oninput = e => { CR.grito = e.target.value.slice(0, 40); };
 $('crGrT').onclick = () => speak(gritoDe(Object.assign({}, CR, { n: CR.n.trim() || 'Meu Time' })) + ' ' + gritoDe(Object.assign({}, CR, { n: CR.n.trim() || 'Meu Time' })));
 $('crEn').oninput = e => { CR.est.n = e.target.value.slice(0, 22); renderCria(); };
-for (const [id, k] of [['crEf', 'f'], ['crEh', 'ht'], ['crEg', 'g'], ['crEl', 'luz']]) $(id).onclick = e => { const b = e.target.closest('button'); if (b) { CR.est[k] = k === 'ht' ? +b.dataset.v : b.dataset.v; renderCria(); } };
+for (const [id, k] of [['crEl', 'luz']]) $(id).onclick = e => { const b = e.target.closest('button'); if (b) { CR.est[k] = k === 'ht' ? +b.dataset.v : b.dataset.v; renderCria(); } };
 $('crLista').onclick = e => { const b = e.target.closest('button'); if (b) openCria(b.dataset.id); };
 $('crNovo').onclick = () => openCria(null);
 $('crTab').onclick = e => { const b = e.target.closest('button'); if (b) { crAba = b.dataset.t; renderCria(); $('cria').querySelector('.crf').scrollTop = 0; } };
 $('crProx').onclick = () => { const i = CR_ABAS.indexOf(crAba); if (i >= 0 && i < CR_ABAS.length - 1) { crAba = CR_ABAS[i + 1]; renderCria(); $('cria').querySelector('.crf').scrollTop = 0; } };
 $('crMeus').onclick = () => { crAba = crAba === 'meus' ? 'time' : 'meus'; renderCria(); };
 // prévia do estádio: monta o estádio de verdade com o motor do jogo e tira uma "foto" de cima
+function crEvoInfo(c) {
+ const v = evDe(c), salvo = c.id && MEUS.some(x => x.id === c.id);
+ $('crEvo').innerHTML = `<div class="crevt"><span>🏟️ ${EVB.arq.lv[v.lv.arq || 0]} · ${fmtM(evCap(v))} lugares</span><span>👥 ${fmtM(evFans(v))} torcedores · 💰 ${fmtM(v.cofre)}</span></div>` + (salvo ? '<button class="go" id="crEvoB">🏗️ Evoluir estádio</button>' : '<p class="hint">O estádio começa pequeno! Salve o time, jogue e use o cofre do clube para evoluir o estádio.</p>');
+}
+$('crEvo').onclick = e => { if (e.target.closest('#crEvoB')) openEvo(CR.id); };
 function crEstPrev() {
- const t = Object.assign({}, CR, { id: CR.id || 'novo', n: CR.n.trim() || 'Meu Time' }), d = estDeTime(t), key = JSON.stringify([d.seat, d.feat, d.ht, d.grama, d.luz, d.ic, d.board]);
+ const t = Object.assign({}, CR, { id: CR.id || 'novo', n: CR.n.trim() || 'Meu Time' }), d = estDeTime(t), key = JSON.stringify([d.seat, d.feat, d.extras, d.ht, d.grama, d.luz, d.ic, d.board, d.gente]);
  if ($('crEp').dataset.k === key) return; $('crEw').classList.remove('hidden'); clearTimeout(crEstT);
  crEstT = setTimeout(() => {
   try {
    if (!R) init3D(); const T = THREE, esc = [pRoot, ballM, ringM, coneM, tgtM, arrowG, FKM, CKM, ...MASCM].filter(Boolean), vis = esc.map(o => o.visible);
-   esc.forEach(o => o.visible = false); buildStadium(d); setLight(d.luz === 'auto' ? 'dia' : d.luz); STANDS.s.visible = true; [...SG.userData.N, ...SG.userData.S].forEach(o => o.visible = true); // na prévia o estádio aparece completo
+   esc.forEach(o => o.visible = false); buildStadium(d); setLight(d.luz === 'auto' ? 'dia' : d.luz); STANDS.s.visible = true; [...SG.userData.N, ...SG.userData.S].forEach(o => o.visible = true); SG.userData.dono = t.id; pintaTorcida({ c1: t.c1, c2: t.c2 }, { c1: t.c2, c2: t.c1 }); // na prévia o estádio aparece completo
    const cv = $('crEp'), w = cv.width, h = cv.height, c3 = new T.PerspectiveCamera(42, w / h, 10, 6000 * K), alt = d.ht || 360;
    c3.position.set(-W * .78, 1250 + alt * 1.2, H * 1.55); c3.lookAt(0, 40, -60);
    const sz = new T.Vector2(); R.getSize(sz); const pr = R.getPixelRatio(); R.setPixelRatio(1); R.setSize(w, h, false); R.render(scene, c3);
@@ -434,7 +566,7 @@ function crEstPrev() {
 $('crBack').onclick = goMenu;
 $('crSalva').onclick = () => {
  const c = CR; if (!c.n.trim()) c.n = 'Meu Time'; c.n = c.n.trim(); c.a = c.a || siglaDe(c.n); if (!c.id) c.id = 'm' + Date.now().toString(36);
- const o = { id: c.id, n: c.n, a: c.a, r: c.r, c1: c.c1, c2: c.c2, sh: c.sh, t: c.t, p: c.p, ic: c.ic, fm: c.fm, masc: Object.assign({}, c.masc, { n: (c.masc.n || '').trim() }), grito: (c.grito || '').trim(), k2: Object.assign({}, c.k2), est: Object.assign({}, c.est, { n: (c.est.n || '').trim() }) };
+ const o = { id: c.id, n: c.n, a: c.a, r: c.r, c1: c.c1, c2: c.c2, sh: c.sh, t: c.t, p: c.p, ic: c.ic, fm: c.fm, masc: Object.assign({}, c.masc, { n: (c.masc.n || '').trim() }), grito: (c.grito || '').trim(), ev: (MEUS.find(x => x.id === c.id) || {}).ev || c.ev || evNovo(), k2: Object.assign({}, c.k2), est: Object.assign({}, c.est, { n: (c.est.n || '').trim() }) };
  const i = MEUS.findIndex(x => x.id === o.id); if (i >= 0) MEUS[i] = o; else MEUS.push(o);
  LS.set('ita-meus', MEUS); regMeus(); regEstMeus(); conquista('criar');
  if (ELEN[o.id] && ELEN[o.id].pk) { ELEN[o.id].pk = { c1: o.c1, c2: o.c2, sh: o.sh, t: o.t, p: o.p }; saveElen(); }
@@ -817,7 +949,7 @@ let crowdEx = 0; const CROWD = [], FLAGS = [];
 let FLAGM = null; const STANDS = {};
 // estádios para escolher (nomes inventados). luz: auto = muda com o confronto
 // estádios famosos do Brasil e do mundo (visual inspirado, não é cópia fiel). luz: auto = muda com o confronto
-const BASE_EST = { luz: 'auto', grama: 'listras', seat: ['#1a2133', '#232b40'], wall: '#2b3550', roof: '#c9ced8', ht: 380, ang: .72, dd: 0, board: ['#ffd23f', '#0d2a6b', '#d6001c', '#00843d'], chao: '#16241a', torres: 1 };
+const BASE_EST = { luz: 'auto', grama: 'listras', seat: ['#1a2133', '#232b40'], wall: '#2b3550', roof: '#c9ced8', ht: 380, ang: .72, dd: 0, board: ['#ffd23f', '#0d2a6b', '#d6001c', '#00843d'], chao: '#16241a', torres: 1, bateria: 1 };
 const ESTADIOS = [
  { id: 'maracana', feat: ['anel'], roof: null, anelC: '#f2f4f7', n: 'Maracanã', p: 'Rio de Janeiro', ic: '🇧🇷', seat: ['#1e3f8a', '#e8b800'], roof: '#e9edf2', ht: 420, board: ['#ffd23f', '#00843d', '#1e3f8a', '#ffffff'] },
  { id: 'mineirao', feat: ['anel', 'pilares'], roof: null, anelC: '#e4e7ec', n: 'Mineirão', p: 'Belo Horizonte', ic: '🇧🇷', seat: ['#2a2d33', '#3a3e46'], roof: '#d9dde3', ht: 400, grama: 'circulos' },
@@ -842,7 +974,14 @@ const ESTB = {}; ESTADIOS.forEach(e => ESTB[e.id] = e);
 const CLIMAS = [['auto', '🔄', 'Automático'], ['dia', '☀️', 'Sol'], ['tarde', '🌅', 'Fim de tarde'], ['noite', '🌙', 'Noite'], ['chuva', '🌧️', 'Chuva'], ['neve', '❄️', 'Neve']];
 let SD = ESTADIOS[0], SG = null, SDid = '';
 function estDaPartida(me) { const e = opt.est || 'sorteio'; if (ESTB[e]) return e; if (me && ESTB['e_' + me]) return 'e_' + me; const L = ESTADIOS.filter(x => !x.meu); return L[Math.random() * L.length | 0].id; }
-function estDeTime(t) { const E = t.est || {}; return Object.assign({}, BASE_EST, { id: 'e_' + t.id, meu: 1, n: E.n || 'Arena ' + t.n, p: 'casa do ' + t.n, ic: t.ic || '🏟️', feat: E.f && E.f !== 'simples' ? [E.f] : [], anelC: '#f4f5f6', seat: [t.c1, t.c2], wall: t.c1, roof: E.f === 'anel' ? null : '#e9edf2', ht: E.ht || 360, ang: E.ht <= 260 ? .9 : E.ht >= 460 ? .74 : .8, grama: E.g || 'listras', luz: E.luz || 'auto', board: [t.c1, t.c2, t.c1, '#ffffff'] }); }
+function estDeTime(t) {
+ const E = t.est || {}, v = evDe(t), L = k => v.lv[k] || 0, ht = ARQ_HT[L('arq')], feat = [], extras = [], cap = evCap(v), fans = evFans(v);
+ if (L('cob') === 2) feat.push('anel'); for (const [k, f] of [['pil', 'pilares'], ['arc', 'arco'], ['tor', 'torres'], ['cxa', 'caixa'], ['tel', 'telao'], ['est', 'estac'], ['loj', 'loja'], ['lan', 'lanche'], ['bil', 'bilhet'], ['let', 'letreiro'], ['pra', 'praca'], ['ram', 'rampas'], ['fac', 'fachada']]) if (L(k)) feat.push(f);
+ if (L('arv') === 1) extras.push('varzea'); if (L('arv') === 2) extras.push('praia'); if (L('neo')) extras.push('neon');
+ return Object.assign({}, BASE_EST, { id: 'e_' + t.id, meu: 1, n: E.n || 'Arena ' + t.n, p: 'casa do ' + t.n, ic: t.ic || '🏟️', feat, extras, anelC: '#f4f5f6', seat: L('cad') === 0 ? ['#8d9198', '#9ea2a8'] : L('cad') === 1 ? [t.c1, t.c1] : [t.c1, t.c2], wall: t.c1, roof: L('cob') === 1 ? '#e9edf2' : null,
+  ht, ang: ht <= 270 ? .9 : ht >= 420 ? .74 : .8, dd: ht <= 200 ? 15 : 0, grama: ['terra', 'listras', 'xadrez', 'circulos'][L('gra')], luz: E.luz || 'auto', board: [t.c1, t.c2, t.c1, '#ffffff'], boardTxt: t.a, ledB: L('pla') > 0, torres: L('luz') > 0 ? 1 : 0, ledLuz: L('luz') === 2, neon: L('neo') ? 1 : 0,
+  gente: Math.round(350 + 2700 * fans / cap), bandeiras: [240, 150, 100][L('ban')], bandeirao: L('ban') === 2, fogos: L('fog') > 0, sinal: L('sin') > 0, mosaico: L('mos') > 0, bateria: L('bat'), cid: [estiloDe(t.id), [0, 70, 150, 260, 380][L('cid')]], chao: L('arv') === 2 ? '#3d5a2a' : BASE_EST.chao });
+}
 function addEst(t) { const d = estDeTime(t), i = ESTADIOS.findIndex(x => x.id === d.id); if (i >= 0) ESTADIOS[i] = d; else ESTADIOS.push(d); ESTB[d.id] = d; if (SDid === d.id) SDid = ''; }
 function regEstMeus() { for (let i = ESTADIOS.length - 1; i >= 0; i--) if (ESTADIOS[i].meu) { delete ESTB[ESTADIOS[i].id]; ESTADIOS.splice(i, 1); } for (const t of MEUS) if (t.est) addEst(t); }
 regEstMeus();
@@ -1319,7 +1458,7 @@ function mkTeam(roster, side, F) {
 }
 function goPlay() {
  if (S && S.ctx.mode === 'cj' && S.cjRi == null) { const q = S.P.find(p => p.team === 0 && p.d.cj); S.cjRi = q ? q.d.ri : -1; if (q) S.ctrl = q; }
- S.lineup = false; screen(null); show(['hud', 'ctl', 'bPause', 'bMute'], true); document.body.classList.add('playing'); document.body.classList.toggle('coach', !!S.coach);
+ S.lineup = false; screen(null); show(['hud', 'ctl', 'bPause', 'bMute'], true); show(['bCam'], !!(S.ctx && S.ctx.mode === 'cj')); document.body.classList.add('playing'); document.body.classList.toggle('coach', !!S.coach);
  paused = false; ambOn(); last = performance.now();
  if (S.ctx.mode === 'pen') startShootout(); else if (preMatch && S.ctx.mode !== 'treino' && S.ctx.mode !== 'duelo') preMatch();
  if (S.coach) setTimeout(() => S && S.coach && setMsg('Modo treinador', 2.4, 'Assista e torça com as figurinhas! ⏸ para voltar a jogar'), 400);
@@ -1339,11 +1478,12 @@ async function startMatch(me, op, ctx) {
  buildPlayers();
  kickoff(0); camSnap(); hud(); lastMode = ''; btns(); $('jh').style.display = '';
  if (onl) { const cd = d => Object.assign({}, d, { img: null, face: '' }); NET.sig = ''; NET.stM = { t: 'start', n: (NET.mid = (NET.mid || 0) + 1), tb: { [me]: tbEnvia(me), [op]: tbEnvia(op) }, v: window.ITA_VERSAO || '', me, op, k: [k0, k1], ro: [r0.map(cd), r1.map(cd)], dur: S.dur, est: S.est, clima: S.clima, prorr: S.prorr }; NET.gok = false; NET.stAt = performance.now() / 1000; netR(NET.stM); run = true; S.lineup = false; goPlay(); return; }
- if (ctx.mode === 'treino' || ctx.mode === 'duelo') { S.treino = { i: 0, g: 0, n: ctx.mode === 'duelo' ? (AMG && AMG.du && AMG.du.r ? 1 : 5) : ctx.bp ? 8 : 10, bp: !!ctx.bp, est: [], so: ctx.mode === 'duelo', st: '', w: 0, sp: null }; run = true; S.lineup = false; goPlay(); setTimeout(() => S && S.treino && treinoProx(), 600); return; }
+ if (ctx.mode === 'album') { run = true; S.lineup = false; goPlay(); setTimeout(() => S && albumToca(ctx.alb), 500); return; }
+ if (ctx.mode === 'treino' || ctx.mode === 'duelo') { S.treino = { i: 0, g: 0, n: ctx.mode === 'duelo' ? (AMG && AMG.du && AMG.du.r ? 1 : 5) : ctx.bp ? 8 : 10, bp: !!ctx.bp, gk: !!ctx.gk, gs: 0, def: 0, est: [], so: ctx.mode === 'duelo', st: '', w: 0, sp: null }; run = true; S.lineup = false; goPlay(); setTimeout(() => S && S.treino && treinoProx(), 600); return; }
  run = true; paused = true; S.lineup = true; subSel = { f: null, b: null }; renderSubs(); screen('subs');
  try { const de = document.documentElement; if (!document.fullscreenElement && de.requestFullscreen && matchMedia('(pointer:coarse)').matches) de.requestFullscreen().then(() => window.screen.orientation && window.screen.orientation.lock && window.screen.orientation.lock('landscape').catch(() => {})).catch(() => {}); } catch (e) {}
 }
-function stopMatch() { run = false; paused = false; ambOff(); S = null; show(['hud', 'ctl', 'bPause', 'bMute', 'msg', 'card', 'rpl', 'so'], false); document.body.classList.remove('playing', 'replay', 'hino'); pararHino(); }
+function stopMatch() { run = false; paused = false; ambOff(); S = null; show(['hud', 'ctl', 'bPause', 'bMute', 'msg', 'card', 'rpl', 'so', 'bCam'], false); document.body.classList.remove('playing', 'replay', 'hino'); pararHino(); }
 function setMsg(m, d, sub) { netEv('m', m, d, sub); S.msgT = d; $('msgT').textContent = m; $('msgS').textContent = sub || ''; const el = $('msg'); el.classList.remove('hidden', 'pop'); void el.offsetWidth; el.classList.add('pop'); }
 function showCard(col, p) {
  netEv('card', col, p.team, p.d.n, p.d.lbl || '');
@@ -1474,6 +1614,7 @@ function throughPass(p, r, mx, my, m) {
 function doRelease(p, r, mx, my, m, pen) {
  const b = S.b;
  if (S.ph === 'sp' && S.sp && S.sp.type === 'ck' && S.ckAim && p.team === 0) { ckCross(p, S.ckAim.x, S.ckAim.y); return; }
+ if (pen && r.k === 'B' && p.team === 0 && S.parGk == null && !S.parNao) { paradinha(p); return; }
  if (r.k === 'F') { throughPass(p, r, mx, my, m); return; }
  if (r.k === 'A') {
   if (S.ph === 'sp' && S.sp && S.sp.type === 'fk' && S.sp.dir && S.fkAim) { const A = S.fkAim, pw = A.h < 20 ? .25 : .35 + (Math.max(A.h, 32) - 32) / 32 * .5; fkKick(p, A.y, cl(pw, .25, .85)); return; }
@@ -1635,6 +1776,7 @@ function resolveSlide(sl, car) {
  if (sl.team === 0) { setMsg('Que carrinho!', 1); if (talvez) talvez(.6, 'carrinho'); }
 }
 function foul(fl, vi, slide, behind, peloVar) {
+ if (fl && fl.team === 1 && !NET.guest && !S.treino && Math.random() < .7) setTimeout(vaia, 250);
  const b = S.b, vt = vi.team, x = cl(vi.x, 30, W - 30), y = cl(vi.y, 20, H - 20);
  const inBox = Math.abs(y - H / 2) < BXW && (vt === 0 ? x > W - BXD : x < BXD);
  // às vezes o juiz não vê o pênalti: o jogo segue e o VAR chama logo depois
@@ -1728,14 +1870,18 @@ function posGol() {
  const fk = S.rFk; S.rFk = null;
  if (S.treino) { if (fk && S.rec && S.rec.length > 30) { S.treino.rpl = true; startReplay({ fk, sp: .35 }); } else treinoProx(); return; }
  const gz = S.golaco; S.golaco = false;
- if (S.rec && S.rec.length > 30) { if (!fk && gz) { startReplay({ sp: .26, gol: 1 }); speak('Que golaço! Olha de novo, em câmera lenta!'); } else startReplay(fk ? { fk, sp: .35 } : undefined); } else kickoff(S.lastGoal === 0 ? 1 : 0);
+ if (S.rec && S.rec.length > 30) { if (!fk && gz) { albumSalva(S.ultQuem); startReplay({ sp: .26, gol: 1 }); speak('Que golaço! Olha de novo, em câmera lenta!'); } else startReplay(fk ? { fk, sp: .35 } : undefined); } else kickoff(S.lastGoal === 0 ? 1 : 0);
 }
 /* ================= treino de falta e pênalti: 10 cobranças, alternando ================= */
 function treinoProx() {
  const T = S.treino; if (!T) return; if (T.st === 'voo' && S.score[0] > T.g) T.g = S.score[0];
  if (T.bp && T.i > 0 && T.est[T.i - 1] == null) { const k = T.i - 1, gol = T.hit && T.hit[k]; T.est[k] = gol ? (T.gy != null && Math.abs(T.gy - H / 2) > GW * .25 ? 3 : 2) : S.st.alv[0] > (T.alv0 || 0) ? 1 : 0; T.gy = null;
   const e = T.est[k]; setMsg(e === 3 ? '⭐⭐⭐ No cantinho!' : e === 2 ? '⭐⭐ Gol!' : e === 1 ? '⭐ Foi no gol!' : 'Sem estrela...', 1.2, e === 3 ? 'Perfeito!' : e === 2 ? 'No cantinho vale 3 estrelas' : 'Mira no alvo amarelo'); }
+ if (T.gk && T.i > 0) { const gol = S.score[1] > T.gs; T.gs = S.score[1]; if (!gol) T.def++; (T.res = T.res || []).push(gol ? 0 : 1); setMsg(gol ? 'Gol...' : '🧤 DEFENDEU!', 1.2, gol ? 'Tente adivinhar o canto' : 'Que goleiro!'); if (!gol) { sCrowd(.6); speak(Math.random() < .5 ? 'Que defesa!' : 'Pegou!'); } }
  if (T.i >= T.n) { treinoFim(); return; }
+ if (T.gk) { const b = S.b; T.i++; T.st = 'arma'; T.w = 0; for (const p of S.P) { p.x = p.hx; p.y = p.hy; p.vx = p.vy = 0; p.dv = p.sv = null; p.stun = p.slide = p.fall = 0; }
+  S.restart = null; S.offs = null; S.cel = null; Object.assign(b, { o: null, vx: 0, vy: 0, h: 0, vh: 0, shot: null, want: null }); T.sp = { type: 'pen', team: 1, x: PSP, y: H / 2, off: null }; S.sp = T.sp; S.ph = 'foul'; S.pt = .9; S.aim = null; hud(); { const g = S.P.find(q => q.team === 0 && q.role === 'gk'); if (g) S.ctrl = g; }
+  setMsg(`Pênalti ${T.i} de ${T.n}`, 1.6, T.i === 1 ? '🧤 Segure o direcional para um lado e pule!' : T.i > 6 ? 'Agora os batedores são craques!' : '🧤 Defenda!'); return; }
  const pen = T.so || (!T.bp && T.i % 2 === 1), ck = T.bp && T.i % 2 === 1, b = S.b; T.i++; T.st = 'arma'; T.w = 0; T.alv0 = S.st.alv[0];
  for (const p of S.P) { p.x = p.hx; p.y = p.hy; p.vx = p.vy = 0; p.dv = p.sv = null; p.stun = p.slide = p.fall = 0; }
  S.restart = null; S.offs = null; S.cel = null; Object.assign(b, { o: null, vx: 0, vy: 0, h: 0, vh: 0, shot: null, want: null });
@@ -1746,7 +1892,7 @@ function treinoProx() {
 function treinoTick(dt) {
  const T = S.treino; if (!T || S.ph === 'goal' || S.ph === 'replay') return;
  if (T.st === 'arma' && S.ph === 'play' && !S.b.o) { T.st = 'voo'; T.w = 0; }
- if (T.st === 'voo') { T.w += dt; if (T.w > (T.bp ? 3.4 : 2.6) || S.ph === 'ko' || (S.ph === 'foul' && S.sp !== T.sp) || (S.ph === 'play' && S.b.o && S.b.o.team === 1 && T.w > 1)) treinoProx(); }
+ if (T.st === 'voo') { T.w += dt; if (T.w > (T.bp ? 3.4 : 2.6) || S.ph === 'ko' || (S.ph === 'foul' && S.sp !== T.sp) || (S.ph === 'play' && S.b.o && S.b.o.team === (T.gk ? 0 : 1) && T.w > (T.gk ? .6 : 1))) treinoProx(); }
 }
 function treinoFim() {
  const T = S.treino, g = T.g, n = T.n, me = S.me, op = S.op, ctx = S.ctx; S.fim = true; run = false; ambOff(); S.treino = null;
@@ -1755,6 +1901,13 @@ function treinoFim() {
   else { D.s2 += g; D.g1 = null; if (D.s1 === D.s2) { D.r = 1; amgSalva(); $('eT').textContent = `EMPATE: ${D.s1} x ${D.s2}`; $('eM').textContent = 'Mais uma rodada: 1 pênalti para cada! Começa o Jogador 1.'; $('eEmo').textContent = '😮'; $('eGo').textContent = 'Jogador 1: bater'; speak('Empate! Mais uma rodada!'); endGo = () => startMatch(AMG.t[0], AMG.t[2], { mode: 'duelo', jog: 1, j: ctx.j }); }
    else { G.ga = D.s1; G.gb = D.s2; G.du = 1; AMG.du = null; amgSalva(); const w = G.ga > G.gb ? 1 : 2; $('eT').textContent = `JOGADOR ${w} VENCEU O DUELO!`; $('eM').textContent = `Pênaltis: ${G.ga} x ${G.gb}.`; $('eEmo').textContent = '🏆'; $('eGo').textContent = 'Ver a Copa'; speak(`Jogador ${w} venceu o duelo!`); endGo = () => openAmg(); } }
   $('eS').innerHTML = `<div class="trn">${Array.from({ length: n }, (_, i) => `<i class="${T.hit && T.hit[i] ? 'on' : ''}">🥅</i>`).join('')}</div>`; $('eEst').innerHTML = ''; $('eCoin').innerHTML = ''; FIMTXT = $('eT').textContent + '. ' + $('eM').textContent; screen('end'); return; }
+ if (T.gk) { const d = T.def, bb = LS.get('ita-gk', 0); if (d > bb) LS.set('ita-gk', d); conquista('treino1'); if (d >= 7) conquista('pegou');
+  show(['hud', 'ctl', 'bPause', 'bMute', 'msg', 'card', 'so'], false); document.body.classList.remove('playing');
+  $('eEmo').textContent = d >= 7 ? '🧤' : d >= 4 ? '👏' : '💪'; $('eT').textContent = `DEFENDEU ${d} DE ${n}`; $('eGo').textContent = 'Defender de novo';
+  $('eM').textContent = (d >= 7 ? 'Paredão! Você é um goleiraço!' : d >= 4 ? 'Muito bem! Olhe o batedor e escolha o canto.' : 'Continue tentando: segure o direcional para o lado antes do chute.') + ` Recorde: ${Math.max(d, bb)} defesas.`;
+  $('eS').innerHTML = `<div class="trn">${(T.res || []).map(x => `<i class="${x ? 'on' : ''}">${x ? '🧤' : '⚽'}</i>`).join('')}</div>`; $('eEst').innerHTML = ''; $('eCoin').innerHTML = '';
+  speak(`Você defendeu ${d} pênaltis!${d > bb ? ' É o seu novo recorde!' : ''}`);
+  endGo = () => startMatch(me, op, ctx); FIMTXT = `Desafio do goleiro: ${d} defesas de ${n}.`; screen('end'); return; }
  if (T.bp) { const tot = T.est.reduce((x, y) => x + (y || 0), 0), mx = n * 3, bb = LS.get('ita-treinoBP', 0); if (tot > bb) LS.set('ita-treinoBP', tot); conquista('treino1');
   show(['hud', 'ctl', 'bPause', 'bMute', 'msg', 'card', 'so'], false); document.body.classList.remove('playing');
   $('eEmo').textContent = tot >= 18 ? '🌟' : tot >= 10 ? '⭐' : '💪'; $('eT').textContent = `${tot} DE ${mx} ESTRELAS`; $('eGo').textContent = 'Treinar de novo';
@@ -1825,6 +1978,7 @@ function varDecide(v) {
 /* ================= disputa de pênaltis ================= */
 // pênalti: fraco = rasteiro, médio = meia altura, forte = alto; forte demais passa por cima do travessão ou sai torto
 function penKick(p, ly, pw) {
+ if (S.sp && S.sp.type === 'pen' && p.ru > 2 && !S.cor) { S.cor = { p, alvo: 0, fim: () => penKick(p, ly, pw) }; return; } p.ru = 0; p.ruV = 0;
  const b = S.b, gx = goalX(p), c = p.d.at.chu, sp = 480 + pw * 420, t = Math.abs(gx - b.x) / sp;
  const hT = pw < .3 ? 0 : pw < .62 ? (pw - .3) / .32 * 30 : pw < .88 ? 30 + (pw - .62) / .26 * 26 : 56 + (pw - .88) / .12 * 62;
  const h = Math.max(0, hT + rnd(-5, 5)), vh = h < 3 ? 0 : (h + 475 * t * t) / t;
@@ -1911,7 +2065,8 @@ function cabTick(dt) {
 function spAI(tk) {
  if (S.sp && S.sp.type === 'fk' && S.sp.dir) { const gx = goalX(tk), side = Math.sign(S.sp.y - H / 2) || 1; fkKick(tk, H / 2 + (Math.random() < .65 ? -side : side) * GW * rnd(.25, .42), Math.random() < .1 ? rnd(.88, 1) : Math.random() < .15 ? rnd(.1, .3) : rnd(.45, .8)); return; }
  const sp = S.sp, gx = goalX(tk);
- if (sp.type === 'pen') penKick(tk, Math.random() < .18 ? rnd(-.15, .15) : (Math.random() < .5 ? -1 : 1) * rnd(.55, 1), Math.random() < .07 ? rnd(.9, 1) : rnd(.15, .86));
+ if (sp.type === 'pen' && S.treino && S.treino.gk) { const k = S.treino.i; penKick(tk, Math.random() < .12 ? rnd(-.12, .12) : (Math.random() < .5 ? -1 : 1) * rnd(.5 + k * .03, 1), rnd(.3, .6 + k * .03)); }
+ else if (sp.type === 'pen') penKick(tk, Math.random() < .18 ? rnd(-.15, .15) : (Math.random() < .5 ? -1 : 1) * rnd(.55, 1), Math.random() < .07 ? rnd(.9, 1) : rnd(.15, .86));
  else if (sp.type === 'ck' && Math.random() < .6) ckCross(tk, gx - sgn(tk) * rnd(90, 210), H / 2 + rnd(-130, 130));
  else if (sp.type === 'ck') { const box = S.P.filter(p => p.team === tk.team && p !== tk && p.role !== 'gk').sort((p, q) => hyp(p.x - gx, p.y - H / 2) - hyp(q.x - gx, q.y - H / 2)); const t = box[Math.random() < .6 ? 0 : Math.min(1, box.length - 1)]; if (t) passTo(tk, t, true); else kick(tk, gx - sgn(tk) * 90, H / 2, 520, 200); }
  else if (sp.type === 'ti') { const t = bestPass(tk, sgn(tk), 0) || nearest(tk.team, tk); if (t) passTo(tk, t, hyp(t.x - tk.x, t.y - tk.y) > 200); else kick(tk, tk.x + sgn(tk) * 150, H / 2, 380, 120); }
@@ -1922,7 +2077,9 @@ function spEnd() {
  const sp = S.sp, b = S.b; for (const p of S.P) p.prot = 0; S.ph = 'play';
  if (sp.type === 'pen') {
   const gk = S.P.find(p => p.role === 'gk' && p.team !== sp.team);
-  if (gk && b.vx) { const tg = Math.max(.05, (gk.x - b.x) / b.vx), yAt = b.y + b.vy * tg, hAt = Math.max(0, b.h + b.vh * tg - 475 * tg * tg); let y = Math.random() < gk.d.at.gk / 100 * .6 * (gk.team ? ({ f: .5, m: .8, d: 1 }[opt.d] || .8) : 1) ? yAt : Math.random() < .25 ? H / 2 : H / 2 + (Math.random() < .5 ? -1 : 1) * GW * rnd(.3, .45);
+  if (gk && b.vx && S.parGk) { const tg = Math.max(.05, (gk.x - b.x) / b.vx), yAt = b.y + b.vy * tg, hAt = Math.max(0, b.h + b.vh * tg - 475 * tg * tg), y = H / 2 + S.parGk * GW * .4, errou = hAt > BAR + 2 || Math.abs(yAt - H / 2) > GW / 2 + 4 || Math.abs(yAt - y) > 42 || Math.sign(yAt - H / 2) !== S.parGk;
+   S.dive = { gk, y, t: .7 }; gk.dv = { t: .7, dur: .7, y, side: S.parGk, fx: errou }; }
+  else if (gk && b.vx) { const tg = Math.max(.05, (gk.x - b.x) / b.vx), yAt = b.y + b.vy * tg, hAt = Math.max(0, b.h + b.vh * tg - 475 * tg * tg); let y = Math.random() < gk.d.at.gk / 100 * .6 * (gk.team ? ({ f: .5, m: .8, d: 1 }[opt.d] || .8) : 1) ? yAt : Math.random() < .25 ? H / 2 : H / 2 + (Math.random() < .5 ? -1 : 1) * GW * rnd(.3, .45);
    if (gk.team === 0 || (NET.host && gk.team === 1)) { const lat = gk.team ? penLat(NET.rin.v, true) : penLat(inputVec()), sd = Math.abs(lat) > .3 ? Math.sign(lat) : S.gkSel || 0; y = sd ? H / 2 + sd * GW * .4 : H / 2 + rnd(-1, 1) * GW * .06; }
    /* goleiro que foi para o lado errado (ou ficou longe da bola) não defende: a bola entra onde foi chutada */
    const meio = Math.abs(y - H / 2) < 30, fora = hAt > BAR + 2 || Math.abs(yAt - H / 2) > GW / 2 + 4;
@@ -1933,7 +2090,7 @@ function spEnd() {
    } else { // pulou para um canto: a bola no meio passa por onde ele estava
     const errou = fora || Math.abs(yAt - y) > 42 || Math.abs(yAt - H / 2) < 32 || Math.sign(yAt - H / 2) !== Math.sign(y - H / 2);
     S.dive = { gk, y, t: .7 }; gk.dv = { t: .7, dur: .7, y, side: Math.sign(y - gk.y) || 1, fx: errou }; } }
-  S.gkSel = 0;
+  S.gkSel = 0; S.parGk = null; S.parNao = false; S.cor = null; for (const q of S.P) { q.ru = null; q.ruV = 0; }
   if (!S.so) S.penT = 1.8;
  }
  if (S.so) { S.soT = sp.team; S.ph = 'sok'; S.pt = 2.4; }
@@ -2053,13 +2210,13 @@ function goal(side) {
  if (side === 0) {
   const sp0 = sc && sc.team === 0 && sc.role !== 'gk' ? sc : S.P.filter(p => p.team === 0 && p.role !== 'gk').sort((p, q) => hyp(p.x - b.x, p.y - b.y) - hyp(q.x - b.x, q.y - b.y))[0];
   if (sp0) S.cel = { p: sp0, t: 0, k: celFav(), a: Math.random() < .5 ? 1 : -1, par: S.abr && S.abr !== sp0 ? S.abr : null };
-  rec.g++; setTimeout(() => { if (S && run) cantoNome(0); }, 3800); const who = sc && sc.team === 0 && nomeD(sc.d) ? nomeD(sc.d) : TB[S.me].n;
-  setMsg('GOOOOL!', 3, `do ${who}!`); confetti(); if (narrate) narrate('golNosso', { P: sc && sc.team === 0 ? nomeP(sc) : TB[S.me].n }); else speak(`Gol do ${who}!`); sCrowd(1);
+  rec.g++; setTimeout(() => { if (S && run) cantoNome(0); }, 3800); telaoGol(sc && sc.team === 0 && nomeD(sc.d) ? nomeD(sc.d) : TB[S.me].n); if (SD.fogos || S.classico || (S.ctx && S.ctx.final)) fogosCeu(7, coresKit(S.k[0])); if (SD.sinal || S.classico) sinalizadores(coresKit(S.k[0]), 14); torcidaGol(); const who = sc && sc.team === 0 && nomeD(sc.d) ? nomeD(sc.d) : TB[S.me].n;
+  S.ultQuem = who; setMsg('GOOOOL!', 3, `do ${who}!`); confetti(); if (narrate) narrate('golNosso', { P: sc && sc.team === 0 ? nomeP(sc) : TB[S.me].n }); else speak(`Gol do ${who}!`); sCrowd(1);
   if (S.ctx.mode === 'cj' && CJ && sc && sc.d && sc.d.cj) setTimeout(() => { if (S && (S.ph === 'goal' || S.ph === 'replay')) speak(`Gooool do ${CJ.nome}! Camisa ${CJ.n}, o craque do ${TB[S.me].n}!`); }, 1500);
   try { navigator.vibrate && navigator.vibrate([80, 60, 180]); } catch (e) {}
  } else {
   if (NET.host) { const sp1 = sc && sc.team === 1 && sc.role !== 'gk' ? sc : S.P.filter(p => p.team === 1 && p.role !== 'gk').sort((p, q) => hyp(p.x - b.x, p.y - b.y) - hyp(q.x - b.x, q.y - b.y))[0], R = CELS.slice(0, 6).map(c => c[0]); if (sp1) S.cel = { p: sp1, t: 0, k: R[Math.floor(Math.random() * 6)], a: Math.random() < .5 ? 1 : -1, par: S.abr && S.abr !== sp1 ? S.abr : null }; }
-  setMsg(`Gol do ${TB[S.op].n}`, 2.6, 'Bora virar!'); sCrowd(.45); if (narrate) narrate('golDeles'); }
+  setMsg(`Gol do ${TB[S.op].n}`, 2.6, 'Bora virar!'); sCrowd(.45); S.silAte = performance.now() + 9000; telaoGol(sc && sc.team === 1 && nomeD(sc.d) ? nomeD(sc.d) : TB[S.op].n); if (narrate) narrate('golDeles'); }
  hud();
 }
 // botões de comemoração para quem fez o gol (aparecem por alguns segundos)
@@ -2141,6 +2298,7 @@ function endReplay() {
  const v = S.rp && S.rp.v; S.rp = null; S.vr = false; S.vl = null; show(['rpl'], false); document.body.classList.remove('replay');
  if (v) { varDecide(v); return; }
  if (S.treino) { camSnap(); treinoProx(); return; }
+ if (S.ctx && S.ctx.mode === 'album') { stopMatch(); openTrof(); return; }
  kickoff(S.lastGoal === 0 ? 1 : 0);
 }
 function replayStep(dt) {
@@ -2214,6 +2372,8 @@ function update(dt, now) {
  if (S.ph === 'foul') { S.pt -= dt; for (const p of S.P) { if (p.stun > 0) p.stun -= dt; steer(p, 0, 0, dt, 4); } move(dt); if (S.pt <= 0) { if (S.varRev) { const v = S.varRev; S.varRev = null; startVar(v); } else setupSP(); } return; }
  if (S.ph === 'sp') {
   const tk = S.sp.taker, pen = S.sp.type === 'pen';
+  if (pen && tk && tk.ru == null) { tk.ru = 78; tk.ruS = Math.sign(goalX(tk) - S.b.x) || 1; }
+  if (S.cor) { for (const p of S.P) if (p !== tk) steer(p, 0, 0, dt, 12); const C = S.cor; C.p.ruV = 1; C.p.ru = Math.max(C.alvo, C.p.ru - 250 * dt); if (C.p.ru <= C.alvo) { C.p.ruV = 0; S.cor = null; C.fim(); } return; }
   for (const p of S.P) if (p !== tk) steer(p, 0, 0, dt, 12);
  if (pen && S.coach && !S.gkSel) S.gkSel = Math.random() < .5 ? -1 : 1;
  if (pen) { const g = S.P.find(q => q.role === 'gk' && q.team !== tk.team); if (g && ((g.team === 0 && !S.coach) || (NET.host && g.team === 1))) { const lat = g.team ? penLat(NET.rin.v, true) : penLat(inputVec()); if (Math.abs(lat) > .3) S.gkSel = Math.sign(lat); } }
@@ -2323,18 +2483,35 @@ function fieldCanvas(tipo) {
  for (const [x, y, s0] of [[0, 0, 0], [W, 0, Math.PI / 2], [W, H, Math.PI], [0, H, -Math.PI / 2]]) { g.beginPath(); g.arc(x, y, 12, s0, s0 + Math.PI / 2); g.stroke(); }
  return c;
 }
-function crowdTex(layer) {
- const [c, g] = cnv(1024, 512);
+function pintaCrowd(g, layer, cols) {
+ g.clearRect(0, 0, 1024, 512);
  if (!layer) { g.fillStyle = SD.seat[0]; g.fillRect(0, 0, 1024, 512); for (let y = 0; y < 512; y += 22) { g.fillStyle = y % 44 ? SD.seat[1] : SD.seat[0]; g.fillRect(0, y, 1024, 11); } }
  const pal = ['#d6001c', '#ffffff', '#111111', '#ffd200', '#0a3fa8', '#006437', '#ff8a00', '#8a1538', '#0d80bf'];
- for (let i = 0; i < (SD.gente || 2300); i++) { const row = (Math.random() * 11 | 0) * 2 + (layer ? 1 : 0), x = rnd(0, 1024), y = 12 + row * 22 + rnd(-4, 4);
-  if (Math.random() < .18) { g.strokeStyle = SKIN[Math.random() * SKIN.length | 0]; g.lineWidth = 2.4; g.beginPath(); g.moveTo(x - 3, y); g.lineTo(x - 6, y - 11); g.moveTo(x + 3, y); g.lineTo(x + 6, y - 11); g.stroke(); } g.fillStyle = pal[Math.random() * pal.length | 0]; g.beginPath(); g.arc(x, y + 4, 5, 0, 7); g.fill(); g.fillStyle = SKIN[Math.random() * SKIN.length | 0]; g.beginPath(); g.arc(x, y - 2, 3.4, 0, 7); g.fill(); }
- const t = tex(c); t.wrapS = THREE.RepeatWrapping; return t;
+ for (let i = 0; i < (SD.gente || 2300); i++) { const row = (Math.random() * 11 | 0) * 2 + (layer ? 1 : 0), x = rnd(0, 1024), y = 12 + row * 22 + rnd(-4, 4), cor = cols && Math.random() < .74 ? cols[Math.random() * cols.length | 0] : pal[Math.random() * pal.length | 0];
+  if (Math.random() < .18) { g.strokeStyle = SKIN[Math.random() * SKIN.length | 0]; g.lineWidth = 2.4; g.beginPath(); g.moveTo(x - 3, y); g.lineTo(x - 6, y - 11); g.moveTo(x + 3, y); g.lineTo(x + 6, y - 11); g.stroke(); } g.fillStyle = cor; g.beginPath(); g.arc(x, y + 4, 5, 0, 7); g.fill(); g.fillStyle = SKIN[Math.random() * SKIN.length | 0]; g.beginPath(); g.arc(x, y - 2, 3.4, 0, 7); g.fill(); }
+}
+function crowdTex(layer, cols) { const [c, g] = cnv(1024, 512); pintaCrowd(g, layer, cols); const t = tex(c); t.wrapS = THREE.RepeatWrapping; t._g = g; return t; }
+// pinta a torcida da casa com as cores do time da casa e o setor visitante com as do visitante
+function pintaTorcida(kc, kv) {
+ if (!SG || !SG.userData.torc) return; const T0 = SG.userData.torc, cs = k => [k.c1, k.c1, k.c2, cdist(k.c1, '#ffffff') > 80 && cdist(k.c2, '#ffffff') > 80 ? '#ffffff' : k.c1];
+ T0.h.forEach((t, L) => pintaCrowd(t._g, L, cs(kc))); T0.a.forEach((t, L) => pintaCrowd(t._g, L, cs(kv)));
+ for (const t of CROWD) t.needsUpdate = true; SG.userData.kc = kc;
+ pintaBandeirao(kc);
+}
+function pintaBandeirao(kc) {
+ const bd = SG && SG.userData.bandeirao; if (bd) { const g = bd.g; g.fillStyle = kc.c1; g.fillRect(0, 0, 512, 256); g.fillStyle = kc.c2; for (let i = 0; i < 4; i++) g.fillRect(0, 32 + i * 64, 512, 28); g.fillStyle = kc.c1; g.beginPath(); g.arc(256, 128, 92, 0, 7); g.fill(); g.strokeStyle = '#ffffff'; g.lineWidth = 10; g.stroke(); g.fillStyle = cdist(kc.c1, '#ffffff') < 160 ? '#111' : '#fff'; g.font = '900 72px Nunito,Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText((TB[SG.userData.dono || (S && S.me)] || {}).a || (SD.boardTxt || 'ITA'), 256, 132); bd.t.needsUpdate = true; }
+}
+// mosaico do hino: a arquibancada inteira vira um desenho com as cores do time
+function pintaMosaico(k, sig) {
+ const M = SG && SG.userData.mos; if (!M) return; const g = M.g; g.fillStyle = k.c1; g.fillRect(0, 0, 1024, 512);
+ g.fillStyle = k.c2; for (let i = -6; i < 14; i++) { g.beginPath(); g.moveTo(i * 110, 512); g.lineTo(i * 110 + 55, 512); g.lineTo(i * 110 + 255, 0); g.lineTo(i * 110 + 200, 0); g.fill(); }
+ g.fillStyle = k.c1; g.fillRect(250, 90, 524, 330); g.strokeStyle = '#ffffff'; g.lineWidth = 14; g.strokeRect(250, 90, 524, 330);
+ g.fillStyle = cdist(k.c1, '#ffffff') < 160 ? k.c2 : '#ffffff'; g.font = '900 210px Nunito,Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(sig || 'ITA', 512, 268); M.t.needsUpdate = true;
 }
 function boardTex() {
  const [c, g] = cnv(1024, 32), cols = SD.board;
  g.font = '900 20px Nunito,Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
- for (let i = 0; i < 4; i++) { g.fillStyle = cols[i]; g.fillRect(i * 256, 0, 256, 32); g.fillStyle = cdist(cols[i], '#ffffff') < 200 ? '#222' : '#fff'; g.fillText('ITA FC27', i * 256 + 128, 17); }
+ for (let i = 0; i < 4; i++) { g.fillStyle = cols[i]; g.fillRect(i * 256, 0, 256, 32); g.fillStyle = cdist(cols[i], '#ffffff') < 200 ? '#222' : '#fff'; g.fillText(SD.boardTxt && i % 2 ? SD.boardTxt : 'ITA FC27', i * 256 + 128, 17); }
  const t = tex(c); t.wrapS = THREE.RepeatWrapping; return t;
 }
 function netTex() { const [c, g] = cnv(64, 64); g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 3; g.strokeRect(0, 0, 64, 64); const t = tex(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }
@@ -2383,12 +2560,50 @@ function buildStadium(def) {
  LIGHT.standM.forEach(m => m.side = T.DoubleSide); // arquibancadas aparecem também na vista aérea
  scene.fog.near = (def.nevoa ? def.nevoa[0] : 1900) * K; scene.fog.far = (def.nevoa ? def.nevoa[1] : 4200) * K;
 }
+/* ================= cidade em volta do estádio ================= */
+const CID_ESTILOS = { predios: 'Prédios modernos', casinhas: 'Casinhas coloridas', morro: 'Morro com casinhas', historico: 'Centro histórico', tijolos: 'Casas de tijolo' };
+// cidade de cada estádio famoso: [estilo, quantidade]
+const CID_EST = { maracana: ['morro', 300], mineirao: ['predios', 260], morumbi: ['predios', 320], palestra: ['predios', 340], saojanuario: ['casinhas', 300], vila: ['casinhas', 260], beirario: ['predios', 200], amazonia: ['casinhas', 90], barradao: ['morro', 220], wembley: ['tijolos', 300], anfield: ['tijolos', 320], campnou: ['predios', 300], bernabeu: ['predios', 360], sansiro: ['historico', 280], bombonera: ['casinhas', 340], azteca: ['casinhas', 260], lujniki: ['predios', 240], varzea: ['casinhas', 70] };
+function semente(str) { let h = 2166136261; for (const ch of String(str)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; }; }
+function estiloDe(id) { return ['predios', 'casinhas', 'morro', 'historico', 'tijolos'][Math.floor(semente(id)() * 5)]; }
+let CIDTX = null;
+function cidTex() {
+ if (CIDTX) return CIDTX; const mk = (w, h, f) => { const [c, g] = cnv(w, h); f(g); const t = tex(c); return t; };
+ const predio = (luz) => g => { g.fillStyle = luz ? '#000' : '#fff'; g.fillRect(0, 0, 64, 128); for (let i = 0; i < 4; i++) for (let j = 0; j < 10; j++) { g.fillStyle = luz ? (Math.random() < .45 ? '#ffe7a8' : '#000') : '#7f93a8'; g.fillRect(5 + i * 15, 5 + j * 12, 10, 8); } };
+ const casa = (luz) => g => { g.fillStyle = luz ? '#000' : '#fff'; g.fillRect(0, 0, 64, 64); g.fillStyle = luz ? '#ffe2a0' : '#6d8fb0'; g.fillRect(8, 16, 14, 14); g.fillRect(42, 16, 14, 14); g.fillStyle = luz ? '#000' : '#7a5232'; g.fillRect(26, 34, 12, 30); };
+ CIDTX = { p: mk(64, 128, predio(0)), pl: mk(64, 128, predio(1)), c: mk(64, 64, casa(0)), cl: mk(64, 64, casa(1)) }; return CIDTX;
+}
+function cidade(def, T, add, fora, xb, zb, ex, estilo, n) {
+ const R = semente(def.id + estilo), r = (a, b) => a + R() * (b - a), B = [], tel = [], ocup = new Set(), cel = 150;
+ const livre = (x, z) => { const k = Math.round(x / cel) + ',' + Math.round(z / cel); if (ocup.has(k)) return false; ocup.add(k); return true; };
+ const agua = ex('praia') || ex('rio'), cores = { predios: ['#9aa7b5', '#c9d3dc', '#6f8191', '#d8d2c4', '#8fa9c4', '#b8c2cc', '#e6e1d6'], casinhas: ['#ff6b6b', '#ffd166', '#06d6a0', '#4cc9f0', '#f78c6b', '#c77dff', '#ffffff', '#90be6d', '#ff9ec7'], historico: ['#efe3c8', '#e8c9a0', '#f4f1ea', '#d9b38c', '#cfd8c4'], tijolos: ['#8a4b3a', '#9c5a45', '#7a3f31', '#a86a50'] };
+ // morros verdes (Morro com casinhas): as casinhas sobem pela encosta
+ const morros = estilo === 'morro' ? [0, 1, 2].map(i => { const a = r(0, Math.PI * 2), p = fora(a, r(900, 1200)); return { x: p[0], z: p[1], R: r(550, 760), h: r(240, 380) }; }) : [];
+ { const chao = add(new T.Mesh(new T.PlaneGeometry(2 * xb + 3600, 2 * zb + 3600), new T.MeshLambertMaterial({ color: { predios: '#3a3e44', historico: '#5a5248', tijolos: '#3f3a36', casinhas: '#4b4a3c', morro: '#3f4a38' }[estilo] }))); chao.rotation.x = -Math.PI / 2; chao.position.y = -.3; if (agua) chao.scale.y = .6, chao.position.z = zb * .5; }
+ for (const m of morros) { const c = add(new T.Mesh(new T.ConeGeometry(m.R, m.h, 24, 1), new T.MeshLambertMaterial({ color: '#4f7a3a', flatShading: true }))); c.position.set(m.x, m.h / 2 - 2, m.z); }
+ for (let i = 0, tent = 0; i < n && tent < n * 6; tent++) {
+  const a = r(0, Math.PI * 2), naMorro = morros.length && R() < .6, mo = naMorro ? morros[Math.floor(R() * morros.length)] : null;
+  let x, z, y = 0; if (mo) { const aa = r(0, Math.PI * 2), d = Math.sqrt(R()) * mo.R * .92; x = mo.x + Math.cos(aa) * d; z = mo.z + Math.sin(aa) * d; y = mo.h * (1 - d / mo.R) - 4; } else { const p = fora(a, r(430, 1650)); x = p[0]; z = p[1]; }
+  if (agua && z < -zb - 450) continue; if (def.feat && def.feat.includes('estac') && x < -xb - 90 && x > -xb - 800 && Math.abs(z) < 520) continue; if (def.feat && def.feat.includes('praca') && Math.abs(x) < 640 && z > zb && z < zb + 700) continue; if (!mo && !livre(x, z)) continue; i++;
+  const st = mo ? 'casinhas' : estilo === 'morro' ? (R() < .5 ? 'predios' : 'casinhas') : estilo, cs = cores[st];
+  const w = st === 'predios' ? r(80, 160) : st === 'tijolos' ? r(110, 190) : st === 'historico' ? r(90, 150) : r(45, 85), d = st === 'predios' ? r(80, 160) : st === 'tijolos' ? r(60, 80) : w * r(.8, 1.2);
+  const h = st === 'predios' ? r(160, 720) * (.6 + Math.min(1, Math.hypot(x, z) / 2600) * .6) : st === 'historico' ? r(70, 140) : st === 'tijolos' ? r(60, 90) : r(34, 64);
+  const ry = mo ? r(0, Math.PI) : Math.atan2(x, z);
+  (st === 'predios' ? tel : B).push({ x, z, y, w, d, h, ry, c: cs[Math.floor(R() * cs.length)], tel: st !== 'predios' && st !== 'casinhas' || R() < .7 ? (st === 'tijolos' ? '#4a4f57' : st === 'casinhas' && mo ? null : '#b5523b') : null });
+ }
+ const M = [], inst = (L, geo, map, emi) => { if (!L.length) return; const m = new T.MeshLambertMaterial({ map, emissive: '#ffd98a', emissiveMap: emi, emissiveIntensity: .15 }), im = new T.InstancedMesh(geo, m, L.length), o = new T.Object3D();
+  L.forEach((b, i) => { o.position.set(b.x, b.y + b.h / 2, b.z); o.rotation.set(0, b.ry, 0); o.scale.set(b.w, b.h, b.d); o.updateMatrix(); im.setMatrixAt(i, o.matrix); im.setColorAt(i, new T.Color(b.c)); }); add(im); M.push(m); };
+ const TX = cidTex(); inst(tel, new T.BoxGeometry(1, 1, 1), TX.p, TX.pl); inst(B, new T.BoxGeometry(1, 1, 1), TX.c, TX.cl);
+ const tj = B.filter(b => b.tel); if (tj.length) { const g = new T.ConeGeometry(.78, 1, 4); g.rotateY(Math.PI / 4); const im = new T.InstancedMesh(g, new T.MeshLambertMaterial({ color: '#ffffff' }), tj.length), o = new T.Object3D();
+  tj.forEach((b, i) => { const hr = Math.min(b.w, b.d) * .45; o.position.set(b.x, b.y + b.h + hr / 2, b.z); o.rotation.set(0, b.ry, 0); o.scale.set(b.w, hr, b.d); o.updateMatrix(); im.setMatrixAt(i, o.matrix); im.setColorAt(i, new T.Color(b.tel)); }); add(im); }
+ SG.userData.cidM = M;
+}
 // detalhes de cada estádio: coqueiros, montanhas, neve, luzes neon
 function estExtra(def) {
  const T = THREE, add = m => (SG.add(m), m);
- const lado = (o, z) => (z > 0 ? SG.userData.S : SG.userData.N).push(o), metades = (geo, mk, y) => [-1, 1].forEach(sd => { const m = mk(); m.clippingPlanes = [new T.Plane(new T.Vector3(0, 0, sd), 0)]; const o = add(new T.Mesh(geo, m)); o.position.y = y; lado(o, sd); });
+ const ex = k => def.extra === k || (def.extras || []).includes(k), lado = (o, z) => (z > 0 ? SG.userData.S : SG.userData.N).push(o), metades = (geo, mk, y) => [-1, 1].forEach(sd => { const m = mk(); m.clippingPlanes = [new T.Plane(new T.Vector3(0, 0, sd), 0)]; const o = add(new T.Mesh(geo, m)); o.position.y = y; lado(o, sd); });
  const top = Math.cos(def.ang) * def.ht + 8, zb = H / 2 + 90 + def.dd + Math.sin(def.ang) * def.ht, xb = W / 2 + 95 + def.dd + Math.sin(def.ang) * def.ht, ft = def.feat || [];
- if (def.extra === 'rio') { const rio = new T.Mesh(new T.PlaneGeometry(9000, 2600), new T.MeshLambertMaterial({ color: '#2a7fb0', emissive: '#0a2a40' })); rio.rotation.x = -Math.PI / 2; rio.position.set(0, .2, -zb - 1700); add(rio); }
+ if (ex('rio')) { const rio = new T.Mesh(new T.PlaneGeometry(9000, 2600), new T.MeshLambertMaterial({ color: '#2a7fb0', emissive: '#0a2a40' })); rio.rotation.x = -Math.PI / 2; rio.position.set(0, .2, -zb - 1700); add(rio); }
  // cobertura em anel (oval) por cima das arquibancadas
  if (ft.includes('anel')) {
   // retângulo de cantos bem redondos acompanhando as arquibancadas
@@ -2440,56 +2655,93 @@ function estExtra(def) {
   const jan = new T.MeshBasicMaterial({ color: '#ffe680' }); for (let k = 0; k < 3; k++) for (let i = 0; i < 18; i++) { const w = add(new T.Mesh(new T.PlaneGeometry(50, 18), jan)); w.position.set(-xb + 60 + i * ((2 * xb - 120) / 17), top + 40 + k * 38, -zb + 11); }
   lado(c, -1);
  }
+ // telão atrás da arquibancada do fundo: placar, gol e nome de quem marcou
+ if (ft.includes('telao')) { const [tc, tg] = cnv(512, 256), tt = tex(tc), g = new T.Group(); const tela = new T.Mesh(new T.PlaneGeometry(440, 220), new T.MeshBasicMaterial({ map: tt, fog: false })); tela.position.z = 9; g.add(tela);
+  const moldura = new T.Mesh(new T.BoxGeometry(470, 250, 16), new T.MeshLambertMaterial({ color: '#1b1f27' })); g.add(moldura);
+  for (const x of [-150, 150]) { const pe = new T.Mesh(new T.BoxGeometry(18, top + 60, 18), new T.MeshLambertMaterial({ color: '#59606b' })); pe.position.set(x, -(top + 60) / 2 - 110, 0); g.add(pe); }
+  g.position.set(0, top + 175, -zb - 40); add(g); lado(g, -1); SG.userData.telao = { g: tg, t: tt }; telaoDesenha(); }
  // ponto fora das arquibancadas (contorno retangular do estádio + margem): árvores, palmeiras e morros nunca entram no campo
  const fora = (a, m) => { const c = Math.cos(a), sn = Math.sin(a), t = Math.min((xb + 60 + m) / Math.max(Math.abs(c), 1e-3), (zb + 60 + m) / Math.max(Math.abs(sn), 1e-3)); return [c * t, sn * t]; };
- if (def.extra === 'praia') {
+ const sx0 = xb + 60;
+ // cidade em volta (estádios famosos têm a sua; o time criado compra e faz crescer)
+ { const cc = def.cid || CID_EST[def.id]; if (cc && cc[1] > 0) cidade(def, T, add, fora, xb, zb, ex, cc[0], cc[1]); }
+ // entrada do estádio (lado de fora, do lado da câmera): praça, bilheterias e letreiro
+ if (ft.includes('praca')) { const pr = add(new T.Mesh(new T.PlaneGeometry(1100, 420), new T.MeshLambertMaterial({ color: '#c9c2b3' }))); pr.rotation.x = -Math.PI / 2; pr.position.set(0, .5, zb + 300); lado(pr, 1);
+  const fo = add(new T.Mesh(new T.CylinderGeometry(70, 76, 16, 24), new T.MeshLambertMaterial({ color: '#e9e6df' }))); fo.position.set(-300, 8, zb + 300); lado(fo, 1); const ag = add(new T.Mesh(new T.CylinderGeometry(62, 62, 2, 24), new T.MeshLambertMaterial({ color: '#4cc9f0', emissive: '#0a3a55' }))); ag.position.set(-300, 16, zb + 300); lado(ag, 1);
+  const bz = new T.MeshLambertMaterial({ color: '#a8743a' }), est = new T.Group(); [[new T.BoxGeometry(46, 50, 46), 25], [new T.CylinderGeometry(9, 11, 46, 8), 73], [new T.SphereGeometry(10, 10, 8), 104]].forEach(([g, y]) => { const m = new T.Mesh(g, y === 25 ? new T.MeshLambertMaterial({ color: '#7d828a' }) : bz); m.position.y = y; est.add(m); });
+  const br = new T.Mesh(new T.CylinderGeometry(3, 3, 34, 6), bz); br.position.set(10, 100, 0); br.rotation.z = -.5; est.add(br); est.position.set(300, 0, zb + 300); add(est); lado(est, 1);
+  for (let i = 0; i < 6; i++) { const po = add(new T.Mesh(new T.CylinderGeometry(2.5, 3, 100, 6), new T.MeshLambertMaterial({ color: '#40454d' }))); po.position.set(-500 + i * 200, 50, zb + 480); lado(po, 1); const lu = add(new T.Mesh(new T.SphereGeometry(9, 8, 6), new T.MeshBasicMaterial({ color: '#fff4cc' }))); lu.position.set(po.position.x, 103, po.position.z); lado(lu, 1); } }
+ if (ft.includes('bilhet')) for (let i = 0; i < 6; i++) { const x = -330 + i * 132, b = add(new T.Mesh(new T.BoxGeometry(70, 60, 50), new T.MeshLambertMaterial({ color: '#f4efe6' }))); b.position.set(x, 30, zb + 150); lado(b, 1); const tt = add(new T.Mesh(new T.BoxGeometry(84, 8, 64), new T.MeshLambertMaterial({ color: def.wall || '#c8102e' }))); tt.position.set(x, 64, zb + 150); lado(tt, 1); const j = add(new T.Mesh(new T.PlaneGeometry(36, 20), new T.MeshBasicMaterial({ color: '#2a3a55' }))); j.position.set(x, 36, zb + 176); lado(j, 1); }
+ if (ft.includes('letreiro')) { const [lc, lg] = cnv(1024, 160), c1 = def.wall || '#c8102e'; lg.fillStyle = c1; lg.fillRect(0, 0, 1024, 160); lg.strokeStyle = '#ffffff'; lg.lineWidth = 10; lg.strokeRect(6, 6, 1012, 148); lg.fillStyle = cdist(c1, '#ffffff') < 160 ? '#111' : '#fff'; lg.font = '900 92px Nunito,Arial'; lg.textAlign = 'center'; lg.textBaseline = 'middle'; lg.fillText((def.n || 'ESTÁDIO').toUpperCase().slice(0, 20), 512, 84);
+  const g = new T.Group(), pl = new T.Mesh(new T.PlaneGeometry(760, 120), new T.MeshBasicMaterial({ map: tex(lc), side: T.DoubleSide })); pl.position.y = 150; g.add(pl); for (const x of [-300, 300]) { const pe = new T.Mesh(new T.BoxGeometry(14, 150, 14), new T.MeshLambertMaterial({ color: '#59606b' })); pe.position.set(x, 75, -4); g.add(pe); } g.position.set(0, 0, zb + 560); add(g); lado(g, 1); }
+ // rampas de acesso em espiral nos quatro cantos
+ if (ft.includes('rampas')) { const cm = new T.MeshLambertMaterial({ color: '#d9dde3' }), rm = new T.MeshLambertMaterial({ color: '#b9bdc4' }), hr = top * .85;
+  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const cx = sx * (xb + 160), cz = sz * (zb + 160), nu = add(new T.Mesh(new T.CylinderGeometry(38, 42, hr, 12), cm)); nu.position.set(cx, hr / 2, cz); lado(nu, sz);
+   for (let k = 0; k < 28; k++) { const a = k * .55, rp = add(new T.Mesh(new T.BoxGeometry(48, 5, 26), rm)); rp.position.set(cx + Math.cos(a) * 66, 10 + k / 28 * (hr - 10), cz + Math.sin(a) * 66); rp.rotation.y = -a + Math.PI / 2; rp.rotation.z = .18; lado(rp, sz); } } }
+ if (ft.includes('estac')) { const est = add(new T.Mesh(new T.PlaneGeometry(620, 900), new T.MeshLambertMaterial({ color: '#4a4f57' }))); est.rotation.x = -Math.PI / 2; est.position.set(-sx0 - 380, .4, 0);
+  const cores = ['#c8102e', '#1e66ff', '#f2f2f2', '#111111', '#ffcc00', '#2a9a3a', '#8a8f98']; for (let i = 0; i < 6; i++) for (let j = 0; j < 9; j++) { if (Math.random() < .2) continue; const c = add(new T.Mesh(new T.BoxGeometry(46, 22, 24), new T.MeshLambertMaterial({ color: cores[Math.random() * cores.length | 0] }))); c.position.set(-sx0 - 640 + i * 100, 11, -380 + j * 95); const tp = add(new T.Mesh(new T.BoxGeometry(26, 12, 22), c.material)); tp.position.set(c.position.x, 27, c.position.z); } }
+ if (ft.includes('loja')) { const lj = add(new T.Mesh(new T.BoxGeometry(260, 110, 170), new T.MeshLambertMaterial({ color: '#f2f2ee' }))); lj.position.set(sx0 + 260, 55, -zb * .45); const tl = add(new T.Mesh(new T.BoxGeometry(290, 14, 200), new T.MeshLambertMaterial({ color: def.wall || '#c8102e' }))); tl.position.set(lj.position.x, 117, lj.position.z);
+  const [lc, lg] = cnv(256, 64); lg.fillStyle = def.wall || '#c8102e'; lg.fillRect(0, 0, 256, 64); lg.fillStyle = '#fff'; lg.font = '900 40px Nunito,Arial'; lg.textAlign = 'center'; lg.textBaseline = 'middle'; lg.fillText('LOJA', 128, 34); const pl = add(new T.Mesh(new T.PlaneGeometry(150, 38), new T.MeshBasicMaterial({ map: tex(lc) }))); pl.rotation.y = -Math.PI / 2; pl.position.set(lj.position.x - 131, 80, lj.position.z); }
+ if (ft.includes('lanche')) { const tol = ['#ff4d4d', '#ffcc00', '#2f8cff', '#3ccf5a']; for (let i = 0; i < 10; i++) { const p = fora(i / 10 * Math.PI * 2 + .3, 30), q = add(new T.Mesh(new T.BoxGeometry(46, 40, 40), new T.MeshLambertMaterial({ color: '#f4efe6' }))); q.position.set(p[0], 20, p[1]); const tt = add(new T.Mesh(new T.ConeGeometry(40, 26, 4), new T.MeshLambertMaterial({ color: tol[i % 4] }))); tt.position.set(p[0], 53, p[1]); tt.rotation.y = Math.PI / 4; } }
+ if (ex('praia')) {
   const tronco = new T.MeshLambertMaterial({ color: '#8a6234' }), folha = new T.MeshLambertMaterial({ color: '#2f9a3a', side: T.DoubleSide });
   for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2 + rnd(-.1, .1), p = fora(a, rnd(80, 450)), g = new T.Group(); g.position.set(p[0], 0, p[1]);
    const h = rnd(260, 380), t = new T.Mesh(new T.CylinderGeometry(7, 11, h, 7), tronco); t.position.y = h / 2; t.rotation.z = rnd(-.12, .12); g.add(t);
    for (let k = 0; k < 6; k++) { const f = new T.Mesh(new T.ConeGeometry(16, 150, 4, 1, true), folha); f.position.set(0, h, 0); f.rotation.set(Math.PI / 2 - .6, k / 6 * Math.PI * 2, 0); f.translateY(60); g.add(f); } add(g); }
   const mar = new T.Mesh(new T.PlaneGeometry(9000, 2400), new T.MeshLambertMaterial({ color: '#1f8fc4', emissive: '#08324a' })); mar.rotation.x = -Math.PI / 2; mar.position.set(0, .2, -2800); add(mar);
  }
- if (def.extra === 'serra') {
+ if (ex('serra')) {
   const cores = ['#3d5a3a', '#4a6a44', '#5a6672', '#34513a'];
   for (let i = 0; i < 30; i++) { const a = i / 30 * Math.PI * 2, p = fora(a, rnd(900, 1500)), h = rnd(500, 1000) * 1.3, m = new T.Mesh(new T.ConeGeometry(rnd(380, 620) * 1.3, h, 7), new T.MeshLambertMaterial({ color: cores[i % 4], flatShading: true })); m.position.set(p[0], h / 2 - 20, p[1]); add(m);
    if (h > 800) { const n = new T.Mesh(new T.ConeGeometry(rnd(110, 150), h * .22, 7), new T.MeshLambertMaterial({ color: '#f4f6fa', flatShading: true })); n.position.set(m.position.x, h - 20 - h * .11 + 4, m.position.z); add(n); } }
  }
- if (def.extra === 'varzea') {
+ if (ex('varzea')) {
   const madeira = new T.MeshLambertMaterial({ color: '#7a5532' }), arv = new T.MeshLambertMaterial({ color: '#2d6a2a', flatShading: true });
   for (let i = 0; i < 46; i++) { const a = i / 46 * Math.PI * 2 + rnd(-.06, .06), p = fora(a, rnd(90, 500)), g = new T.Group(); g.position.set(p[0], 0, p[1]);
    const t = new T.Mesh(new T.CylinderGeometry(9, 13, 130, 6), madeira); t.position.y = 65; g.add(t); const c = new T.Mesh(new T.IcosahedronGeometry(rnd(80, 120), 0), arv); c.position.y = 190; g.add(c); add(g); }
  }
- if (def.extra === 'neve') {
+ if (ex('neve')) {
   const n = 2600, pos = new Float32Array(n * 3); for (let i = 0; i < n; i++) { pos[i * 3] = rnd(-1100, 1100) * K; pos[i * 3 + 1] = rnd(0, 700); pos[i * 3 + 2] = rnd(-800, 800) * K; }
   const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3));
   const pts = add(new T.Points(geo, new T.PointsMaterial({ color: '#ffffff', size: 4, transparent: true, opacity: .9, depthWrite: false })));
   SG.userData.tick = (dt, now) => { const p = pts.geometry.attributes.position; for (let i = 0; i < n; i++) { p.array[i * 3 + 1] -= dt * (55 + (i % 7) * 6); p.array[i * 3] += Math.sin(now + i) * dt * 12; if (p.array[i * 3 + 1] < 0) p.array[i * 3 + 1] += 700; } p.needsUpdate = true; };
  }
- if (def.extra === 'neon') {
+ if (ex('neon')) {
   const cores = ['#7b2cff', '#00e5ff', '#ff2d95'];
   for (const [x, z, len, ry] of [[0, -(H / 2 + 75), W + 160, 0], [0, H / 2 + 75, W + 160, 0], [-(W / 2 + 85), 0, H + 160, Math.PI / 2], [W / 2 + 85, 0, H + 160, Math.PI / 2]]) { const m = add(new T.Mesh(new T.BoxGeometry(len, 1.5, 1.5), new T.MeshBasicMaterial({ color: '#00e5ff' }))); m.position.set(x, 1, z); m.rotation.y = ry; SG.userData.leds.push(m.material); }
   SG.userData.tick = (dt, now) => SG.userData.leds.forEach((m, i) => m.color.set(cores[(Math.floor(now * 1.5) + i) % 3]));
  }
 }
 function STADIO_PARTES(T) {
- const bt = boardTex(), bm = (len) => { const t = bt.clone(); t.needsUpdate = true; t.repeat.set(len / 300, 1); return new T.MeshLambertMaterial({ map: t, emissive: '#222', emissiveMap: t }); };
+ const bt = boardTex(), bm = (len) => { const t = bt.clone(); t.needsUpdate = true; t.repeat.set(len / 300, 1); SG.userData.boards = (SG.userData.boards || []).concat(t); return new T.MeshLambertMaterial({ map: t, emissive: SD.ledB ? '#777' : '#222', emissiveMap: t }); };
  for (const [x, z, len, ry] of [[0, -(H / 2 + 62), W + 140, 0], [0, H / 2 + 62, W + 140, Math.PI], [-(W / 2 + 70), 0, H + 124, Math.PI / 2], [W / 2 + 70, 0, H + 124, -Math.PI / 2]]) { const m = new T.Mesh(new T.BoxGeometry(len, 11, 2), bm(len)); m.position.set(x, 5.5, z); m.rotation.y = ry; m.castShadow = true; SG.add(m); }
- const ct = crowdTex(0), ct2 = crowdTex(1);
+ const ct = crowdTex(0), ct2 = crowdTex(1), ca = crowdTex(0), ca2 = crowdTex(1); SG.userData.torc = { h: [ct, ct2], a: [ca, ca2] };
  FLAGM = FLAGM || [0, 1].map(() => [0, 1].map(() => new T.MeshLambertMaterial({ color: '#ffffff', side: T.DoubleSide })));
- const trap = (a, b, ht) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([-a, -ht / 2, 0, a, -ht / 2, 0, b, ht / 2, 0, -b, ht / 2, 0], 3)); g.setAttribute('uv', new T.Float32BufferAttribute([(b - a) / 520, 0, (b + a) / 520, 0, 2 * b / 520, 1, 0, 1], 2)); g.setIndex([0, 1, 2, 0, 2, 3]); g.computeVertexNormals(); return g; };
+ // pedaço da arquibancada: base de x0 a x1, topo proporcional (as fatias juntas formam o trapézio)
+ const trap = (x0, x1, a, b, ht, uv01) => { const g = new T.BufferGeometry(), k = b / a; g.setAttribute('position', new T.Float32BufferAttribute([x0, -ht / 2, 0, x1, -ht / 2, 0, x1 * k, ht / 2, 0, x0 * k, ht / 2, 0], 3));
+  g.setAttribute('uv', new T.Float32BufferAttribute(uv01 ? [(x0 + a) / (2 * a), 0, (x1 + a) / (2 * a), 0, (x1 * k + b) / (2 * b), 1, (x0 * k + b) / (2 * b), 1] : [(x0 + b) / 520, 0, (x1 + b) / 520, 0, (x1 * k + b) / 520, 1, (x0 * k + b) / 520, 1], 2)); g.setIndex([0, 1, 2, 0, 2, 3]); g.computeVertexNormals(); return g; };
  // a: metade da base (encosta na base da arquibancada vizinha), b: metade do topo — as quatro se encontram na diagonal dos cantos
- const stand = (a0, dist, ry, ext) => { const g = new T.Group(), t = ct.clone(); t.needsUpdate = true; t.repeat.set(1, 1); const ang = SD.ang, ht = SD.ht; dist += SD.dd; const a = a0 + SD.dd, b = a + Math.sin(ang) * ht, len = 2 * a, geo = trap(a, b, ht); const pl = new T.Mesh(geo, new T.MeshLambertMaterial({ map: t })); LIGHT.standM.push(pl.material); pl.rotation.x = -ang; pl.position.set(0, Math.cos(ang) * ht / 2 + 8, -dist - Math.sin(ang) * ht / 2); g.add(pl);
-  const t2 = ct2.clone(); t2.needsUpdate = true; t2.repeat.set(1, 1); const p2 = new T.Mesh(geo, new T.MeshLambertMaterial({ map: t2, transparent: true, alphaTest: .4 })); LIGHT.standM.push(p2.material); p2.rotation.x = -ang; p2.position.copy(pl.position); p2.position.y += Math.sin(ang) * 1.5; p2.position.z += Math.cos(ang) * 1.5; g.add(p2); CROWD.push(t, t2);
+ const stand = (a0, dist, ry, ext, vis) => { const g = new T.Group(); const ang = SD.ang, ht = SD.ht; dist += SD.dd; const a = a0 + SD.dd, b = a + Math.sin(ang) * ht, len = 2 * a, NS = Math.max(3, Math.round(len / 300)), py = Math.cos(ang) * ht / 2 + 8, pz = -dist - Math.sin(ang) * ht / 2;
+  for (let k = 0; k < NS; k++) { const x0 = -a + len * k / NS, x1 = -a + len * (k + 1) / NS, geo = trap(x0, x1, a, b, ht), fora = vis && k < 2, xc = (x0 + x1) / 2, ang0 = Math.atan2(-xc * Math.sin(ry) + pz * Math.cos(ry), xc * Math.cos(ry) + pz * Math.sin(ry));
+   const t = (fora ? ca : ct).clone(); t.needsUpdate = true; const pl = new T.Mesh(geo, new T.MeshLambertMaterial({ map: t })); LIGHT.standM.push(pl.material); pl.rotation.x = -ang; pl.position.set(0, py, pz); g.add(pl);
+   const t2 = (fora ? ca2 : ct2).clone(); t2.needsUpdate = true; const p2 = new T.Mesh(geo, new T.MeshLambertMaterial({ map: t2, transparent: true, alphaTest: .4 })); LIGHT.standM.push(p2.material); p2.rotation.x = -ang; p2.position.copy(pl.position); p2.position.y += Math.sin(ang) * 1.5; p2.position.z += Math.cos(ang) * 1.5; g.add(p2);
+   t.userData = { L: 0, k, ang: ang0, fora }; t2.userData = { L: 1, k, ang: ang0, fora }; CROWD.push(t, t2); }
+  // parede de fora: fecha o estádio por trás da arquibancada (as quatro se encontram nos cantos)
+  { const tp = Math.cos(ang) * ht + 8, bw = new T.Mesh(new T.PlaneGeometry(2 * b, tp), new T.MeshLambertMaterial({ color: SD.paredeFora || '#c3c8cf', side: T.DoubleSide })); bw.position.set(0, tp / 2, -dist - Math.sin(ang) * ht - 1); g.add(bw);
+   const fx = new T.Mesh(new T.BoxGeometry(2 * b + 4, 10, 6), new T.MeshLambertMaterial({ color: SD.wall || '#2b3550' })); fx.position.set(0, tp - 5, -dist - Math.sin(ang) * ht - 3); g.add(fx); }
+  // mosaico (só aparece no hino) e bandeirão: cobrem a arquibancada do fundo
+  if (ext && !ry) { const [mc, mg] = cnv(1024, 512), mt = tex(mc), mm = new T.Mesh(trap(-a, a, a, b, ht, 1), new T.MeshLambertMaterial({ map: mt })); mm.rotation.x = -ang; mm.position.set(0, py + Math.sin(ang) * 2.5, pz + Math.cos(ang) * 2.5); mm.visible = false; g.add(mm); SG.userData.mos = { m: mm, g: mg, t: mt };
+   if (SD.bandeirao) { const [bc, bg] = cnv(512, 256), btx = tex(bc), bd = new T.Mesh(new T.PlaneGeometry(430, 215, 12, 1), new T.MeshLambertMaterial({ map: btx, side: T.DoubleSide })); bd.rotation.x = -ang; bd.position.set(-a * .45, py + Math.sin(ang) * 3, pz + Math.cos(ang) * 3); g.add(bd); SG.userData.bandeirao = { m: bd, g: bg, t: btx, p0: bd.geometry.attributes.position.array.slice() }; pintaBandeirao({ c1: SD.seat[0], c2: SD.seat[1] !== SD.seat[0] ? SD.seat[1] : '#ffffff' }); } }
   for (let i = 0; i < Math.round(len / (SD.bandeiras || 160)); i++) { const u = rnd(.12, .8) * ht, hl = a + (b - a) * u / ht - 30, fl = new T.Group(), team = Math.random() < .65 ? 0 : 1, stick = new T.Mesh(new T.CylinderGeometry(.8, .8, 34, 5), new T.MeshLambertMaterial({ color: '#ddd' })); stick.position.y = 17; fl.add(stick);
    for (const k of [0, 1]) { const st = new T.Mesh(new T.PlaneGeometry(26, 8), FLAGM[team][k]); st.position.set(13, 30 - k * 8, 0); fl.add(st); }
    fl.position.set(rnd(-hl, hl), 8 + Math.cos(ang) * u, -dist - Math.sin(ang) * u + 3); fl.userData.ph = rnd(0, 6); g.add(fl); FLAGS.push(fl); } const wall = new T.Mesh(new T.BoxGeometry(len + 8, 10, 8), new T.MeshLambertMaterial({ color: SD.wall })); wall.position.set(0, 5, -dist); g.add(wall); if (SD.roof) { const roof = new T.Mesh(new T.BoxGeometry(ext ? 2 * (b + 30) : 2 * (b - 110) + 2, 8, 140), new T.MeshLambertMaterial({ color: SD.roof, emissive: SD.neon ? '#3a1a8a' : '#000' })); roof.position.set(0, Math.cos(ang) * ht + 70, -dist - Math.sin(ang) * ht + 40); g.add(roof); if (SD.neon) { const led = new T.Mesh(new T.BoxGeometry(ext ? 2 * (b + 30) : 2 * (b - 110) + 2, 3, 3), new T.MeshBasicMaterial({ color: '#00e5ff' })); led.position.set(0, roof.position.y - 5, roof.position.z + 70); g.add(led); SG.userData.leds.push(led.material); } } g.rotation.y = ry; SG.add(g); return g; };
- STANDS.n = stand(W / 2 + 95, H / 2 + 90, 0, 1); STANDS.s = stand(W / 2 + 95, H / 2 + 90, Math.PI, 1); STANDS.s.visible = false; stand(H / 2 + 90, W / 2 + 95, Math.PI / 2); stand(H / 2 + 90, W / 2 + 95, -Math.PI / 2);
+ STANDS.n = stand(W / 2 + 95, H / 2 + 90, 0, 1); STANDS.s = stand(W / 2 + 95, H / 2 + 90, Math.PI, 1); STANDS.s.visible = false; stand(H / 2 + 90, W / 2 + 95, Math.PI / 2); stand(H / 2 + 90, W / 2 + 95, -Math.PI / 2, 0, 1);
  const glowT = glowTex(), poleM = new T.MeshLambertMaterial({ color: '#8a93a6' });
  const sh0 = Math.sin(SD.ang) * SD.ht + SD.dd, tx = W / 2 + 95 + sh0 + 110, tz = H / 2 + 90 + sh0 + 110;
  if (SD.torres) for (const [x, z] of [[-tx, -tz], [tx, -tz], [-tx, tz], [tx, tz]]) {
   const pole = new T.Mesh(new T.CylinderGeometry(5, 8, 620, 8), poleM); pole.position.set(x, 310, z); SG.add(pole);
-  const lamp = new T.Mesh(new T.BoxGeometry(110, 60, 10), new T.MeshBasicMaterial({ color: '#fffbe6' })); lamp.position.set(x, 640, z); lamp.lookAt(0, 0, 0); SG.add(lamp); LIGHT.lamps.push(lamp);
-  const gl = new T.Sprite(new T.SpriteMaterial({ map: glowT, color: '#fff3d0', transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false })); gl.scale.set(420, 420, 1); gl.position.set(x * .985, 640, z * .985); SG.add(gl); LIGHT.glows.push(gl);
+  const lamp = new T.Mesh(new T.BoxGeometry(110, 60, 10), new T.MeshBasicMaterial({ color: SD.ledLuz ? '#eaf6ff' : '#fffbe6' })); lamp.position.set(x, 640, z); lamp.lookAt(0, 0, 0); SG.add(lamp); LIGHT.lamps.push(lamp);
+  const gl = new T.Sprite(new T.SpriteMaterial({ map: glowT, color: '#fff3d0', transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false })); gl.scale.setScalar(SD.ledLuz ? 560 : 420); gl.position.set(x * .985, 640, z * .985); SG.add(gl); LIGHT.glows.push(gl);
  }
 }
 let WX = null; const POCAS = [];
@@ -2544,6 +2796,7 @@ function wxBuild(kind) {
 }
 function useStadium(id) {
  const def = ESTB[id] || ESTADIOS[0]; if (def.id !== SDid) buildStadium(def); if (S && S.bola) aplicaBola(S.bola);
+ if (S && S.k && SG) { SG.userData.dono = def.id === 'e_' + S.op ? S.op : S.me; const dk = def.id === 'e_' + S.op; pintaTorcida(dk ? S.k[1] : S.k[0], dk ? S.k[0] : S.k[1]); TEL.ate = 0; }
  FLAGM && S && S.k.forEach((k, t) => { FLAGM[t][0].color.set(k.c1); FLAGM[t][1].color.set(cdist(k.c2, k.c1) > 60 ? k.c2 : '#ffffff'); });
 }
 function init3D() {
@@ -2788,6 +3041,7 @@ function camTarget() {
  if (S.ph === 'volta') { let x = 0, y = 0; for (const p of S.P) { x += p.x; y += p.y; } x = x / S.P.length - W / 2; y = Math.min(y / S.P.length, H / 2) - H / 2; return { x, y: 300, z: y + 420, lx: x, lz: y - 40 }; }
  if (S.ph === 'end' && S.soFim && S.penC) { const u = Math.sign(S.penC.gx - S.penC.bx) || 1, cx = S.penC.bx - u * 110 - W / 2; return { x: cx, y: 175, z: 560, lx: cx, lz: -20 }; }
  const pc = penCam(); if (pc) return pc;
+ if (S.camCraque && (S.ph === 'play' || S.ph === 'ko')) { const p = S.P.find(q => q.d && q.d.cj); if (p) { const px = p.x - W / 2, pz = p.y - H / 2, bx = S.b.x - W / 2, bz = S.b.y - H / 2; return { x: px * .7 + bx * .3, y: 175, z: pz * .7 + bz * .3 + 330, lx: px * .55 + bx * .45, lz: pz * .55 + bz * .45 - 20 }; } }
  if (S.fkC && ((S.ph === 'sp' && S.sp && S.sp.dir) || S.fkT > 0)) { const { bx, by, gx } = S.fkC, u = Math.sign(gx - bx) || 1; return { x: bx - W / 2 - u * 330, y: 165, z: by - H / 2 + (H / 2 - by) * .25, lx: gx - W / 2, lz: (H / 2 - by) * .1 }; }
  const b = S.b, asp = innerWidth / innerHeight, cm = ctlOpt().cam, tv = cm === 'tv' || cm === 'tvlonge', k = cl(1.95 / asp, .8, 1.7) * ({ perto: .84, normal: 1.05, alta: 1.3, tvlonge: 1.4, longe: 1.65 }[cm] || 1), bx = b.x - W / 2, bz = b.y - H / 2, gl = S.ph === 'goal', near = gl || (S.ph === 'sp' && S.sp && S.sp.type === 'pen');
  // câmera TV: mais baixa e mais longe, como transmissão
@@ -2795,6 +3049,58 @@ function camTarget() {
  // o convidado (time 1) vê do outro lado do campo, atacando para a direita da tela
  const lo = tv ? 45 : 10; return VF() ? { x, y, z: bz * .35 - dz, lx: x, lz: bz * .62 + lo } : { x, y, z: bz * .35 + dz, lx: x, lz: bz * .62 - lo };
 }
+
+/* ================= festa da torcida: telão, fogos e sinalizadores ================= */
+const TEL = { ate: 0, nome: '', pisca: 0 };
+function telaoDesenha() {
+ const T0 = SG && SG.userData.telao; if (!T0) return; const g = T0.g, now = performance.now(); g.fillStyle = '#05070c'; g.fillRect(0, 0, 512, 256);
+ g.textAlign = 'center'; g.textBaseline = 'middle';
+ if (TEL.ate > now) { const on = Math.floor(now / 260) % 2; g.fillStyle = on ? '#ffd23f' : '#ff4d6d'; g.fillRect(0, 0, 512, 256); g.fillStyle = on ? '#111' : '#fff'; g.font = '900 104px Nunito,Arial'; g.fillText('GOOOL!', 256, 108); g.font = '900 40px Nunito,Arial'; g.fillText(TEL.nome.slice(0, 20), 256, 200); }
+ else if (S && S.k && TB[S.me] && TB[S.op]) {
+  for (const [i, x] of [[0, 0], [1, 256]]) { g.fillStyle = S.k[i].c1; g.fillRect(x, 0, 256, 70); g.fillStyle = cdist(S.k[i].c1, '#ffffff') < 160 ? '#111' : '#fff'; g.font = '900 46px Nunito,Arial'; g.fillText(TB[i ? S.op : S.me].a, x + 128, 38); }
+  g.fillStyle = '#fff'; g.font = '900 120px Nunito,Arial'; g.fillText(`${S.score[0]} x ${S.score[1]}`, 256, 160); g.fillStyle = '#ffd23f'; g.font = '800 26px Nunito,Arial'; g.fillText(S.ph === 'hino' ? 'BEM-VINDOS AO ' + SD.n.toUpperCase().slice(0, 18) : 'ITA FC27', 256, 232);
+ } else { g.fillStyle = '#ffd23f'; g.font = '900 80px Nunito,Arial'; g.fillText('ITA FC27', 256, 128); }
+ T0.t.needsUpdate = true;
+}
+function telaoGol(nome) { TEL.ate = performance.now() + 4800; TEL.nome = nome || ''; telaoDesenha(); }
+let FOGOS = null;
+function fogosCeu(n, cores) {
+ const T = THREE; if (!scene) return;
+ if (!FOGOS) { const N = 1600, geo = new T.BufferGeometry(), pos = new Float32Array(N * 3).fill(-9999), col = new Float32Array(N * 3); geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setAttribute('color', new T.BufferAttribute(col, 3));
+  const m = new T.Points(geo, new T.PointsMaterial({ size: 11, vertexColors: true, transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false })); m.frustumCulled = false; scene.add(m);
+  FOGOS = { m, geo, pos, col, v: new Float32Array(N * 3), vida: new Float32Array(N), c0: new Float32Array(N * 3), k: 0, N, q: [] }; }
+ if (FOGOS.m.parent !== scene) scene.add(FOGOS.m);
+ const now = performance.now(); for (let i = 0; i < n; i++) FOGOS.q.push([now + i * rnd(240, 430), cores]); FOGOS.q.sort((a, b) => a[0] - b[0]);
+}
+function fogosTick(dt) {
+ const F = FOGOS; if (!F) return; const now = performance.now(), c = new THREE.Color();
+ while (F.q.length && F.q[0][0] <= now) { const [, cores] = F.q.shift(), lado = Math.random(), cx = lado < .6 ? rnd(-W / 2, W / 2) : (lado < .8 ? -1 : 1) * rnd(W / 2 + 150, W / 2 + 450), cy = rnd(560, 860), cz = lado < .6 ? -rnd(H / 2 + 260, H / 2 + 520) : rnd(-H / 2, H / 4);
+  const cor = cores && Math.random() < .7 ? cores[Math.random() * cores.length | 0] : ['#ffd23f', '#ff4d6d', '#2f8cff', '#3ccf5a', '#ffffff', '#b07cff', '#ff8a00'][Math.random() * 7 | 0]; c.set(cor);
+  for (let j = 0; j < 80; j++) { const i = F.k++ % F.N, q = i * 3, th = Math.random() * Math.PI * 2, ph = Math.acos(rnd(-1, 1)), sp = rnd(170, 250); F.pos[q] = cx; F.pos[q + 1] = cy; F.pos[q + 2] = cz; F.v[q] = Math.sin(ph) * Math.cos(th) * sp; F.v[q + 1] = Math.cos(ph) * sp; F.v[q + 2] = Math.sin(ph) * Math.sin(th) * sp; F.vida[i] = rnd(1.3, 1.9); F.c0[q] = c.r; F.c0[q + 1] = c.g; F.c0[q + 2] = c.b; }
+  if (AC && !muted) { const t = AC.currentTime + .25; try { batida(t, 'bumbo', .22); noise(1, 3800, .6, .05, 'highpass', .05); } catch (e) {} } }
+ let vivo = false; const k = Math.exp(-1.1 * dt);
+ for (let i = 0; i < F.N; i++) { if (F.vida[i] <= 0) continue; vivo = true; const q = i * 3; F.vida[i] -= dt; F.v[q] *= k; F.v[q + 1] = F.v[q + 1] * k - 95 * dt; F.v[q + 2] *= k; F.pos[q] += F.v[q] * dt; F.pos[q + 1] += F.v[q + 1] * dt; F.pos[q + 2] += F.v[q + 2] * dt;
+  const a = Math.max(0, Math.min(1, F.vida[i] / 1.2)) * (.75 + Math.random() * .25); F.col[q] = F.c0[q] * a; F.col[q + 1] = F.c0[q + 1] * a; F.col[q + 2] = F.c0[q + 2] * a; if (F.vida[i] <= 0) F.pos[q + 1] = -9999; }
+ if (vivo || F.q.length) { F.geo.attributes.position.needsUpdate = true; F.geo.attributes.color.needsUpdate = true; }
+}
+let FUMO = null;
+function sinalizadores(cores, n) {
+ const T = THREE; if (!scene || !SD) return;
+ if (!FUMO) { const [c, g] = cnv(128, 128), gr = g.createRadialGradient(64, 64, 4, 64, 64, 62); gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(.55, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  const mt = tex(c), L = []; for (let i = 0; i < 90; i++) { const sp = new T.Sprite(new T.SpriteMaterial({ map: mt, transparent: true, depthWrite: false, opacity: 0 })); sp.visible = false; scene.add(sp); L.push({ sp, vida: 0 }); }
+  const fl = []; for (let i = 0; i < 24; i++) { const sp = new T.Sprite(new T.SpriteMaterial({ map: glowTex(), color: '#ff3b2f', transparent: true, blending: T.AdditiveBlending, depthWrite: false })); sp.visible = false; scene.add(sp); fl.push({ sp, vida: 0 }); }
+  FUMO = { L, fl, k: 0, kf: 0 }; }
+ const ang = SD.ang, ht = SD.ht, d0 = H / 2 + 90 + SD.dd;
+ for (let i = 0; i < (n || 14); i++) { const u = rnd(.25, .85), x = rnd(-W / 2 - 80, W / 2 + 80), y = 8 + Math.cos(ang) * ht * u, z = -d0 - Math.sin(ang) * ht * u, cor = cores[i % cores.length];
+  for (let j = 0; j < 5; j++) { const f = FUMO.L[FUMO.k++ % FUMO.L.length]; if (f.sp.parent !== scene) scene.add(f.sp); f.sp.position.set(x + rnd(-15, 15), y + j * 6, z + rnd(-10, 10)); f.sp.material.color.set(cor); f.sp.scale.setScalar(40); f.sp.visible = true; f.vida = 6.5 + j * .6 + rnd(0, 1); f.vy = rnd(22, 38); f.cr = rnd(45, 70); f.t0 = j * .35; }
+  const fl = FUMO.fl[FUMO.kf++ % FUMO.fl.length]; if (fl.sp.parent !== scene) scene.add(fl.sp); fl.sp.position.set(x, y + 4, z + 4); fl.sp.scale.setScalar(70); fl.sp.visible = true; fl.vida = 3.6; }
+}
+function fumoTick(dt, now) {
+ if (!FUMO) return;
+ for (const f of FUMO.L) { if (f.vida <= 0) continue; f.vida -= dt; if (f.t0 > 0) { f.t0 -= dt; continue; } f.sp.position.y += f.vy * dt; f.sp.position.x += 14 * dt; f.sp.scale.setScalar(f.sp.scale.x + f.cr * dt); f.sp.material.opacity = Math.min(.72, f.vida / 3.5) * .85; if (f.vida <= 0) f.sp.visible = false; }
+ for (const f of FUMO.fl) { if (f.vida <= 0) continue; f.vida -= dt; f.sp.material.opacity = Math.min(1, f.vida) * (.7 + Math.random() * .3); f.sp.scale.setScalar(60 + Math.random() * 25); if (f.vida <= 0) f.sp.visible = false; }
+}
+const coresKit = k => [k.c1, cdist(k.c2, k.c1) > 60 ? k.c2 : '#ffffff'];
 /* ================= festa do campeão: pódio, medalhas e taça ================= */
 let CER = null;
 function cerRoster(id) {
@@ -3187,14 +3493,29 @@ function sync(dt, now) {
  // torcida pulando (mais forte em gol e lance perigoso) e bandeiras balançando
  if (STANDS.n) { const v = VF(), todas = S.ph === 'hino' && S.hinoD && S.pt / S.hinoD > .66; STANDS.n.visible = !v || todas; STANDS.s.visible = v || todas; if (SG) { for (const o of SG.userData.N) o.visible = !v || todas; for (const o of SG.userData.S) o.visible = v || todas; } }
  crowdEx = Math.max(0, crowdEx - dt * .3); const ex = S.ph === 'goal' || S.ph === 'replay' ? 1 : S.ph === 'hino' ? .15 : crowdEx, amp = .0035 + .012 * ex, sp = 7 + 5 * ex;
- for (let i = 0; i < CROWD.length; i++) CROWD[i].offset.y = -Math.max(0, Math.sin(now * sp + (i % 2) * 2.2 + (i >> 1))) * amp;
+ { const fest = S.ph === 'goal' || S.ph === 'replay', deles = fest && S.lastGoal === 1, sil = deles || (S.silAte && now < S.silAte), nosso = fest && S.lastGoal === 0, olaOn = S.ola && now < S.ola.ate, wv = olaOn ? ((now - S.ola.t0) / 1000 * 1.45) % (Math.PI * 2) - Math.PI : 0;
+  for (let i = 0; i < CROWD.length; i++) { const t = CROWD[i], u = t.userData || {}; let a = amp;
+   if (u.fora) a = deles ? .017 : nosso ? .0008 : amp * .8; else if (sil) a = .0009;
+   let y = -Math.max(0, Math.sin(now * (u.fora && deles ? 12 : sp) + (u.L || 0) * 2.2 + (u.k || 0) * 1.7 + (u.ang || 0) * 2)) * a;
+   if (olaOn && u.L) { const d = Math.abs(((u.ang - wv + Math.PI * 3) % (Math.PI * 2)) - Math.PI); if (d < .5) y -= .036 * (1 - d / .5); }
+   t.offset.y = y; } }
+ if (SG) { const U = SG.userData;
+  if (U.bandeirao) { const B = U.bandeirao, P = B.m.geometry.attributes.position, A = P.array; for (let i = 0; i < A.length; i += 3) A[i + 2] = Math.sin(B.p0[i] * .022 + now * 3.6) * (5 + 9 * crowdEx); P.needsUpdate = true; }
+  if (SD && SD.ledB && U.boards) { const o = (now / 1000 * .06) % 1; for (const t of U.boards) t.offset.x = o; }
+  if (S.classico === undefined) { S.classico = NET.on || S.treino || (S.ctx && S.ctx.mode === 'album') ? '' : classicoDe(S.me, S.op); if (S.classico) setTimeout(() => { if (S && run) { setMsg('⚔️ ' + S.classico.toUpperCase() + '!', 3.2, 'É clássico! Estádio lotado e torcida em festa'); speak('É clássico! ' + S.classico + '! O estádio está lotado!'); } }, 2200); }
+  if (U.mos) { const mosOn = S.ph === 'hino' && (SD.mosaico || S.classico); if (U.mos.m.visible !== mosOn) { U.mos.m.visible = mosOn; if (mosOn) pintaMosaico(S.k[0], (TB[S.me] || {}).a); } }
+  if (U.telao && (TEL.ate > now || (TEL.ate && TEL.ate <= now))) { if (TEL.ate <= now) TEL.ate = 0; if (now > TEL.pisca) { TEL.pisca = now + 250; telaoDesenha(); } } }
+ if (S.ph === 'hino' && !S.fxHino) { S.fxHino = true; telaoDesenha(); if (SD.sinal || S.classico) setTimeout(() => S && sinalizadores(coresKit(S.k[0]), 12), 1500); if (SD.fogos || S.classico) fogosCeu(5, coresKit(S.k[0])); }
+ fogosTick(dt); fumoTick(dt, now);
+ if (SG && SG.userData.cidM) { const ei = LIGHT.mode === 'noite' ? 1 : LIGHT.mode === 'tarde' ? .5 : .12; for (const m of SG.userData.cidM) m.emissiveIntensity = ei; }
+ { const o = S.b.o; if (o && o !== S.donoAnt) { if (o.team !== 0) S.toques = 0; else if (S.donoAnt && S.donoAnt.team === 0) { S.toques = (S.toques || 0) + 1; if (S.toques >= 4 && S.ph === 'play' && !NET.guest) ole(); } S.donoAnt = o; } }
  for (const f of FLAGS) { const a = f.userData.ph + now * (2.4 + 3 * ex); f.rotation.z = Math.sin(a) * (.35 + .5 * ex); f.position.y += (Math.max(0, Math.sin(a * 2)) * 3 * ex - (f.userData.dy || 0)); f.userData.dy = Math.max(0, Math.sin(a * 2)) * 3 * ex; }
  netAnim(dt); try { mascSync(now); } catch (e) { if (!window._me) { window._me = e.message; console.warn("mascote", e); } } tvHud(); vlSync(); { const vv = S.ph === 'var' || (S.ph === 'replay' && S.vr); if (vv !== !$('varB').classList.contains('hidden')) $('varB').classList.toggle('hidden', !vv); document.body.classList.toggle('var', vv); } if (SG && SG.userData.tick) SG.userData.tick(dt, now); if (WX) WX.tick(dt, now);
  const T0 = camTarget(), a = Math.min(1, dt * 3.2); for (const k in T0) CAM[k] += (T0[k] - CAM[k]) * a;
  cam.position.set(CAM.x, CAM.y, CAM.z); cam.lookAt(CAM.lx, 0, CAM.lz);
  const pcm = penCam(), pu = pcm ? Math.sign(S.penC.gx - S.penC.bx) || 1 : 0;
  for (const p of S.P) {
-  const m = p.m, sp = hyp(p.vx, p.vy); animBody(m, p.x, p.y, p.dir, sp, dt, p);
+  const m = p.m, sp = p.ruV ? 230 : hyp(p.vx, p.vy); animBody(m, p.x - (p.ru || 0) * (p.ruS || 0), p.y, p.dir, sp, dt, p);
   m.g.visible = !p.htOut && !(pcm && (S.penC.bx - p.x) * pu > 28); // na câmera do pênalti, quem está atrás do batedor não tapa a visão
   if (p.ka > 0) kickPose(m, p.ka);
   if (p.ped > 0) pedalPose(m, p.ped, p.pedS); else if (p.burst > 0) m.body.rotation.x += .12;
@@ -3344,12 +3665,12 @@ $('subGo').onclick = () => {
 
 /* ================= fluxo ================= */
 let lastMode = '';
-function hud() { const i = MYT, j = 1 - MYT, t0 = TB[i ? S.op : S.me] || { a: 'CASA' }, t1 = TB[i ? S.me : S.op] || { a: 'FORA' }; $('n0').textContent = t0.a + (S.sent[i] ? ' ' + '🟥'.repeat(S.sent[i]) : ''); $('n1').textContent = (S.sent[j] ? '🟥'.repeat(S.sent[j]) + ' ' : '') + t1.a; $('sw0').style.background = S.k[i].c1; $('sw1').style.background = S.k[j].c1; $('sc').textContent = `${S.score[i]} - ${S.score[j]}`; }
+function hud() { const i = MYT, j = 1 - MYT, t0 = TB[i ? S.op : S.me] || { a: 'CASA' }, t1 = TB[i ? S.me : S.op] || { a: 'FORA' }; $('n0').textContent = t0.a + (S.sent[i] ? ' ' + '🟥'.repeat(S.sent[i]) : ''); $('n1').textContent = (S.sent[j] ? '🟥'.repeat(S.sent[j]) + ' ' : '') + t1.a; $('sw0').style.background = S.k[i].c1; $('sw1').style.background = S.k[j].c1; $('sc').textContent = `${S.score[i]} - ${S.score[j]}`; if (!TEL.ate) telaoDesenha(); }
 const BLBL = {
  a: { b1: ['🎯', 'PASSE<br>FUNDO'], b2: ['⚽', 'CHUTAR'], b3: ['👟', 'TOCAR'], b4: ['🌪️', 'ELÁSTICO<br><small>drible</small>'] },
  d: { b1: ['🏃', 'PRESSIONAR'], b2: ['🦶', 'CARRINHO'], b3: ['🔄', 'TROCAR'] },
  g: { b1: ['🏃', 'PRESSIONAR'], b2: ['🧤', 'PULAR'], b3: ['🔄', 'TROCAR'] },
- p: { b2: ['⚽', 'CHUTAR'] }, // pênalti: só o chute
+ p: { b2: ['⚽', 'CHUTAR'], b3: ['😎', 'PARADINHA'] }, // pênalti: chute e paradinha
  k: {} // defendendo pênalti: só o joystick
 };
 function btnHTML(m, el) { for (const id of ['b1', 'b2', 'b3', 'b4']) { const e = (el || document).querySelector('.' + id); if (e) e.classList.toggle('off', !BLBL[m][id]); } for (const id in BLBL[m]) { const [i, t] = BLBL[m][id]; (el || document).querySelector('.' + id).innerHTML = `<span><i>${i}</i>${t}</span>`; } }
@@ -3422,6 +3743,7 @@ function finishMatch() {
   btn = 'Ver competição'; endGo = () => openHub(ctx.tid);
  }
  { const rn = recordes(a, c, me, op, ctx, pk); if (rn) msg += ' ' + rn; }
+ { const mt = MEUS.find(x => x.id === me); if (mt && !NET.on && !['pen', 'treino', 'duelo', 'album'].includes(ctx.mode)) { const r = evJogo(mt, a, c, pk); EVSEL = me; setTimeout(() => { const el = $('eCoin'); if (el && !el.querySelector('.evfim')) el.insertAdjacentHTML('beforeend', r.html); }, 30); } }
  if (ctx.mode === 'cj' && CJ && !NET.on) { msg += cjFim(a, c, pk); btn = 'Ver carreira'; endGo = () => openCj();
   if (CJ.ouro) { const r0 = applyElen(TB[me], mkRoster(TB[me])); cjInjeta(r0); const d = r0.find(x => x.cj); if (d) { ouro = { tipo: 'ouro', id: me, d, nome: CJ.nome, sub: `${CJ.ouro.gols} gols na temporada ${CJ.ouro.temp}`, fala: `A Bola de Ouro da temporada vai para ${CJ.nome}! Foram ${CJ.ouro.gols} gols! Que craque!` }; title = 'BOLA DE OURO!'; emo = '🌟'; } } }
  if (ctx.mode === 'amg' && AMG && AMG.j[ctx.j]) { const g = AMG.j[ctx.j]; g.ga = a; g.gb = c; amgSalva(); btn = 'Ver a Copa'; endGo = () => openAmg(); }
@@ -3596,17 +3918,21 @@ function saida(vol, dest, wet) {
 }
 // coro de torcida cantando (vozes desafinadas + formantes de vogal)
 const VOG = { a: [760, 1200], o: [520, 880], u: [360, 720], e: [500, 1750], i: [320, 2200] };
+const TORV = () => .55 + .65 * Math.min(1, ((SD && SD.gente) || 2300) / 2900); // mais torcida, mais alto
 function coro(nota, t, dur, vol, vogal, dest) {
- const [f1, f2] = VOG[vogal || 'o'], bus = AC.createGain(), a = AC.createBiquadFilter(), b = AC.createBiquadFilter(), out = saida(vol, dest, .5);
+ vol *= TORV(); const [f1, f2] = VOG[vogal || 'o'], bus = AC.createGain(), a = AC.createBiquadFilter(), b = AC.createBiquadFilter(), out = saida(vol, dest, .5);
  a.type = b.type = 'bandpass'; a.frequency.value = f1; b.frequency.value = f2; a.Q.value = 2.2; b.Q.value = 3.5;
  const ga = AC.createGain(), gb = AC.createGain(); ga.gain.value = 1; gb.gain.value = .55;
  bus.connect(a).connect(ga).connect(out); bus.connect(b).connect(gb).connect(out);
  bus.gain.setValueAtTime(.0001, t); bus.gain.exponentialRampToValueAtTime(.5, t + .09); bus.gain.setValueAtTime(.5, t + dur * .82); bus.gain.exponentialRampToValueAtTime(.0001, t + dur + .12);
- for (let v = 0; v < 5; v++) {
-  const o = AC.createOscillator(); o.type = 'sawtooth'; o.frequency.value = hz(nota - (v % 2 ? 12 : 0)); o.detune.value = rnd(-22, 22);
-  const l = AC.createOscillator(), lg = AC.createGain(); l.frequency.value = rnd(4.5, 6.5); lg.gain.value = 9; l.connect(lg).connect(o.detune);
-  const s = t + Math.random() * .06; o.connect(bus); o.start(s); l.start(s); o.stop(t + dur + .2); l.stop(t + dur + .2);
+ for (let v = 0; v < 8; v++) {
+  const o = AC.createOscillator(), dt0 = rnd(-34, 34); o.type = 'sawtooth'; o.frequency.value = hz(nota - (v % 3 === 0 ? 12 : 0) + (v === 7 ? 12 : 0));
+  const l = AC.createOscillator(), lg = AC.createGain(); l.frequency.value = rnd(4, 7); lg.gain.value = rnd(8, 16); l.connect(lg).connect(o.detune);
+  const s = t + Math.random() * .1; o.detune.setValueAtTime(dt0 - rnd(40, 90), s); o.detune.linearRampToValueAtTime(dt0, s + rnd(.06, .14)); // a voz "escorrega" até a nota, como gente cantando
+  o.connect(bus); o.start(s); l.start(s); o.stop(t + dur + .2); l.stop(t + dur + .2);
  }
+ // ar do grito: ruído passando pelas mesmas vogais (som de muita gente gritando junto)
+ { const n = AC.createBufferSource(), ng = AC.createGain(); n.buffer = NB; n.loop = true; ng.gain.value = .22; n.connect(ng).connect(bus); n.start(t, Math.random()); n.stop(t + dur + .2); }
 }
 function metal(nota, t, dur, vol, dest) {
  const o = AC.createOscillator(), o2 = AC.createOscillator(), f = AC.createBiquadFilter(), g = AC.createGain();
@@ -3696,6 +4022,32 @@ addEventListener('pointerdown', () => { if (S && S.ph === 'hino' && !paused && !
 addEventListener('keydown', e => { if (S && S.ph === 'hino' && !paused && !NET.guest && e.code !== 'KeyP') fimHino(false); }, true);
 
 /* ================= torcida ================= */
+
+/* ================= torcida participando: cantos, gritos e reações ================= */
+// todas as melodias abaixo são originais; as palavras são gritos comuns de arquibancada
+function cantaPalavras(seq, bt, vol, comBat) {
+ if (!AC || muted) return 0; somInit(); const t0 = AC.currentTime + .08; let t = t0, tot = 0;
+ for (const [txt, nota, d] of seq) { if (txt === '_') { t += d * bt; tot += d; continue; } if (txt === '👏') { palmas(t, vol * .7); t += d * bt; tot += d; continue; }
+  const sl = silabas(txt), dd = d / sl.length; sl.forEach((x, i) => { if (x.c) consoante(t + i * dd * bt, vol * .45); coro(Array.isArray(nota) ? nota[i] || nota[nota.length - 1] : nota, t + i * dd * bt, dd * bt * .9, vol, x.v); }); t += d * bt; tot += d; }
+ if (comBat) for (let i = 0; i < Math.ceil(tot); i++) { batida(t0 + i * bt, i % 2 ? 'caixa' : 'bumbo', .11 + .04 * (SD.bateria || 0)); if ((SD.bateria || 0) >= 2 && i % 2 === 0) batida(t0 + (i + .5) * bt, 'bumbo', .08); }
+ cantandoAte = performance.now() + tot * bt * 1000; crowdEx = Math.max(crowdEx, .55); return tot;
+}
+const nomeTime = t => TB[t === 1 ? S.op : S.me].n.split(' ')[0];
+// "O-lê, o-lê, o-lê... NOME, NOME!"
+function cantoOle(team) { const nm = nomeTime(team); for (let r = 0; r < 2; r++) setTimeout(() => S && run && cantaPalavras([['olê', [67, 72], 1], ['olê', [67, 72], 1], ['olê', [67, 74], 1.5], ['_', 0, .5], [nm, [76, 74, 72, 72], 2], [nm, [74, 72, 71, 72], 2]], 60 / 138, team ? .06 : .1, 1), r * 8 * 60 / 138 * 1000); }
+// "Eu a-cre-di-to!" quando o time está perdendo no fim
+function cantoAcredito() { let k = 0; const um = () => { if (!S || !run || k++ > 4) return; const bt = 60 / (120 + k * 10); cantaPalavras([['eu', 67, .75], ['a', 67, .25], ['cre', 69, .5], ['di', 71, .5], ['to', 72, 1.5], ['_', 0, .5]], bt, .11, 1); setTimeout(um, 4 * bt * 1000); }; um(); }
+// "Ra-ça! Ra-ça!" com bumbo
+function cantoRaca() { cantaPalavras([['raça', [69, 67], 1], ['👏', 0, .5], ['👏', 0, .5], ['raça', [69, 67], 1], ['👏', 0, .5], ['👏', 0, .5], ['raça', [69, 67], 1], ['raça', [69, 67], 1], ['raça', [72, 69], 2]], 60 / 126, .11, 1); }
+// "O-lé!" a cada toque quando o time troca muitos passes
+let oleAte = 0;
+function ole() { const now = performance.now(); if (!AC || muted || now < oleAte) return; oleAte = now + 650; somInit(); const t = AC.currentTime + .02, v = .13; consoante(t + .17, v * .3); coro(64, t, .16, v, 'o'); coro(69, t + .17, .5, v * 1.1, 'e'); crowdEx = Math.max(crowdEx, .7); }
+// vaia: muita gente fazendo "uuuu" grave
+function vaia() { if (!AC || muted) return; somInit(); const t = AC.currentTime + .05; for (let k = 0; k < 3; k++) coro(55 - k * 2, t + k * .35, 1.6, .07, 'u'); noise(2.2, 300, .6, .05, 'lowpass', .3); }
+// grito de gol: um "ôôô" enorme com bumbo e palmas
+function torcidaGol() { if (!AC || muted) return; somInit(); const t = AC.currentTime + .05; coro(67, t, 2.6, .12, 'o'); coro(72, t + .2, 2.4, .09, 'o'); coro(60, t + .3, 2.2, .08, 'a'); for (let i = 0; i < 8; i++) batida(t + .4 + i * .3, i % 2 ? 'caixa' : 'bumbo', .18); palmasLongas(2.4, .09); }
+// a ola: a onda dá a volta no estádio com um "uuuôôô" subindo
+function comecaOla() { if (!S || S.ola && performance.now() < S.ola.ate) return; S.ola = { t0: performance.now(), ate: performance.now() + 9000 }; if (!AC || muted) return; somInit(); const t = AC.currentTime + .1; for (let k = 0; k < 2; k++) { coro(60, t + k * 4.3, 1.6, .08, 'u'); coro(67, t + k * 4.3 + 1.4, 2.4, .1, 'o'); } setMsg('🌊 Olha a ola!', 1.8, 'A torcida está fazendo a onda'); }
 function palmasLongas(dur, vol) { netEv('pl', dur, vol); if (!AC) return; const t0 = AC.currentTime; for (let x = 0; x < dur; x += .05) palmas(t0 + x + Math.random() * .05, vol * (1 - x / dur * .6)); }
 // "uuuh!" de lance perdido
 function uhh() {
@@ -3756,7 +4108,11 @@ setInterval(() => {
  if (now < cantandoAte) crowdEx = Math.max(crowdEx, .55);
  if (S.ph !== 'play') return;
  if (!proxCanto) proxCanto = now + rnd(5000, 9000);
- if (now > proxCanto) { const r = Math.random(); if (r < .55) cantoNome(0); else if (r < .7) cantoNome(1); else (Math.random() < .5 ? canto : batucada)(); proxCanto = now + rnd(13000, 21000); }
+ if (now > proxCanto) { const bat = (SD.bateria == null ? 1 : SD.bateria) + (S.classico ? 1 : 0), fimJogo = S.half === 2 && S.t > S.dur * .8, dif = S.score[0] - S.score[1];
+   if (fimJogo && dif === -1 && !S.acred) { S.acred = true; cantoAcredito(); proxCanto = now + rnd(16000, 22000); return; }
+   if (dif >= 2 && Math.random() < .3) { comecaOla(); proxCanto = now + rnd(11000, 16000); return; }
+   const r2 = Math.random(); if (r2 < .14) { cantoOle(0); proxCanto = now + rnd(14000, 20000) - bat * 3000; return; } if (r2 < .24) { cantoRaca(); proxCanto = now + rnd(13000, 19000) - bat * 3000; return; } if (r2 < .3 && dif >= 0) { comecaOla(); proxCanto = now + rnd(12000, 17000); return; }
+   const r = Math.random(); if (r < .55) cantoNome(0); else if (r < .7) cantoNome(1); else (Math.random() < .5 ? canto : batucada)(); proxCanto = now + rnd(13000, 21000) - bat * 3000; }
  const falta = (S.half === 2 && S.add != null ? S.dur + S.add * S.dur / 90 : 1e9) - S.t; if (falta < 30 && falta > 28.5 && !S.avisou30) { S.avisou30 = true; narrate('trinta'); }
 }, 500);
 
@@ -3815,9 +4171,9 @@ $('figG').onclick = e => { const d = e.target.closest('.fig'); if (!d) return; c
 $('figBack').onclick = () => { if (FIGDE === 'mer') $('mMer').click(); else if (FIGDE === 'conq') { renderConq(); screen('conq'); } else goMenu(); };
 $('merFig').onclick = () => openFig('mer'); $('cqFig').onclick = () => openFig('conq'); $('cqTrof').onclick = () => openTrof('conq'); $('compTrof').onclick = () => openTrof('comp');
 $('cqG').onclick = e => { const d = e.target.closest('.cq'); if (!d) return; const c = CONQ[+d.dataset.i], tem = cqLe()[c[0]]; document.querySelectorAll('.cq.fala').forEach(x => x.classList.remove('fala')); d.classList.add('fala'); speak(`${c[2]}. ${c[3]}. ${tem ? 'Você já ganhou essa medalha!' : 'Você ainda não ganhou essa.'}`); }; $('cqBack').onclick = goMenu;
-const treIni = bp => { $('trePop').classList.add('hidden'); const me = TB[LS.get('ita-last', 'fla')] ? LS.get('ita-last', 'fla') : 'fla', g = TB[me].g, ops = TEAMS.filter(t => t.g === g && t.id !== me); startMatch(me, (ops[Math.floor(Math.random() * ops.length)] || TEAMS.find(t => t.id !== me)).id, { mode: 'treino', bp }); };
+const treIni = bp => { $('trePop').classList.add('hidden'); const me = TB[LS.get('ita-last', 'fla')] ? LS.get('ita-last', 'fla') : 'fla', g = TB[me].g, ops = TEAMS.filter(t => t.g === g && t.id !== me); startMatch(me, (ops[Math.floor(Math.random() * ops.length)] || TEAMS.find(t => t.id !== me)).id, { mode: 'treino', bp: bp === 1, gk: bp === 2 }); };
 $('mTre').onclick = () => { audio(); $('trePop').classList.remove('hidden'); };
-$('treA').onclick = () => treIni(0); $('treB').onclick = () => treIni(1); $('treX').onclick = () => $('trePop').classList.add('hidden');
+$('treA').onclick = () => treIni(0); $('treB').onclick = () => treIni(1); $('treC').onclick = () => treIni(2); $('treX').onclick = () => $('trePop').classList.add('hidden');
 $('opTut').onclick = () => { LS.set('ita-tut', 0); opcFecha(); $('opTut').textContent = '✔ O tutorial aparece na próxima partida'; };
 $('mOpc').onclick = opcAbre; $('pkOpc').onclick = opcAbre; $('opBack').onclick = opcFecha; $('opOk').onclick = opcFecha; opcResumo(); $('pCtl').onclick = () => openCtl('pause');
 $('tA').onclick = () => { ctlTab = 'a'; renderCtl(); }; $('tD').onclick = () => { ctlTab = 'd'; renderCtl(); };

@@ -580,6 +580,29 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
 #trRec{max-width:980px;margin:0 auto;padding:0 10px}.trrw{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
 .trr{flex:1;min-width:130px;display:flex;flex-direction:column;align-items:center;border:0;border-radius:12px;padding:6px;background:#0006;color:#fff;font-family:Nunito,sans-serif}
 .trr span{font-size:22px}.trr b{font-size:18px;color:#ffd23f}.trr small{font-size:10.5px;opacity:.85;text-align:center}
+
+#evo{padding-bottom:6px}.evts{display:flex;gap:6px;margin-left:auto}.evts button{border:0;background:#ffffff14;border-radius:10px;padding:3px 6px;opacity:.6}.evts button.sel{opacity:1;box-shadow:inset 0 0 0 2px #ffd23f}.evts .sh{width:24px;height:28px;font-size:14px}
+.evg{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:10px;max-width:1100px;margin:0 auto;padding:0 10px;height:calc(100% - 60px)}
+.evv{display:flex;flex-direction:column;gap:8px;min-height:0}.evcv{position:relative;border-radius:14px;overflow:hidden;background:#0a1220;box-shadow:inset 0 0 0 2px #2a3a5a}
+.evcv canvas{width:100%;display:block;aspect-ratio:16/9}.evgira{position:absolute;right:8px;top:8px;border:0;border-radius:50%;width:40px;height:40px;font-size:20px;background:#000a;color:#fff}
+.evnm{position:absolute;left:8px;bottom:8px;display:flex;gap:8px;align-items:center;background:#000a;border-radius:10px;padding:4px 10px 4px 6px}.evnm .sh{width:28px;height:32px;font-size:16px}.evnm b{display:block;font-size:15px}.evnm small{font-size:11px;opacity:.85}
+.evmais{position:absolute;left:50%;top:40%;transform:translate(-50%,0);font:900 30px Nunito,sans-serif;color:#7dff8a;text-shadow:0 2px 6px #000;opacity:0;pointer-events:none}.evmais.sobe{animation:evSobe 1.8s ease-out}
+@keyframes evSobe{0%{opacity:0;transform:translate(-50%,20px) scale(.7)}15%{opacity:1;transform:translate(-50%,0) scale(1.1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-60px)}}
+.evst{display:grid;grid-template-columns:1fr 1fr;gap:8px}.evbx{background:#0006;border-radius:12px;padding:6px 10px;display:flex;flex-direction:column}.evbx span{font-size:11px;opacity:.85;font-weight:800}.evbx b{font:900 22px Nunito,sans-serif;color:#ffd23f}.evbx small{font-size:10.5px;opacity:.85}
+.evbx.pisca{animation:evPisca .5s 3}@keyframes evPisca{50%{background:#c8102e88}}
+.evbar{display:block;height:8px;border-radius:6px;background:#ffffff22;overflow:hidden;margin:2px 0}.evbar u{display:block;height:100%;background:linear-gradient(90deg,#3ccf5a,#ffd23f);border-radius:6px;transition:width .6s}
+.evl{overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding-right:4px;min-height:0}
+.evi{display:flex;align-items:center;gap:8px;background:#ffffff10;border-radius:12px;padding:6px 8px}.evi.tem{background:#3ccf5a1c}.evi.novo{animation:evNovo 1s}@keyframes evNovo{30%{background:#ffd23f55;transform:scale(1.02)}}
+.eic{font-size:26px;width:34px;text-align:center}.etx{flex:1;min-width:0;display:flex;flex-direction:column}.etx b{font-size:14px}.etx small{font-size:11px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.elv{font-size:11px;color:#ffd23f;letter-spacing:2px}
+.ebuy{border:0;border-radius:10px;min-width:92px;padding:5px 8px;background:linear-gradient(#ffd23f,#f0a800);color:#1a1300;font:900 14px Nunito,sans-serif;display:flex;flex-direction:column;align-items:center}.ebuy small{font-size:10px;font-weight:800;opacity:.8}
+.ebuy.pobre{background:#ffffff22;color:#fff9}.ebuy.max{background:#3ccf5a33;color:#fff}
+.crevo{display:flex;flex-direction:column;gap:6px}.crevt{display:flex;flex-direction:column;gap:2px;background:#0005;border-radius:10px;padding:8px 10px;font-size:13px;font-weight:800}
+.evfim{margin-top:6px;font-size:13px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center}.evfim button{border:0;border-radius:10px;padding:5px 10px;background:linear-gradient(#ffd23f,#f0a800);font:900 13px Nunito,sans-serif;color:#1a1300}
+
+#bCam{right:calc(64px + var(--sr))}#bCam.on{box-shadow:inset 0 0 0 3px #ffd23f}
+#trAlb{max-width:980px;margin:0 auto;padding:0 10px}.albw{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px}
+.alb{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:2px;border:0;border-radius:12px;padding:6px 10px;background:#0006;color:#fff;font-family:Nunito,sans-serif;position:relative;min-width:120px}
+.alb .sh{width:26px;height:30px}.alb b{font-size:13px}.alb small{font-size:10.5px;opacity:.85}.albp{position:absolute;right:6px;top:4px;color:#ffd23f}
 </style>
 </head>
 <body>
@@ -602,11 +625,13 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
 <div id="trePop" class="hidden"><div class="tpw"><b>🎯 Treino</b>
  <button id="treA"><span>🎯🥅</span><span><b>Falta e pênalti</b><small>10 cobranças, alternando</small></span></button>
  <button id="treB"><span>⭐🚩</span><span><b>Faltas e escanteios</b><small>8 cobranças valendo estrelas: no cantinho vale 3!</small></span></button>
+ <button id="treC"><span>🧤🥅</span><span><b>Desafio do goleiro</b><small>Você é o goleiro: defenda 10 pênaltis!</small></span></button>
  <button id="treX" class="opb">Voltar</button></div></div>
 <div id="coachBar"><button data-e="👏">👏</button><button data-e="🔥">🔥</button><button data-e="💪">💪</button><button data-e="⚽">⚽</button><button data-e="😱">😱</button><button data-e="🙌">🙌</button><button data-e="😤">😤</button><button data-e="❤️">❤️</button></div><div id="coachPop"></div>
 <div id="cer" class="hidden"><div id="cerT"></div><div id="cerS"></div><button id="cerSkip">Continuar ▶</button></div>
 <button class="ib hidden" id="bPause" aria-label="Pausar">⏸</button>
 <button class="ib hidden" id="bMute" aria-label="Som">🔊</button>
+<button class="ib hidden" id="bCam" aria-label="Câmera do craque">🎥</button>
 <div id="ctl" class="hidden">
  <div id="joyz"><div class="jh" id="jh">arraste<br>aqui</div><div id="joy"><div id="knob"></div></div></div>
  <div id="powL" class="hidden">FORÇA</div><div id="pow" class="hidden"><i id="powI"></i></div>
@@ -626,7 +651,8 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
    <button class="mode" id="mMer"><span class="ic">🛒</span><span><b>Mercado</b><small id="mMerS"></small></span></button>
    <button class="mode" id="mEqp"><span class="ic">👕</span><span><b>Meu time</b><small>Escalação e camisa</small></span></button>
    <button class="mode" id="mCria"><span class="ic">🛡️</span><span><b>Criar time</b><small>Seu próprio time</small></span></button>
-   <button class="mode" id="mTre"><span class="ic">🎯</span><span><b>Treino</b><small>Falta e pênalti</small></span></button>
+   <button class="mode" id="mTre"><span class="ic">🎯</span><span><b>Treino</b><small>Falta, escanteio e goleiro</small></span></button>
+   <button class="mode" id="mEvo"><span class="ic">🏗️</span><span><b>Meu Estádio</b><small>Evolua e encha</small></span></button>
    <button class="mode" id="mConq"><span class="ic">🏅</span><span><b>Conquistas</b><small>Suas medalhas</small></span></button>
    <button class="mode" id="mCtl"><span class="ic">🎮</span><span><b>Controles</b><small>Botões e câmera</small></span></button>
    <button class="mode" id="mOpc"><span class="ic">⚙️</span><span><b>Opções</b><small>Tempo, estádio, bola</small></span></button>
@@ -648,9 +674,23 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
  <div class="amgw"><div id="amgT"></div><div class="amgD"><p class="amgN" id="amgN"></p><button class="big" id="amgGo">Jogar</button><span class="l">Resultados</span><div id="amgJ"></div></div></div>
 </div>
 
+<div class="screen hidden" id="evo">
+ <div class="top"><button class="back" id="evBack" aria-label="Voltar">←</button><h2>🏗️ Meu Estádio</h2><div class="evts" id="evTs"></div></div>
+ <div class="evg">
+  <div class="evv">
+   <div class="evcv"><canvas id="evCv" width="640" height="360"></canvas><button class="evgira" id="evGira" aria-label="Girar a câmera">🔄</button><div class="evnm" id="evNm"></div><div class="evmais" id="evMais"></div></div>
+   <div class="evst">
+    <div class="evbx"><span>👥 Torcida</span><b id="evFans"></b><i class="evbar"><u id="evBar"></u></i><small id="evCap"></small></div>
+    <div class="evbx"><span>💰 Cofre do clube</span><b id="evCofre"></b><small id="evRen"></small></div>
+   </div>
+  </div>
+  <div class="evl" id="evL"></div>
+ </div>
+</div>
 <div class="screen hidden" id="trof">
  <div class="top"><button class="back" id="trBack" aria-label="Voltar">←</button><h2>🏆 Estante de troféus</h2><span class="cqN" id="trN"></span></div>
  <div id="trRec"></div>
+ <div id="trAlb"></div>
  <div id="trG"></div>
 </div>
 <div class="screen hidden" id="cj">
@@ -740,9 +780,7 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
    </div>
    <div class="crpg" data-p="est">
     <label class="crl">Nome do estádio <input id="crEn" maxlength="22"></label>
-    <span class="l">Formato</span><div class="tabs" id="crEf"><button data-v="anel">⭕ Anel</button><button data-v="pilares">🏛️ Pilares</button><button data-v="caixa">📦 Caixão</button><button data-v="arco">🌈 Arco</button><button data-v="simples">🏟️ Simples</button></div>
-    <span class="l">Tamanho</span><div class="tabs" id="crEh"><button data-v="260">Pequeno</button><button data-v="360">Médio</button><button data-v="460">Gigante</button></div>
-    <span class="l">Gramado</span><div class="tabs" id="crEg"><button data-v="listras">Listrado</button><button data-v="xadrez">Xadrez</button><button data-v="circulos">Círculos</button></div>
+    <span class="l">Evolução do estádio</span><div id="crEvo" class="crevo"></div>
     <span class="l">Horário dos jogos</span><div class="tabs" id="crEl"><button data-v="auto">🔄 Qualquer</button><button data-v="dia">☀️ Dia</button><button data-v="tarde">🌅 Tarde</button><button data-v="noite">🌙 Noite</button></div>
     <span class="l">Grito da torcida</span><div class="crdois"><label class="crl" style="margin-top:0"><input id="crGr" maxlength="40"></label><button class="opb" id="crGrT" style="flex:0 0 auto">🔊 Ouvir</button></div>
     <p class="hint">Quando você joga com este time, o jogo é no estádio dele. A torcida e as placas usam as cores do time.</p>
