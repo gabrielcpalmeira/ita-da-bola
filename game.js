@@ -1672,6 +1672,8 @@ function setupSP() {
   }
  } else {
   for (const p of def) { if (p.role === 'gk') continue; const dx = p.x - sp.x, dy = p.y - sp.y, d = hyp(dx, dy) || 1; if (d < 80) { p.x = sp.x + dx / d * 80; p.y = sp.y + dy / d * 80; } }
+  // só o batedor fica perto da bola: os companheiros se afastam para não atrapalhar a cobrança
+  for (const p of atk) { if (p === taker) continue; const dx = p.x - sp.x, dy = p.y - sp.y, d = hyp(dx, dy) || 1, R0 = 190; if (d < R0) { const aa = d > 1 ? Math.atan2(dy, dx) : Math.atan2(H / 2 - sp.y, -s); p.x = sp.x + Math.cos(aa) * R0; p.y = sp.y + Math.sin(aa) * R0; } }
   sp.dir = Math.abs(gx - sp.x) < 540 && Math.abs(sp.y - H / 2) < 420;
   if (sp.dir) { // falta direta: barreira a 9,15 m (188) na linha da bola até o canto do goleiro, cobrindo a trave mais perto
    const side = Math.sign(sp.y - H / 2) || 1, wy = H / 2 + side * GW * .22, wa = Math.atan2(wy - sp.y, gx - sp.x), n = Math.abs(gx - sp.x) < 430 ? 4 : 3, WD = 188;
@@ -2230,7 +2232,9 @@ function update(dt, now) {
   if (left <= 0) { const g = b.o, sd = sgn(g), t = bestPass(g, sd, 0); S.koC = 0; if (t) passTo(g, t); else kick(g, g.x - sd * 160, g.y + rnd(-120, 120), 420, 0); }
  }
  if (S.restart) { const r = S.restart; r.t += dt; if (b.o !== r.p || hyp(r.p.x - r.x, r.p.y - r.y) > 45 || r.t > 6) { if (r.p.prot > 1 && r.p.role !== 'gk') r.p.prot = .3; S.restart = null; } }
- for (const p of S.P) p === S.ctrl && !S.coach ? human(p, dt) : NET.host && p === S.ctrl2 ? asGuest(() => human(p, dt)) : ai(p, dt);
+ if (S.ph === 'sp' && S.sp && S.sp.taker && S.sp.type !== 'ck' && S.b.o === S.sp.taker) { if (S.sp.team === 0 && !S.coach) S.ctrl = S.sp.taker; else if (S.sp.team === 1 && NET.host) S.ctrl2 = S.sp.taker; } // na cobrança, quem bate é sempre o batedor
+ { let h1 = false, h2 = false; // o controle humano roda uma vez só por quadro: se o passe troca o jogador controlado no meio da volta, o recebedor não reaproveita o mesmo toque
+ for (const p of S.P) p === S.ctrl && !S.coach && !h1 ? (h1 = true, human(p, dt)) : NET.host && p === S.ctrl2 && !h2 ? (h2 = true, asGuest(() => human(p, dt))) : ai(p, dt); }
  // reposição/saída: nenhum rival (nem o controlado pela criança) chega na bola antes do toque
  if (S.restart && !S.restart.box && b.o === S.restart.p) { const r = S.restart, ko = r.ko, cx = ko ? W / 2 : b.x, cy = ko ? H / 2 : b.y, R0 = ko ? CCR + 14 : 90;
   for (const p of S.P) { if (p.team === r.team || p.role === 'gk') continue;
