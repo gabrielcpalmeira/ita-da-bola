@@ -81,18 +81,48 @@ function diffAtual() {
 }
 function formaApos(a, c, pk) { const d = a - c + (pk ? (pk[0] > pk[1] ? .5 : -.5) : 0), df = d >= 3 ? .3 : d > 0 ? .15 : d === 0 ? 0 : d <= -3 ? -.3 : -.2; LS.set('ita-forma', cl(LS.get('ita-forma', .8) + df, 0, 2)); }
 const DURS = [2, 4, 6];
-const CONQ = [['gol1', '⚽', 'Primeiro gol', 'Faça um gol'], ['vit1', '🏆', 'Primeira vitória', 'Vença uma partida'], ['falta', '🎯', 'Gol de falta', 'Faça um gol de falta passando a barreira'],
- ['pegou', '🧤', 'Paredão', 'Defenda um pênalti'], ['hat', '🎩', 'Hat-trick', 'Um jogador seu faz 3 gols na partida'], ['goleada', '💥', 'Goleada', 'Vença por 3 gols de diferença'],
- ['zero', '🧱', 'Defesa de ferro', 'Vença sem levar gol'], ['penaltis', '🥅', 'Frieza nos pênaltis', 'Vença uma disputa de pênaltis'], ['treino', '🏅', 'Bom de bola parada', 'Faça 7 de 10 no treino'],
- ['treino10', '💯', 'Cobrador perfeito', 'Faça 10 de 10 no treino'], ['campeao', '👑', 'Campeão', 'Ganhe uma competição'], ['brasil', '🇧🇷', 'Campeão brasileiro', 'Ganhe o Brasileirão'],
- ['liberta', '🌎', 'Rei da América', 'Ganhe a Libertadores'], ['mundo', '🌍', 'Campeão do mundo', 'Ganhe a Copa do Mundo'], ['online', '🌐', 'Vitória online', 'Vença um amigo no online'],
- ['vit10', '🔟', '10 vitórias', 'Vença 10 partidas'], ['jogos25', '📅', 'Fominha', 'Jogue 25 partidas']];
+const CONQ = [
+ // primeiros passos
+ ['gol1', '⚽', 'Primeiro gol', 'Faça um gol'], ['vit1', '🏆', 'Primeira vitória', 'Vença uma partida'], ['treino1', '🎓', 'Hora do treino', 'Termine um treino de falta e pênalti'],
+ ['criar', '🛡️', 'Dono do time', 'Crie o seu próprio time'], ['compra', '🛒', 'Contratação', 'Compre um jogador no Mercado'], ['diario', '🎁', 'Presente do dia', 'Pegue o prêmio do dia'],
+ // gols
+ ['gol10', '🥉', '10 gols', 'Faça 10 gols no total'], ['gol50', '🥈', '50 gols', 'Faça 50 gols no total'], ['gol100', '🥇', '100 gols', 'Faça 100 gols no total'], ['gol250', '🚀', 'Máquina de gols', 'Faça 250 gols no total'],
+ ['hat', '🎩', 'Hat-trick', 'Um jogador seu faz 3 gols na partida'], ['poker', '🃏', 'Quatro de uma vez', 'Um jogador seu faz 4 gols na partida'], ['chuvaGol', '🌧️', 'Chuva de gols', 'Faça 6 gols numa partida'],
+ ['garcom', '🤝', 'Garçom', 'Faça um gol com passe de um companheiro'], ['ultimo', '⏱️', 'No último minuto', 'Faça um gol nos minutos finais do jogo'],
+ // bola parada e dribles
+ ['falta', '🎯', 'Gol de falta', 'Faça um gol de falta passando a barreira'], ['falta3', '🏹', 'Especialista em falta', 'Faça 3 gols de falta'], ['penGol', '🥅', 'Gol de pênalti', 'Converta um pênalti durante o jogo'],
+ ['cavadinha', '🪂', 'Gol de cavadinha', 'Faça um gol de cavadinha por cima do goleiro'], ['efeitoGol', '🌀', 'Gol com efeito', 'Faça um gol chutando com efeito'],
+ ['chapeu', '🎩', 'Chapéu!', 'Dê um chapéu no marcador'], ['elastico', '🌪️', 'Elástico!', 'Faça um elástico'], ['dribles10', '🕺', 'Driblador', 'Faça 10 dribles (elástico ou chapéu)'],
+ ['carrinho', '🦵', 'Carrinho limpo', 'Roube a bola com um carrinho sem fazer falta'],
+ // defesa
+ ['pegou', '🧤', 'Paredão', 'Defenda um pênalti'], ['zero', '🧱', 'Defesa de ferro', 'Vença sem levar gol'], ['zero5', '🏰', 'Muralha', 'Vença 5 jogos sem levar gol'],
+ // vitórias
+ ['goleada', '💥', 'Goleada', 'Vença por 3 gols de diferença'], ['massacre', '🖐️', 'Massacre', 'Vença por 5 gols de diferença'], ['virada', '🔄', 'Virada!', 'Vença um jogo em que estava perdendo'],
+ ['penaltis', '🥅', 'Frieza nos pênaltis', 'Vença uma disputa de pênaltis'], ['prorrog', '⏰', 'Na prorrogação', 'Vença na prorrogação'], ['empate', '🤝', 'Jogo duro', 'Empate com 2 gols ou mais para cada lado'],
+ ['seq3', '🔥', 'Embalado', 'Vença 3 jogos seguidos'], ['seq5', '☄️', 'Imparável', 'Vença 5 jogos seguidos'], ['seq10', '🌋', 'Lenda', 'Vença 10 jogos seguidos'],
+ ['vit10', '🔟', '10 vitórias', 'Vença 10 partidas'], ['vit25', '🏅', '25 vitórias', 'Vença 25 partidas'], ['vit50', '🎖️', '50 vitórias', 'Vença 50 partidas'], ['vit100', '💯', '100 vitórias', 'Vença 100 partidas'],
+ ['jogos25', '📅', 'Fominha', 'Jogue 25 partidas'], ['jogos50', '🗓️', 'Viciado em bola', 'Jogue 50 partidas'], ['jogos100', '🏟️', 'Veterano', 'Jogue 100 partidas'],
+ // desafios
+ ['dificil', '😤', 'Desafio difícil', 'Vença no nível Difícil'], ['chuvaVit', '☔', 'Jogo na chuva', 'Vença um jogo com chuva'], ['neveVit', '❄️', 'Jogo na neve', 'Vença um jogo com neve'],
+ ['selecao', '🇧🇷', 'Canarinho', 'Vença jogando com a seleção brasileira'], ['europa', '🏰', 'Futebol europeu', 'Vença com um time da Europa'], ['sulam', '🌎', 'Garra sul-americana', 'Vença com um time da América do Sul'],
+ ['mundial', '🗺️', 'Volta ao mundo', 'Vença com uma seleção de outro país'], ['treino', '🏅', 'Bom de bola parada', 'Faça 7 de 10 no treino'], ['treino10', '💯', 'Cobrador perfeito', 'Faça 10 de 10 no treino'],
+ ['online', '🌐', 'Vitória online', 'Vença um amigo no online'], ['online5', '📡', 'Rei do online', 'Vença 5 jogos no online'],
+ // títulos
+ ['classif', '🎉', 'Classificado!', 'Passe de fase numa competição'], ['campeao', '👑', 'Campeão', 'Ganhe uma competição'], ['brasil', '🇧🇷', 'Campeão brasileiro', 'Ganhe o Brasileirão'],
+ ['copabr', '🏆', 'Copa do Brasil', 'Ganhe a Copa do Brasil'], ['liberta', '🌎', 'Rei da América', 'Ganhe a Libertadores'], ['champions', '⭐', 'Campeão da Europa', 'Ganhe a Champions League'],
+ ['mundo', '🌍', 'Campeão do mundo', 'Ganhe a Copa do Mundo'], ['carreira', '🌟', 'Carreira de campeão', 'Ganhe um título no modo Carreira'], ['tit3', '🏆', 'Colecionador de taças', 'Ganhe 3 competições'],
+ ['bolaOuro', '🌟', 'Bola de Ouro', 'Um jogador seu ganha a Bola de Ouro de uma competição'],
+ // moedas
+ ['moe5k', '💰', 'Cofrinho', 'Junte 5.000 moedas'], ['moe20k', '💎', 'Milionário', 'Junte 20.000 moedas']];
+const CNT = (k, n) => { const c = LS.get('ita-cnt', {}); c[k] = (c[k] || 0) + (n == null ? 1 : n); LS.set('ita-cnt', c); return c[k]; };
 let CQ = null; const cqLe = () => CQ || (CQ = LS.get('ita-conq', {}));
 function conquista(id) {
  if (cqLe()[id]) return; const c = CONQ.find(x => x[0] === id); if (!c) return; CQ[id] = Date.now(); LS.set('ita-conq', CQ);
  try { CL.m += 100; saveCL(); } catch (e) {}
- const el = document.createElement('div'); el.className = 'cqT'; el.style.marginTop = document.querySelectorAll('.cqT').length * 66 + 'px'; el.innerHTML = `<i>${c[1]}</i><span><small>CONQUISTA!</small><b>${c[2]}</b><small>+100 🪙</small></span>`; document.body.appendChild(el); setTimeout(() => el.remove(), 3800);
+ CQF.push(c); if (CQF.length === 1) cqMostra();
 }
+const CQF = [];
+function cqMostra() { const c = CQF[0]; if (!c) return; const el = document.createElement('div'); el.className = 'cqT'; el.innerHTML = `<i>${c[1]}</i><span><small>CONQUISTA!</small><b>${c[2]}</b><small>+100 🪙</small></span>`; document.body.appendChild(el); setTimeout(() => { el.remove(); CQF.shift(); cqMostra(); }, 3000); }
 function renderConq() { cqLe(); const n = CONQ.filter(c => CQ[c[0]]).length; $('cqN').textContent = `${n} de ${CONQ.length}`; $('cqG').innerHTML = CONQ.map((c, i) => `<div class="cq${CQ[c[0]] ? ' on' : ''}" data-i="${i}"><i>${c[1]}</i><b>${c[2]}</b><small>${c[3]}</small></div>`).join(''); }
 const FIMT = [45, 90, 105, 120]; // minuto em que acaba cada tempo (3 e 4 = prorrogação)
 /* posições no campo grande (meio-campo em x = 1080): zaga fora da área, meio espalhado, ataque perto do meio */
@@ -209,7 +239,7 @@ $('crSalva').onclick = () => {
  const c = CR; if (!c.n.trim()) c.n = 'Meu Time'; c.n = c.n.trim(); c.a = c.a || siglaDe(c.n); if (!c.id) c.id = 'm' + Date.now().toString(36);
  const o = { id: c.id, n: c.n, a: c.a, r: c.r, c1: c.c1, c2: c.c2, sh: c.sh, t: c.t, p: c.p, ic: c.ic, fm: c.fm };
  const i = MEUS.findIndex(x => x.id === o.id); if (i >= 0) MEUS[i] = o; else MEUS.push(o);
- LS.set('ita-meus', MEUS); regMeus();
+ LS.set('ita-meus', MEUS); regMeus(); conquista('criar');
  if (ELEN[o.id] && ELEN[o.id].pk) { ELEN[o.id].pk = { c1: o.c1, c2: o.c2, sh: o.sh, t: o.t, p: o.p }; saveElen(); }
  LS.set('ita-last', o.id); openEqp(); // agora monta os jogadores: nomes, números, visual e capitão
 };
@@ -1104,7 +1134,7 @@ function kickoff(side) {
  S.ph = 'ko'; S.pt = 1.4; S.sp = null; S.koC = 0; setMsg(side === 0 ? 'Sua saída!' : 'Saída deles', 1.3);
 }
 function toque(p) { const q = S.tq; if (q && q.team === p.team) { if (q.cur !== p) { q.prev = q.cur; q.cur = p; } } else S.tq = { team: p.team, cur: p, prev: null }; }
-function kick(p, tx, ty, sp, vh) { toque(p); const b = S.b, a = Math.atan2(ty - b.y, tx - b.x), gx = goalX(p), yAt = b.y + Math.tan(a) * (gx - b.x);
+function kick(p, tx, ty, sp, vh) { toque(p); S.b.tipo = null; const b = S.b, a = Math.atan2(ty - b.y, tx - b.x), gx = goalX(p), yAt = b.y + Math.tan(a) * (gx - b.x);
  b.shot = p.role !== 'gk' && sp >= 480 && Math.cos(a) * (gx - b.x) > 0 && Math.abs(gx - b.x) < 560 && Math.abs(yAt - H / 2) < GW * 1.3 ? p : null; b.alvo = false; b.pasT = null; if (b.shot && (S.ph === 'play' || S.ph === 'sp')) S.st.fin[p.team]++; if (b.shot && S.ph === 'play' && onShot) onShot(p); b.o = null; b.vx = Math.cos(a) * sp; b.vy = Math.sin(a) * sp; b.vh = vh || 0; b.h = Math.max(b.h, .1); b.rolled = false; b.spin = 0; b.last = p; b.want = null; p.kc = .3; p.prot = 0; p.dir = a; p.hold = 0; p.ka = .25; markOff(p); sKick(sp / 700); }
 function shoot(p, aim, err, vh) { const c = p.d.at.chu; kick(p, goalX(p), H / 2 + cl(aim, -1, 1) * GW * .4 + rnd(-1, 1) * err * (1.35 - c / 100) * GW, 560 + c * 1.7 + rnd(-20, 20), vh); }
 function passTo(p, t, lob) {
@@ -1161,7 +1191,7 @@ function shotCurl(p, my, auto) {
  const ty = Math.abs(my) > .3 ? H / 2 + cl(my, -1, 1) * GW * .36 : farCorner(p), out = Math.sign(ty - H / 2) || 1, off = cl(26 + dist * .07, 30, 70);
  const sp = cl(600 + c * 1.6 + dist * .2, 640, 900), a0 = Math.atan2(ty + out * off - b.y, gx - b.x), dir = Math.sign(Math.cos(a0)) || 1;
  kick(p, gx, ty + out * off + rnd(-1, 1) * .04 * (1.35 - c / 100) * GW, sp, cl(25 + dist * .07, 30, 120));
- b.spin = -out * dir * cl(1.7 * sp * off / (dist * dist), .25, 1.3);
+ b.spin = -out * dir * cl(1.7 * sp * off / (dist * dist), .25, 1.3); b.tipo = 'efe';
  if (!auto) setMsg('Efeito!', .7); if (talvez) setTimeout(() => talvez(auto ? .45 : .9, 'efeito'), 450);
 }
 // CAVADINHA: bola por cima do goleiro; se ele saiu do gol, fica no contrapé
@@ -1169,7 +1199,7 @@ function shotChip(p) {
  const b = S.b, gx = goalX(p), gk = S.P.find(q => q.role === 'gk' && q.team !== p.team), ty = H / 2 + rnd(-1, 1) * GW * .2, d = hyp(gx - b.x, ty - b.y);
  const dk = gk ? hyp(gk.x - b.x, gk.y - b.y) + 25 : d * .7;
  let bv = 300, bh = 420; for (let v = 600; v >= 280; v -= 20) { const tg = d * 1.12 / v, vh = (38 + 475 * tg * tg) / tg, tk = Math.min(dk, d * .85) * 1.05 / v, hk = vh * tk - 475 * tk * tk; bv = v; bh = vh; if (hk >= 82) break; }
- kick(p, gx, ty, bv, bh);
+ kick(p, gx, ty, bv, bh); b.tipo = 'cav';
  const saiu = gk && !gk.hands && Math.abs(gk.x - gx) > 55 && hyp(gk.x - b.x, gk.y - b.y) < 260;
  if (saiu && Math.random() < .62 + p.d.at.chu / 400) gk.stun = Math.max(gk.stun || 0, .75 + p.d.at.chu / 400);
  setMsg('Cavadinha!', .9); if (narrate) narrate('cavadinha');
@@ -1186,10 +1216,10 @@ function dribble(p, kind) {
   // chapéu: joga a bola por cima do marcador e passa por ele
   if (kind === 'chapeu' || (!kind && Math.random() < .55 + p.d.at.dri / 400)) {
    kick(p, b.x + fx * 120, b.y + fy * 120, 255, 270); b.want = p; p.recv = 2.2; p.kc = .35; p.burst = .9; p.prot = 1; if (foe) foe.stun = Math.max(foe.stun, .5);
-   setMsg('Chapéu!', .9); sCrowd(.45); if (narrate) narrate('chapeu'); return;
+   if (p.team === 0 && p === S.ctrl && !NET.guest) { conquista('chapeu'); if (CNT('drib') >= 10) conquista('dribles10'); } setMsg('Chapéu!', .9); sCrowd(.45); if (narrate) narrate('chapeu'); return;
   }
   // elástico: puxa para um lado e sai pelo outro
-  const sd = Math.random() < .5 ? -1 : 1; p.ped = .5; p.pedS = sd; if (foe) foe.stun = Math.max(foe.stun, .85); setMsg('Elástico!', .8); sCrowd(.3); if (talvez) talvez(.8, 'elastico'); return;
+  const sd = Math.random() < .5 ? -1 : 1; p.ped = .5; p.pedS = sd; if (p.team === 0 && p === S.ctrl && !NET.guest) { conquista('elastico'); if (CNT('drib') >= 10) conquista('dribles10'); } if (foe) foe.stun = Math.max(foe.stun, .85); setMsg('Elástico!', .8); sCrowd(.3); if (talvez) talvez(.8, 'elastico'); return;
  }
  p.burst = .45;
 }
@@ -1360,7 +1390,7 @@ function resolveSlide(sl, car) {
  const behind = Math.cos(sl.dir) * Math.cos(car.dir) + Math.sin(sl.dir) * Math.sin(car.dir) > .45;
  const pf = (behind ? .72 : .22) * (1.35 - sl.d.at.def / 100) * (sl.team === 0 ? S.D.fk : 1);
  if (Math.random() < pf) return foul(sl, car, true, behind);
- const b = S.b; b.o = null; b.vx = Math.cos(sl.dir) * 240; b.vy = Math.sin(sl.dir) * 240; b.vh = 40; b.h = .1; b.last = sl; b.want = null;
+ const b = S.b; b.o = null; b.vx = Math.cos(sl.dir) * 240; b.vy = Math.sin(sl.dir) * 240; b.vh = 40; b.h = .1; b.last = sl; b.want = null; if (sl.team === 0 && !NET.guest) conquista('carrinho');
  car.stun = .7; car.fall = .7; car.sc = .8; sTackle();
  if (sl.team === 0) { setMsg('Que carrinho!', 1); if (talvez) talvez(.6, 'carrinho'); }
 }
@@ -1475,7 +1505,7 @@ function treinoTick(dt) {
 function treinoFim() {
  const T = S.treino, g = T.g, n = T.n, me = S.me, op = S.op, ctx = S.ctx; S.fim = true; run = false; ambOff(); S.treino = null;
  const best = LS.get('ita-treino', 0); if (g > best) LS.set('ita-treino', g);
- if (g >= 7) conquista('treino'); if (g === n) conquista('treino10');
+ conquista('treino1'); if (g >= 7) conquista('treino'); if (g === n) conquista('treino10');
  show(['hud', 'ctl', 'bPause', 'bMute', 'msg', 'card', 'so'], false); document.body.classList.remove('playing');
  $('eEmo').textContent = g >= 8 ? '🎯' : g >= 5 ? '👏' : '💪'; $('eT').textContent = `TREINO: ${g} DE ${n}`; $('eGo').textContent = 'Treinar de novo';
  $('eM').textContent = (g >= 8 ? 'Que pontaria! Você é cobrador oficial!' : g >= 5 ? 'Mandou bem! Mais um treino e vira craque.' : 'Continue treinando: na falta, força média passa por cima da barreira.') + ` Recorde: ${Math.max(g, best)} de ${n}.`;
@@ -1724,8 +1754,12 @@ function goal(side) {
  if (S.b.shot && S.b.shot.team === side && !S.b.alvo) S.st.alv[side]++; S.b.alvo = true;
  const b = S.b, sc = b.last; S.score[side]++; if (S.treino && side === 0) { S.treino.g = S.score[0]; (S.treino.hit = S.treino.hit || [])[S.treino.i - 1] = 1; }
  if (side === 0 && S.fkT > 0 && S.fkC && sc && sc.team === 0) { S.rFk = Object.assign({}, S.fkC); conquista('falta'); }
- if (side === 0 && !NET.guest) conquista('gol1'); S.lastGoal = side; S.ph = 'goal'; S.pt = 3.4; b.o = null; S.jump = 3.4; S.dive = null;
- { const q = S.tq, tm = side === 0 ? S.me : S.op; if (!S.gols) S.gols = []; S.gols.push(q && q.team === side && q.cur ? { t: tm, side, i: q.cur.d.ri, a: q.prev && q.prev !== q.cur ? q.prev.d.ri : null } : { t: tm, side, i: null, a: null }); S.tq = null; }
+ if (side === 0 && !NET.guest) { conquista('gol1'); const tg = rec.g + 1; if (tg >= 10) conquista('gol10'); if (tg >= 50) conquista('gol50'); if (tg >= 100) conquista('gol100'); if (tg >= 250) conquista('gol250');
+  if (S.rFk && CNT('faltas') >= 3) conquista('falta3'); if (S.penT > 0) conquista('penGol'); if (b.tipo === 'cav') conquista('cavadinha'); if (b.tipo === 'efe') conquista('efeitoGol');
+  if ((S.half || 1) >= 2 && S.t > S.dur * .93) conquista('ultimo'); if (S.score[0] >= 6) conquista('chuvaGol'); }
+ if (S.score[1] > S.score[0]) S.perdeu = true; S.lastGoal = side; S.ph = 'goal'; S.pt = 3.4; b.o = null; S.jump = 3.4; S.dive = null;
+ { const q = S.tq, tm = side === 0 ? S.me : S.op; if (!S.gols) S.gols = []; S.gols.push(q && q.team === side && q.cur ? { t: tm, side, i: q.cur.d.ri, a: q.prev && q.prev !== q.cur ? q.prev.d.ri : null } : { t: tm, side, i: null, a: null }); S.tq = null;
+  const ug = S.gols[S.gols.length - 1]; if (side === 0 && !NET.guest && !S.treino) { if (ug.a != null) conquista('garcom'); if (ug.i != null) { const n = S.gols.filter(g => g.side === 0 && g.i === ug.i).length; if (n >= 3) conquista('hat'); if (n >= 4) conquista('poker'); } } }
  S.varGol = S.varOff && S.varOff.team === side ? { kind: 'anula', side, pos: S.varOff.pos, vl: [S.varOff.L, S.varOff.pos[0], S.varOff.pos[1]], fr: S.varOff.fr }
   : S.varFalta && S.varFalta.team === side ? { kind: 'anulaFalta', side, pos: S.varFalta.pos, fr: S.varFalta.fr }
   : S.quase && S.quase.team === side && Math.random() < .45 ? { kind: 'valida', side, pos: S.quase.pos, vl: [S.quase.L, S.quase.pos[0], S.quase.pos[1]], fr: S.quase.fr }
@@ -3021,7 +3055,14 @@ function finishMatch() {
  if (NET.host) netR({ t: 'end', sc: S.score, pk: S.pk || null });
  const pk = S.pk; if (a > c || (pk && pk[0] > pk[1])) rec.w++; else if (a < c || pk) rec.l++; else rec.e++; saveOpt(); show(['so'], false);
  if (!NET.on && ctx.mode !== 'pen') formaApos(a, c, pk);
- if (!NET.guest) { const ven = a > c || (pk && pk[0] > pk[1]); if (ven) conquista('vit1'); if (a - c >= 3) conquista('goleada'); if (a > c && c === 0) conquista('zero'); if (pk && pk[0] > pk[1]) conquista('penaltis'); if (rec.w >= 10) conquista('vit10'); if (rec.w + rec.e + rec.l >= 25) conquista('jogos25'); if (NET.on && ven) conquista('online'); }
+ if (!NET.guest) { const ven = a > c || (pk && pk[0] > pk[1]), tm = TB[NET.on && MYT ? op : me] || {};
+  if (ven) { const sq = CNT('seq'); if (sq >= 3) conquista('seq3'); if (sq >= 5) conquista('seq5'); if (sq >= 10) conquista('seq10'); } else LS.set('ita-cnt', Object.assign(LS.get('ita-cnt', {}), { seq: 0 }));
+  if (a > c && c === 0 && CNT('zeros') >= 5) conquista('zero5'); if (a - c >= 5) conquista('massacre'); if (ven && S.perdeu) conquista('virada'); if (a === c && a >= 2 && !pk) conquista('empate');
+  if (a > c && (S.half || 1) >= 3) conquista('prorrog'); if (ven && opt.d === 'd' && !NET.on) conquista('dificil'); if (ven && S.clima === 'chuva') conquista('chuvaVit'); if (ven && S.clima === 'neve') conquista('neveVit');
+  if (ven) { if (tm.id === 'bra') conquista('selecao'); else if (tm.g === 's') conquista('mundial'); if (tm.g === 'eu') conquista('europa'); if (tm.g === 'sa') conquista('sulam'); }
+  if (rec.w >= 25) conquista('vit25'); if (rec.w >= 50) conquista('vit50'); if (rec.w >= 100) conquista('vit100'); if (rec.w + rec.e + rec.l >= 50) conquista('jogos50'); if (rec.w + rec.e + rec.l >= 100) conquista('jogos100');
+  if (NET.on && ven && CNT('onl') >= 5) conquista('online5');
+  if (ven) conquista('vit1'); if (a - c >= 3) conquista('goleada'); if (a > c && c === 0) conquista('zero'); if (pk && pk[0] > pk[1]) conquista('penaltis'); if (rec.w >= 10) conquista('vit10'); if (rec.w + rec.e + rec.l >= 25) conquista('jogos25'); if (NET.on && ven) conquista('online'); }
  let cerInfo = null, title = a > c ? 'VOCÊ VENCEU!' : a < c ? 'Quase lá!' : 'EMPATE!', emo = a > c ? '🏆' : a < c ? '💪' : '🤝', msg = a > c ? 'Parabéns! Você é um craque!' : a < c ? 'Treine mais um pouquinho e tente de novo!' : 'Foi um jogão!', btn = 'Jogar de novo';
  endGo = () => startMatch(me, op, ctx);
  if (pk) { const w = pk[0] > pk[1]; title = w ? 'VENCEU NOS PÊNALTIS!' : 'Perdeu nos pênaltis'; emo = w ? '🥅' : '💪'; msg = `Pênaltis: ${pk[0]} x ${pk[1]}. ` + (w ? 'Que pontaria!' : 'Na próxima vai!'); }
@@ -3045,7 +3086,9 @@ function finishMatch() {
  }
  if (hat) msg += ` ⚽ ${hat.nome} fez ${hat.n} gols e levou a bola do jogo!`;
  if (hat && hat.id === me) conquista('hat');
- if (title.includes('CAMPEÃO') && ctx.mode === 'tor') { conquista('campeao'); const T = torDe(ctx.tid); if (T && T.tipo === 'bra') conquista('brasil'); if (T && T.tipo === 'wc') conquista('mundo'); if (T && T.tipo === 'lib') conquista('liberta'); }
+ if (title.includes('CAMPEÃO') && ctx.mode === 'tor') { conquista('campeao'); if (CNT('tit') >= 3) conquista('tit3'); const T = torDe(ctx.tid), tp = T && T.tipo; if (tp === 'bra') conquista('brasil'); if (tp === 'wc') conquista('mundo'); if (tp === 'lib') conquista('liberta'); if (tp === 'cdb') conquista('copabr'); if (tp === 'ucl') conquista('champions'); if (tp === 'car') { conquista('carreira'); const e = T.etapa; if (e === 'bra') conquista('brasil'); if (e === 'lib') conquista('liberta'); } }
+ if (title.includes('CLASSIFICADO')) conquista('classif');
+ if (ouro && ouro.id === me) conquista('bolaOuro');
  const fim = () => {
  if (title.includes('CAMPEÃO')) speak('Você é campeão!'); else if (a > c && !cerInfo) speak('Parabéns!');
  $('eEmo').textContent = emo; $('eT').textContent = title; $('eM').textContent = msg; $('eGo').textContent = btn;
@@ -3740,7 +3783,7 @@ function cartaNoTime(tid, i) { const e = ELEN[tid]; if (!e || !e.cards || !e.car
 const preco = o => o < 70 ? 200 + Math.max(0, o - 50) * 10 : o < 80 ? 600 + (o - 70) * 90 : o < 85 ? 1800 + (o - 80) * 300 : 3500 + (o - 85) * 600;
 function moedasJogo(a, c, pk, campeao) {
  const v = (a > c || (pk && pk[0] > pk[1])) ? 300 : (a < c || pk) ? 60 : 150, g = Math.min(a, 8) * 25, ti = campeao ? 1000 : 0, tot = v + g + ti;
- CL.m += tot; saveCL();
+ CL.m += tot; saveCL(); if (CL.m >= 5000) conquista('moe5k'); if (CL.m >= 20000) conquista('moe20k');
  const el = $('eCoin'); if (el) el.innerHTML = `<b>+${fmtM(tot)} 🪙</b><small>${a > c || (pk && pk[0] > pk[1]) ? 'vitória' : a < c || pk ? 'jogou' : 'empate'} +${v}${g ? ` · gols +${g}` : ''}${ti ? ' · título +1.000' : ''} · total ${fmtM(CL.m)}</small>`;
  return tot;
 }
@@ -3765,7 +3808,7 @@ function renderCI(ganhou) {
 }
 function abrirCI() { audio(); renderCI(); $('ci').classList.remove('hidden'); }
 $('ciGo').onclick = () => {
- if (!ciPode()) return; const p = PREMIOS[CL.ci.n % 7]; let txt;
+ if (!ciPode()) return; const p = PREMIOS[CL.ci.n % 7]; let txt; setTimeout(() => conquista('diario'), 1200);
  if (p.m) { CL.m += p.m; txt = `<div class="cig"><b>+${fmtM(p.m)} 🪙</b><small>Use as moedas no Mercado para comprar jogadores.</small></div>`; }
  else { const c = sorteiaCarta(p.c); if (c) { CL.cards.push(c); txt = `<div class="cig">${cardHTML(c, ' gira')}<small>Novo jogador no seu clube! Coloque ele num time criado por você, em Meu time → Escalação.</small></div>`; }
   else { CL.m += 1500; txt = `<div class="cig"><b>+1.500 🪙</b><small>Você já tem todos esses jogadores!</small></div>`; } }
@@ -3810,7 +3853,7 @@ $('merG').onclick = e => {
  const k = b.dataset.k; if (temCarta(k)) return; const c = (k.startsWith('hist:') ? lendas() : pool()).find(x => x.k === k); if (!c) return; const p = precoC(c);
  if (CL.m < p) { b.textContent = `Faltam ${fmtM(p - CL.m)} 🪙`; return; }
  if (MER.arm !== k) { MER.arm = k; renderMer(); return; }
- CL.m -= p; CL.cards.push(Object.assign({}, c)); saveCL(); MER.arm = null; sCrowd && sCrowd(.5); renderMer();
+ CL.m -= p; CL.cards.push(Object.assign({}, c)); saveCL(); conquista('compra'); MER.arm = null; sCrowd && sCrowd(.5); renderMer();
 };
 // ---- escalação no campo (Meu time) ----
 function cartasDoTime(id) {
