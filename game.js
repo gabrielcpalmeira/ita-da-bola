@@ -418,7 +418,7 @@ function classicoDe(a, b) { const c = CLASSICOS.find(([x, y]) => (x === a && y =
 function paradinha(p) {
  const gk = S.P.find(q => q.role === 'gk' && q.team !== p.team); if (!gk) return; audio(); S.parGk = 0;
  if (p.ru > 26) { S.cor = { p, alvo: 24, fim: () => { S.parGk = null; paradinha(p); } }; return; } p.jy = 7;
- if (Math.random() < .8) { const sd = Math.random() < .5 ? -1 : 1; S.parGk = sd; gk.y = cl(gk.y + sd * 34, GT, GB); setMsg('Paradinha! 😎', 1.6, 'O goleiro se mexeu! Chute no outro canto'); speak('Paradinha! O goleiro foi para o lado!'); }
+ if (Math.random() < .55 - gk.d.at.gk / 100 * .2) { const sd = Math.random() < .5 ? -1 : 1; S.parGk = sd; gk.y = cl(gk.y + sd * 34, GT, GB); setMsg('Paradinha! 😎', 1.6, 'O goleiro se mexeu! Chute no outro canto'); speak('Paradinha! O goleiro foi para o lado!'); }
  else { S.parGk = 0; S.parNao = true; setMsg('Paradinha...', 1.4, 'Esse goleiro não caiu! Escolha bem o canto'); speak('O goleiro não caiu na paradinha!'); }
 }
 /* ================= álbum de golaços ================= */
@@ -1982,7 +1982,7 @@ function penKick(p, ly, pw) {
  const b = S.b, gx = goalX(p), c = p.d.at.chu, sp = 480 + pw * 420, t = Math.abs(gx - b.x) / sp;
  const hT = pw < .3 ? 0 : pw < .62 ? (pw - .3) / .32 * 30 : pw < .88 ? 30 + (pw - .62) / .26 * 26 : 56 + (pw - .88) / .12 * 62;
  const h = Math.max(0, hT + rnd(-5, 5)), vh = h < 3 ? 0 : (h + 475 * t * t) / t;
- const erro = GW * (.05 * (1.3 - c / 100) + (pw > .85 ? (pw - .85) * 1.1 : 0));
+ const erro = GW * (.05 * (1.3 - c / 100) + (pw > .85 ? (pw - .85) * 1.1 : 0)) * (S.parGk != null || S.parNao ? 1.8 : 1);
  kick(p, gx, H / 2 + ly * GW * .44 + rnd(-1, 1) * erro, sp, vh);
 }
 function needSO() { if (S.pk) return false; const c = S.ctx; if (c.mode === 'tor') { if (!c.decisivo) return false; const g = c.agg || [0, 0]; return S.score[0] + g[0] === S.score[1] + g[1]; } return S.score[0] === S.score[1] && (c.mode === 'online' || c.mode === 'amis' || c.mode === 'pen'); }
@@ -2077,9 +2077,11 @@ function spEnd() {
  const sp = S.sp, b = S.b; for (const p of S.P) p.prot = 0; S.ph = 'play';
  if (sp.type === 'pen') {
   const gk = S.P.find(p => p.role === 'gk' && p.team !== sp.team);
-  if (gk && b.vx && S.parGk) { const tg = Math.max(.05, (gk.x - b.x) / b.vx), yAt = b.y + b.vy * tg, hAt = Math.max(0, b.h + b.vh * tg - 475 * tg * tg), y = H / 2 + S.parGk * GW * .4, errou = hAt > BAR + 2 || Math.abs(yAt - H / 2) > GW / 2 + 4 || Math.abs(yAt - y) > 42 || Math.sign(yAt - H / 2) !== S.parGk;
+  if (gk && b.vx && S.parGk) { const tg = Math.max(.05, (gk.x - b.x) / b.vx), yAt = b.y + b.vy * tg, hAt = Math.max(0, b.h + b.vh * tg - 475 * tg * tg), dentro = hAt <= BAR + 2 && Math.abs(yAt - H / 2) <= GW / 2 + 4, volta = dentro && Math.sign(yAt - H / 2) !== S.parGk && Math.random() < (Math.abs(yAt - H / 2) < GW * .34 ? .6 : .3);
+   if (volta) { S.parGk = -S.parGk; setMsg('Ele voltou!', 1, 'O goleiro se recuperou'); }
+   const y = volta ? yAt : H / 2 + S.parGk * GW * .4, errou = !dentro || (!volta && (Math.abs(yAt - y) > 42 || Math.sign(yAt - H / 2) !== S.parGk));
    S.dive = { gk, y, t: .7 }; gk.dv = { t: .7, dur: .7, y, side: S.parGk, fx: errou }; }
-  else if (gk && b.vx) { const tg = Math.max(.05, (gk.x - b.x) / b.vx), yAt = b.y + b.vy * tg, hAt = Math.max(0, b.h + b.vh * tg - 475 * tg * tg); let y = Math.random() < gk.d.at.gk / 100 * .6 * (gk.team ? ({ f: .5, m: .8, d: 1 }[opt.d] || .8) : 1) ? yAt : Math.random() < .25 ? H / 2 : H / 2 + (Math.random() < .5 ? -1 : 1) * GW * rnd(.3, .45);
+  else if (gk && b.vx) { const tg = Math.max(.05, (gk.x - b.x) / b.vx), yAt = b.y + b.vy * tg, hAt = Math.max(0, b.h + b.vh * tg - 475 * tg * tg); let y = Math.random() < gk.d.at.gk / 100 * (S.parNao ? .85 : .6) * (gk.team ? ({ f: .5, m: .8, d: 1 }[opt.d] || .8) : 1) ? yAt : Math.random() < .25 ? H / 2 : H / 2 + (Math.random() < .5 ? -1 : 1) * GW * rnd(.3, .45);
    if (gk.team === 0 || (NET.host && gk.team === 1)) { const lat = gk.team ? penLat(NET.rin.v, true) : penLat(inputVec()), sd = Math.abs(lat) > .3 ? Math.sign(lat) : S.gkSel || 0; y = sd ? H / 2 + sd * GW * .4 : H / 2 + rnd(-1, 1) * GW * .06; }
    /* goleiro que foi para o lado errado (ou ficou longe da bola) não defende: a bola entra onde foi chutada */
    const meio = Math.abs(y - H / 2) < 30, fora = hAt > BAR + 2 || Math.abs(yAt - H / 2) > GW / 2 + 4;
