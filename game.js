@@ -220,7 +220,8 @@ $('mCria').onclick = () => openCria(null);
 /* --- criar time novo --- */
 const ICS = ['⚽', '🦁', '🦅', '🐯', '🐺', '🦈', '🐉', '⭐', '🔥', '⚡', '👑', '🐊', '🦜', '🐂', '🌊', '🌵', '🐝', '🦊', '🚀', '🏰'];
 const FORCA = [73, 76, 79, 83, 88];
-let CR = null, crApArm = false;
+let CR = null, crApArm = false, crAba = 'time', crEstT = 0;
+const CR_ABAS = ['time', 'uni', 'masc', 'est'];
 const MASCS = [['🦁', 'Leão', 'Leãozinho'], ['🐯', 'Tigre', 'Tigrão'], ['🐺', 'Lobo', 'Lobão'], ['🦅', 'Águia', 'Aguinha'], ['🐓', 'Galo', 'Galinho'], ['🐷', 'Porquinho', 'Porquinho'], ['🦊', 'Raposa', 'Raposinha'], ['🐶', 'Cachorro', 'Totó'], ['🐱', 'Gato', 'Gatinho'], ['🐵', 'Macaco', 'Macaquinho'], ['🐻', 'Urso', 'Ursão'], ['🐼', 'Panda', 'Pandinha'], ['🦈', 'Tubarão', 'Tubarãozinho'], ['🐉', 'Dragão', 'Dragãozinho'], ['🦄', 'Unicórnio', 'Unicórnio'], ['🐸', 'Sapo', 'Sapinho'], ['🐧', 'Pinguim', 'Pinguinzinho'], ['🦖', 'Dinossauro', 'Dino'], ['🐴', 'Cavalo', 'Cavalinho'], ['🐰', 'Coelho', 'Coelhinho']];
 const mascNomeDe = (e, n) => n || (MASCS.find(m => m[0] === e) || MASCS[0])[2];
 const MASC_C = {};
@@ -250,7 +251,7 @@ function openCria(id) {
  audio(); const t = id && MEUS.find(x => x.id === id);
  CR = t ? Object.assign({}, t) : { id: null, n: '', a: '', r: 79, c1: '#1d4dff', c2: '#ffffff', sh: '#ffffff', t: '#ffffff', p: 's', ic: '⚽', fm: 'e' };
  CR.masc = Object.assign({ e: '🦁', n: '' }, CR.masc || {}); CR.est = Object.assign({ n: '', f: 'anel', ht: 360, g: 'listras', luz: 'auto' }, CR.est || {});
- crApArm = false; renderCria(); screen('cria');
+ crApArm = false; crAba = 'time'; renderCria(); screen('cria');
 }
 function renderCria() {
  const c = CR, prev = Object.assign({}, c, { a: c.a || siglaDe(c.n || 'Novo') });
@@ -267,6 +268,13 @@ function renderCria() {
  $('crMp').src = mascURL(c, 160);
  if (document.activeElement !== $('crEn')) $('crEn').value = c.est.n; $('crEn').placeholder = 'Arena ' + (c.n || 'do time');
  for (const [id, k] of [['crEf', 'f'], ['crEh', 'ht'], ['crEg', 'g'], ['crEl', 'luz']]) $(id).querySelectorAll('button').forEach(b => b.classList.toggle('sel', String(c.est[k]) === b.dataset.v));
+ $('crTab').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.t === crAba));
+ document.querySelectorAll('#cria .crpg').forEach(d => d.classList.toggle('on', d.dataset.p === crAba));
+ const vM = crAba === 'masc', vE = crAba === 'est';
+ $('crVTime').classList.toggle('hidden', vM || vE); $('crMp').classList.toggle('hidden', !vM); $('crEp').classList.toggle('hidden', !vE);
+ $('crVn').textContent = vM ? mascNomeDe(c.masc.e, c.masc.n) : vE ? (c.est.n.trim() || 'Arena ' + (c.n.trim() || 'do time')) : (c.n.trim() || 'Meu time');
+ const ia = CR_ABAS.indexOf(crAba); $('crProx').classList.toggle('hidden', ia < 0 || ia === CR_ABAS.length - 1); $('crMeus').classList.toggle('sel', crAba === 'meus');
+ if (vE) crEstPrev();
  $('crT').textContent = c.id ? 'Editar time' : 'Criar time novo'; $('crApaga').classList.toggle('hidden', !c.id); $('crApaga').textContent = 'Apagar este time';
 }
 $('crN').oninput = e => { CR.n = e.target.value.slice(0, 16); renderCria(); };
@@ -278,10 +286,31 @@ $('crIc').onclick = e => { const b = e.target.closest('button'); if (b) { CR.ic 
 $('crR').onclick = e => { const b = e.target.closest('button'); if (b) { CR.r = FORCA[+b.dataset.r]; renderCria(); } };
 $('crMa').onclick = e => { const b = e.target.closest('button'); if (b) { CR.masc.e = b.dataset.e; renderCria(); speak(mascNomeDe(b.dataset.e, CR.masc.n)); } };
 $('crMn').oninput = e => { CR.masc.n = e.target.value.slice(0, 14); renderCria(); };
-$('crEn').oninput = e => { CR.est.n = e.target.value.slice(0, 22); };
+$('crEn').oninput = e => { CR.est.n = e.target.value.slice(0, 22); renderCria(); };
 for (const [id, k] of [['crEf', 'f'], ['crEh', 'ht'], ['crEg', 'g'], ['crEl', 'luz']]) $(id).onclick = e => { const b = e.target.closest('button'); if (b) { CR.est[k] = k === 'ht' ? +b.dataset.v : b.dataset.v; renderCria(); } };
 $('crLista').onclick = e => { const b = e.target.closest('button'); if (b) openCria(b.dataset.id); };
 $('crNovo').onclick = () => openCria(null);
+$('crTab').onclick = e => { const b = e.target.closest('button'); if (b) { crAba = b.dataset.t; renderCria(); $('cria').querySelector('.crf').scrollTop = 0; } };
+$('crProx').onclick = () => { const i = CR_ABAS.indexOf(crAba); if (i >= 0 && i < CR_ABAS.length - 1) { crAba = CR_ABAS[i + 1]; renderCria(); $('cria').querySelector('.crf').scrollTop = 0; } };
+$('crMeus').onclick = () => { crAba = crAba === 'meus' ? 'time' : 'meus'; renderCria(); };
+// prévia do estádio: monta o estádio de verdade com o motor do jogo e tira uma "foto" de cima
+function crEstPrev() {
+ const t = Object.assign({}, CR, { id: CR.id || 'novo', n: CR.n.trim() || 'Meu Time' }), d = estDeTime(t), key = JSON.stringify([d.seat, d.feat, d.ht, d.grama, d.luz, d.ic, d.board]);
+ if ($('crEp').dataset.k === key) return; $('crEw').classList.remove('hidden'); clearTimeout(crEstT);
+ crEstT = setTimeout(() => {
+  try {
+   if (!R) init3D(); const T = THREE, esc = [pRoot, ballM, ringM, coneM, tgtM, arrowG, FKM, CKM, ...MASCM].filter(Boolean), vis = esc.map(o => o.visible);
+   esc.forEach(o => o.visible = false); buildStadium(d); setLight(d.luz === 'auto' ? 'dia' : d.luz);
+   const cv = $('crEp'), w = cv.width, h = cv.height, c3 = new T.PerspectiveCamera(42, w / h, 10, 6000 * K), alt = d.ht || 360;
+   c3.position.set(-W * .78, 1250 + alt * 1.2, H * 1.55); c3.lookAt(0, 40, -60);
+   const sz = new T.Vector2(); R.getSize(sz); const pr = R.getPixelRatio(); R.setPixelRatio(1); R.setSize(w, h, false); R.render(scene, c3);
+   cv.getContext('2d').drawImage(R.domElement, 0, 0, w, h, 0, 0, w, h);
+   R.setPixelRatio(pr); R.setSize(sz.x, sz.y, false); esc.forEach((o, i) => o.visible = vis[i]); SDid = '';
+   cv.dataset.k = key;
+  } catch (e) { console.warn('prévia do estádio', e); }
+  $('crEw').classList.add('hidden');
+ }, 220);
+}
 $('crBack').onclick = goMenu;
 $('crSalva').onclick = () => {
  const c = CR; if (!c.n.trim()) c.n = 'Meu Time'; c.n = c.n.trim(); c.a = c.a || siglaDe(c.n); if (!c.id) c.id = 'm' + Date.now().toString(36);

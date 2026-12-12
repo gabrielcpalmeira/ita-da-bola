@@ -241,13 +241,11 @@ body.var canvas{filter:saturate(.55) contrast(1.05)}
 .sh.f-r{clip-path:circle(50%)}.sh.f-q{clip-path:inset(4% round 22%)}
 .sh i{font-style:normal;font-size:18px;line-height:1;filter:drop-shadow(0 1px 1px #0008)}.sh:has(i){grid-template-rows:auto auto;align-content:center;gap:1px}.sh:has(i) b{margin-top:0;font-size:10px}
 .sh.big i{font-size:28px}.sh.big:has(i) b{font-size:14px}.sh.sm i{font-size:12px}.eqt .sh i{font-size:12px}.eqt .sh:has(i) b{display:none}
-.crw{display:flex;gap:16px;max-width:1040px;margin:auto;align-items:flex-start}.crf{flex:1.4;background:#0006;border-radius:16px;padding:14px}.crm{flex:1}
 .crp{display:flex;align-items:center;justify-content:center;gap:24px;margin-bottom:8px}.crp .kitp{display:flex;flex-direction:column;align-items:center}
 .crl{display:flex;flex-direction:column;gap:4px;font-weight:900;font-size:14px;margin-top:8px}.crl input{height:42px;border:0;border-radius:10px;padding:0 12px;font:900 18px Nunito,sans-serif;background:#ffffffe8;color:#222}
 .cric{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;margin-top:8px}.cric button{height:44px;border:3px solid transparent;border-radius:10px;background:#ffffff18;font-size:24px}.cric button.sel{border-color:#ffd23f;background:#ffd23f40}
 .crc{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-weight:900;font-size:13px}.crc label{display:flex;align-items:center;justify-content:space-between;background:#0006;border-radius:8px;padding:4px 6px}.crc input{width:34px;height:28px;border:0;padding:0;background:none}.crc .cyc{grid-column:1/-1}
-.crm .tg{display:grid;gap:6px}.hist{display:grid;gap:4px;margin-top:8px;text-align:left}.hist div{background:#00000030;border-radius:8px;padding:5px 10px;font-weight:800}
-@media (max-width:700px){.crw{flex-direction:column}.crf,.crm{width:100%;box-sizing:border-box}}
+.hist{display:grid;gap:4px;margin-top:8px;text-align:left}.hist div{background:#00000030;border-radius:8px;padding:5px 10px;font-weight:800}
 .sh.sm{width:22px;height:25px}.sh.sm b{display:none}
 .tg{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;max-width:1040px;margin:auto}
 .tb{display:flex;flex-direction:column;align-items:center;gap:4px;border:3px solid transparent;border-radius:14px;background:#00000030;padding:8px 4px;font-weight:900;font-size:14px}
@@ -525,13 +523,35 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
 .fig{background:#fff;border-radius:10px;padding:5px;box-shadow:0 4px 10px #0009;transform:rotate(-1.5deg)}.fig:nth-child(2n){transform:rotate(1.5deg)}
 .fig.pop{animation:figPop .45s ease}@keyframes figPop{50%{transform:scale(1.12) rotate(0)}}
 
-.crm{display:flex;gap:10px;align-items:center}.crm img{width:84px;height:126px;flex:none;background:radial-gradient(circle at 50% 60%,#ffffff22,#0000 70%);border-radius:14px}
 #crMa button{font-size:24px}
-#crEf,#crEh,#crEg,#crEl{flex-wrap:wrap;margin-bottom:6px}
 #mascHud{position:fixed;right:14px;top:58px;z-index:30;display:flex;flex-direction:column;align-items:center;pointer-events:none;opacity:0;transform:translateY(-30px) scale(.6);transition:.35s}
 #mascHud.on{opacity:1;transform:none}#mascHud.on img{animation:mascPula .5s ease-in-out infinite alternate}
 #mascHud img{width:80px;height:120px;filter:drop-shadow(0 4px 6px #0008)}#mascHud b{background:#000a;color:#ffd23f;border-radius:10px;padding:1px 8px;font-size:11px;margin-top:-4px}
 @keyframes mascPula{from{transform:translateY(6px) rotate(-6deg)}to{transform:translateY(-14px) rotate(6deg)}}
+
+#cria .top .eqt{margin-left:auto}
+.crw{display:flex;gap:12px;max-width:1040px;margin:0 auto;align-items:stretch;height:calc(100% - 58px);box-sizing:border-box;padding:0 4px 6px}
+.crv{flex:0 0 36%;max-width:330px;display:flex;flex-direction:column;gap:6px;background:var(--pn);box-shadow:inset 0 0 0 2px var(--pb);border-radius:14px;padding:10px;box-sizing:border-box}
+.crvq{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;border-radius:10px;background:radial-gradient(circle at 50% 45%,#ffffff1c,#0000 70%);overflow:hidden}
+.crvt{display:flex;align-items:center;justify-content:center;gap:18px}
+.crvm{height:100%;max-height:200px;width:auto;filter:drop-shadow(0 6px 8px #0008);animation:mascPula .6s ease-in-out infinite alternate}
+.crve{width:100%;height:100%;object-fit:cover;border-radius:10px}
+.crvw{position:absolute;inset:auto 0 8px;text-align:center;font-weight:900;font-size:12px;opacity:.85}
+.crvn{text-align:center;font-size:15px;font-weight:900;color:#ffd23f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crv .go{margin:0;padding:9px 8px;font-size:14px}
+.crf{flex:1;min-width:0;overflow-y:auto;padding:10px 12px;box-sizing:border-box}
+.crtab{display:flex;gap:6px;position:sticky;top:-10px;z-index:2;background:inherit;padding:2px 0 8px;margin-top:-2px}
+.crtab button{flex:1;border:0;border-radius:10px;padding:8px 4px;font:900 13px Nunito,sans-serif;background:#ffffff18;color:#fff;white-space:nowrap}
+.crtab button.sel{background:#ffd23f!important;color:#1a1a1a!important;box-shadow:0 0 0 2px #fff6}
+.crpg{display:none}.crpg.on{display:block}
+.crpg .l{display:block;margin:10px 0 4px}
+.crpg .tabs{flex-wrap:wrap}
+.crdois{display:flex;gap:8px}.crdois .crl{flex:1;margin-top:0}.crdois .crsig{flex:0 0 90px}
+.crpg .cyc{width:100%;padding:10px;font:900 15px Nunito,sans-serif}
+.crlis{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-bottom:8px}
+.crprox{margin:12px 0 2px;width:100%}
+#crMa button{font-size:24px}
+@media (max-height:430px){.crv .go{padding:7px 6px;font-size:12.5px}.crl input{height:36px;font-size:16px}.cric button{height:38px}}
 </style>
 </head>
 <body>
@@ -644,30 +664,50 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
 </div>
 <div id="mascHud"><img alt=""><b></b></div>
 <div class="screen hidden" id="cria">
- <div class="top"><button class="back" id="crBack" aria-label="Voltar">←</button><h2 id="crT">Criar time</h2></div>
+ <div class="top"><button class="back" id="crBack" aria-label="Voltar">←</button><h2 id="crT">Criar time</h2><button class="eqt" id="crMeus">📋 Meus times</button></div>
  <div class="crw">
-  <div class="crf">
-   <div class="crp"><span id="crSh"></span><div class="kitp"><div id="crShirt" class="shirt">10</div><div id="crShorts" class="shorts"></div></div></div>
-   <label class="crl">Nome do time <input id="crN" maxlength="16" placeholder="Ex.: Tubarões FC"></label>
-   <label class="crl">Sigla <input id="crA" maxlength="3"></label>
-   <span class="l">Escudo</span><div class="tabs" id="crFm"><button data-f="e">Escudo</button><button data-f="r">Redondo</button><button data-f="q">Quadrado</button></div>
-   <div class="cric" id="crIc"></div>
-   <span class="l">Uniforme</span>
-   <div class="crc"><label>Cor 1 <input type="color" id="crC1"></label><label>Cor 2 <input type="color" id="crC2"></label><label>Calção <input type="color" id="crSht"></label><label>Número <input type="color" id="crTx"></label><button class="cyc" id="crP"></button></div>
-   <span class="l">Força do time</span><div class="tabs" id="crR"><button data-r="0">★</button><button data-r="1">★★</button><button data-r="2">★★★</button><button data-r="3">★★★★</button><button data-r="4">★★★★★</button></div>
-   <span class="l">Mascote</span>
-   <div class="crm"><img id="crMp" alt="Mascote"><div><div class="cric" id="crMa"></div><label class="crl">Nome do mascote <input id="crMn" maxlength="14"></label></div></div>
-   <span class="l">Estádio</span>
-   <label class="crl">Nome do estádio <input id="crEn" maxlength="22"></label>
-   <div class="tabs" id="crEf"><button data-v="anel">⭕ Anel</button><button data-v="pilares">🏛️ Pilares</button><button data-v="caixa">📦 Caixão</button><button data-v="arco">🌈 Arco</button><button data-v="simples">🏟️ Simples</button></div>
-   <div class="tabs" id="crEh"><button data-v="260">Pequeno</button><button data-v="360">Médio</button><button data-v="460">Gigante</button></div>
-   <div class="tabs" id="crEg"><button data-v="listras">Gramado listrado</button><button data-v="xadrez">Xadrez</button><button data-v="circulos">Círculos</button></div>
-   <div class="tabs" id="crEl"><button data-v="auto">🔄 Qualquer hora</button><button data-v="dia">☀️ Dia</button><button data-v="tarde">🌅 Tarde</button><button data-v="noite">🌙 Noite</button></div>
-   <p class="hint">O estádio aparece em Opções e é a casa do time: quando você joga com ele, o jogo é lá. As cores da torcida e das placas são as cores do time.</p>
+  <div class="crv">
+   <div class="crvq">
+    <div class="crvt" id="crVTime"><span id="crSh"></span><div class="kitp"><div id="crShirt" class="shirt">10</div><div id="crShorts" class="shorts"></div></div></div>
+    <img id="crMp" class="crvm hidden" alt="Mascote">
+    <canvas id="crEp" class="crve hidden" width="480" height="300"></canvas>
+    <span class="crvw hidden" id="crEw">Montando o estádio…</span>
+   </div>
+   <b class="crvn" id="crVn"></b>
    <button class="go" id="crSalva">Salvar e montar os jogadores ▶</button>
    <button class="go red hidden" id="crApaga">Apagar este time</button>
   </div>
-  <div class="crm"><span class="l">Seus times</span><div id="crLista" class="tg"></div><button class="go red" id="crNovo">＋ Criar outro time</button></div>
+  <div class="crf">
+   <div class="crtab" id="crTab"><button data-t="time">🛡️ Time</button><button data-t="uni">👕 Uniforme</button><button data-t="masc">🦁 Mascote</button><button data-t="est">🏟️ Estádio</button></div>
+   <div class="crpg" data-p="time">
+    <div class="crdois"><label class="crl">Nome do time <input id="crN" maxlength="16" placeholder="Ex.: Tubarões FC"></label><label class="crl crsig">Sigla <input id="crA" maxlength="3"></label></div>
+    <span class="l">Formato do escudo</span><div class="tabs" id="crFm"><button data-f="e">Escudo</button><button data-f="r">Redondo</button><button data-f="q">Quadrado</button></div>
+    <span class="l">Desenho do escudo</span><div class="cric" id="crIc"></div>
+    <span class="l">Força do time</span><div class="tabs" id="crR"><button data-r="0">★</button><button data-r="1">★★</button><button data-r="2">★★★</button><button data-r="3">★★★★</button><button data-r="4">★★★★★</button></div>
+   </div>
+   <div class="crpg" data-p="uni">
+    <span class="l">Cores do uniforme</span>
+    <div class="crc"><label>Cor 1 <input type="color" id="crC1"></label><label>Cor 2 <input type="color" id="crC2"></label><label>Calção <input type="color" id="crSht"></label><label>Número <input type="color" id="crTx"></label></div>
+    <span class="l">Desenho da camisa</span><button class="cyc" id="crP"></button>
+   </div>
+   <div class="crpg" data-p="masc">
+    <span class="l">Escolha o bicho</span><div class="cric" id="crMa"></div>
+    <label class="crl">Nome do mascote <input id="crMn" maxlength="14"></label>
+   </div>
+   <div class="crpg" data-p="est">
+    <label class="crl">Nome do estádio <input id="crEn" maxlength="22"></label>
+    <span class="l">Formato</span><div class="tabs" id="crEf"><button data-v="anel">⭕ Anel</button><button data-v="pilares">🏛️ Pilares</button><button data-v="caixa">📦 Caixão</button><button data-v="arco">🌈 Arco</button><button data-v="simples">🏟️ Simples</button></div>
+    <span class="l">Tamanho</span><div class="tabs" id="crEh"><button data-v="260">Pequeno</button><button data-v="360">Médio</button><button data-v="460">Gigante</button></div>
+    <span class="l">Gramado</span><div class="tabs" id="crEg"><button data-v="listras">Listrado</button><button data-v="xadrez">Xadrez</button><button data-v="circulos">Círculos</button></div>
+    <span class="l">Horário dos jogos</span><div class="tabs" id="crEl"><button data-v="auto">🔄 Qualquer</button><button data-v="dia">☀️ Dia</button><button data-v="tarde">🌅 Tarde</button><button data-v="noite">🌙 Noite</button></div>
+    <p class="hint">Quando você joga com este time, o jogo é no estádio dele. A torcida e as placas usam as cores do time.</p>
+   </div>
+   <div class="crpg" data-p="meus">
+    <div id="crLista" class="crlis"></div>
+    <button class="go" id="crNovo">＋ Criar outro time</button>
+   </div>
+   <button class="go crprox" id="crProx">Próximo ▶</button>
+  </div>
  </div>
 </div>
 <div class="screen hidden" id="hub">
