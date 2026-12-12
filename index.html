@@ -570,6 +570,16 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
 .cjtm{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
 .cjr .l{display:block;margin:10px 0 4px}.cjr .tabs{flex-wrap:wrap}.cjzera{margin-top:12px;opacity:.75}
 @media (max-width:700px){.cjw{flex-direction:column}.cjl{flex:none;width:100%}}
+
+#trePop{position:fixed;inset:0;z-index:60;background:#000a;display:flex;align-items:center;justify-content:center}#trePop.hidden{display:none}
+.tpw{background:#14223d;box-shadow:inset 0 0 0 2px var(--pb,#2a3a5a),0 10px 30px #000a;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px;width:min(420px,92vw)}
+.tpw>b{font-size:18px;text-align:center}.tpw button:not(.opb){display:flex;gap:10px;align-items:center;text-align:left;border:0;border-radius:12px;padding:10px 12px;background:#ffffff14;color:#fff;font-family:Nunito,sans-serif}
+.tpw button>span:first-child{font-size:26px}.tpw button b{display:block;font-size:16px}.tpw button small{font-size:12px;opacity:.85}
+.trbp i{display:inline-flex;flex-direction:column;align-items:center;font-style:normal;font-size:12px;min-width:44px}.trbp i span{font-size:20px}
+.crk2{display:flex;gap:12px;align-items:center}.crk2 .kitp{transform:scale(.8);flex:none}.crk2>div:last-child{flex:1}.crk2 .cyc{width:100%;margin-top:6px;padding:8px}
+#trRec{max-width:980px;margin:0 auto;padding:0 10px}.trrw{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.trr{flex:1;min-width:130px;display:flex;flex-direction:column;align-items:center;border:0;border-radius:12px;padding:6px;background:#0006;color:#fff;font-family:Nunito,sans-serif}
+.trr span{font-size:22px}.trr b{font-size:18px;color:#ffd23f}.trr small{font-size:10.5px;opacity:.85;text-align:center}
 </style>
 </head>
 <body>
@@ -589,6 +599,10 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
 <div id="gbar" class="hidden"><div class="gl">GOL</div><div class="gc" id="gbC"></div><div class="gi"><b id="gbT"></b><small id="gbP"></small></div><div class="gm" id="gbM"></div></div>
 <div id="wipe"></div>
 <div id="celP" class="hidden"></div>
+<div id="trePop" class="hidden"><div class="tpw"><b>🎯 Treino</b>
+ <button id="treA"><span>🎯🥅</span><span><b>Falta e pênalti</b><small>10 cobranças, alternando</small></span></button>
+ <button id="treB"><span>⭐🚩</span><span><b>Faltas e escanteios</b><small>8 cobranças valendo estrelas: no cantinho vale 3!</small></span></button>
+ <button id="treX" class="opb">Voltar</button></div></div>
 <div id="coachBar"><button data-e="👏">👏</button><button data-e="🔥">🔥</button><button data-e="💪">💪</button><button data-e="⚽">⚽</button><button data-e="😱">😱</button><button data-e="🙌">🙌</button><button data-e="😤">😤</button><button data-e="❤️">❤️</button></div><div id="coachPop"></div>
 <div id="cer" class="hidden"><div id="cerT"></div><div id="cerS"></div><button id="cerSkip">Continuar ▶</button></div>
 <button class="ib hidden" id="bPause" aria-label="Pausar">⏸</button>
@@ -636,6 +650,7 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
 
 <div class="screen hidden" id="trof">
  <div class="top"><button class="back" id="trBack" aria-label="Voltar">←</button><h2>🏆 Estante de troféus</h2><span class="cqN" id="trN"></span></div>
+ <div id="trRec"></div>
  <div id="trG"></div>
 </div>
 <div class="screen hidden" id="cj">
@@ -715,6 +730,9 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
     <span class="l">Cores do uniforme</span>
     <div class="crc"><label>Cor 1 <input type="color" id="crC1"></label><label>Cor 2 <input type="color" id="crC2"></label><label>Calção <input type="color" id="crSht"></label><label>Número <input type="color" id="crTx"></label></div>
     <span class="l">Desenho da camisa</span><button class="cyc" id="crP"></button>
+    <span class="l">Uniforme reserva <small style="text-transform:none;opacity:.8">(usado quando o adversário tem cores parecidas)</small></span>
+    <div class="crk2"><div class="kitp"><div id="crShirt2" class="shirt">10</div><div id="crShorts2" class="shorts"></div></div>
+     <div><div class="crc"><label>Cor 1 <input type="color" id="crK1"></label><label>Cor 2 <input type="color" id="crK2"></label><label>Calção <input type="color" id="crKs"></label><label>Número <input type="color" id="crKt"></label></div><button class="cyc" id="crP2"></button></div></div>
    </div>
    <div class="crpg" data-p="masc">
     <span class="l">Escolha o bicho</span><div class="cric" id="crMa"></div>
