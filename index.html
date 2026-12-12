@@ -483,6 +483,27 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
 .compw .modes.csalv{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
 @media (max-width:700px){.compw .modes.cgrid{grid-template-columns:1fr 1fr}}
 .top h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+
+.mini{grid-template-columns:repeat(4,minmax(0,1fr))}
+.mini .mode .ic{font-size:21px}.mini .mode b{font-size:12px}
+#conq{background:repeating-linear-gradient(170deg,#ffffff00 0 46px,#ffffff08 46px 92px),radial-gradient(ellipse at 50% 120%,#2aa04a 0,#135c2b 40%,#0b3a1c 72%,#0b1f14 100%)}
+.cqN{margin-left:auto;font:20px 'Lilita One',Impact,sans-serif;color:var(--gold)}
+.cqG{max-width:1040px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.cq{background:#0007;border-radius:16px;padding:10px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:3px;box-shadow:inset 0 0 0 2px #ffffff22;opacity:.55;filter:grayscale(1)}
+.cq.on{opacity:1;filter:none;background:linear-gradient(#2a3a6a,#16224a);box-shadow:inset 0 0 0 2px var(--gold),0 4px 12px #0008}
+.cq i{font-style:normal;font-size:34px;line-height:1.1}.cq b{font:15px 'Lilita One',Impact,sans-serif;letter-spacing:.3px}.cq small{font-size:11px;opacity:.8;line-height:1.2}
+.cqT{position:fixed;left:50%;top:calc(70px + var(--st));transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:10px;background:linear-gradient(#ffe16a,#ffb800);color:#3d2500;border-radius:18px;padding:8px 18px 8px 12px;box-shadow:0 8px 24px #000a;animation:cqIn 3.8s ease both;pointer-events:none}
+.cqT i{font-style:normal;font-size:34px}.cqT span{display:flex;flex-direction:column;line-height:1.1}.cqT b{font:20px 'Lilita One',Impact,sans-serif}.cqT small{font-weight:900;font-size:11px}
+@keyframes cqIn{0%{opacity:0;transform:translate(-50%,-30px) scale(.8)}10%,85%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0;transform:translate(-50%,-20px)}}
+#tut{position:fixed;inset:0;z-index:70;background:#0009}
+#tut .tRing{position:fixed;border:4px solid var(--gold);border-radius:22px;box-shadow:0 0 0 9999px #0007,0 0 22px #ffd23f;animation:tPul 1.2s ease-in-out infinite;pointer-events:none}
+@keyframes tPul{50%{border-color:#fff}}
+#tut .tBox{position:fixed;width:290px;background:linear-gradient(#202b48,#0b1120);border:2px solid var(--gold);border-radius:16px;padding:12px 14px;box-shadow:0 10px 30px #000c}
+#tut .tBox p{margin:0 0 10px;font-weight:800;font-size:15px;line-height:1.3}
+#tut .tBox div{display:flex;gap:8px;justify-content:flex-end}
+#tut button{border:0;border-radius:20px;padding:8px 14px;font:900 14px Nunito,sans-serif}
+#tut .tOk{background:linear-gradient(#ffe16a,#ffb800);color:#3d2500}#tut .tPula{background:#ffffff22;color:#fff}
+.trn{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:6px}.trn i{font-style:normal;font-size:26px;filter:grayscale(1);opacity:.35}.trn i.on{filter:none;opacity:1}
 </style>
 </head>
 <body>
@@ -525,6 +546,8 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
    <button class="mode" id="mMer"><span class="ic">🛒</span><span><b>Mercado</b><small id="mMerS"></small></span></button>
    <button class="mode" id="mEqp"><span class="ic">👕</span><span><b>Meu time</b><small>Escalação e camisa</small></span></button>
    <button class="mode" id="mCria"><span class="ic">🛡️</span><span><b>Criar time</b><small>Seu próprio time</small></span></button>
+   <button class="mode" id="mTre"><span class="ic">🎯</span><span><b>Treino</b><small>Falta e pênalti</small></span></button>
+   <button class="mode" id="mConq"><span class="ic">🏅</span><span><b>Conquistas</b><small>Suas medalhas</small></span></button>
    <button class="mode" id="mCtl"><span class="ic">🎮</span><span><b>Controles</b><small>Botões e câmera</small></span></button>
    <button class="mode" id="mOpc"><span class="ic">⚙️</span><span><b>Opções</b><small>Tempo, estádio, bola</small></span></button>
   </div>
@@ -538,6 +561,11 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
   <button class="mode" id="mOnl"><span class="ic">🌐</span><span><b>Online</b><small>Jogue com um amigo</small></span></button>
  </div>
 </div></div>
+
+<div class="screen hidden" id="conq">
+ <div class="top"><button class="back" id="cqBack" aria-label="Voltar">←</button><h2>🏅 Conquistas</h2><span class="cqN" id="cqN"></span></div>
+ <div class="cqG" id="cqG"></div>
+</div>
 
 <div class="screen hidden" id="opc">
  <div class="top"><button class="back" id="opBack" aria-label="Voltar">←</button><h2>⚙️ Opções da partida</h2><button class="go" id="opOk">Pronto</button></div>
@@ -558,6 +586,7 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
   <div class="row" id="bolas"></div>
   <span class="l">Clima</span>
   <div class="row" id="clima"></div>
+  <button class="pill" id="opTut" style="margin-top:10px;align-self:flex-start">🎓 Ver o tutorial de novo</button>
   <p class="help"><b>Ataque:</b> TOCAR (passe curto), PASSE FUNDO (lança na frente do companheiro), CHUTAR (segure para mais força), ELÁSTICO, e os botões pequenos EFEITO, CAVADINHA e CHAPÉU. O jogador corre sozinho quando você empurra o joystick até o fim. <b>Defesa:</b> PRESSIONAR (segure para caçar a bola), CARRINHO (por trás é falta!) e TROCAR. Depois do gol, escolha a comemoração na tela. Ajuste tudo em Controles.<br>No computador: setas/WASD, ESPAÇO chuta, X toca, V passe fundo, C elástico/carrinho, Q efeito, E cavadinha, R chapéu, P pausa.</p>
  </div>
 </div>
