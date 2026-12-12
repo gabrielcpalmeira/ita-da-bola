@@ -420,7 +420,7 @@ function crEstPrev() {
  crEstT = setTimeout(() => {
   try {
    if (!R) init3D(); const T = THREE, esc = [pRoot, ballM, ringM, coneM, tgtM, arrowG, FKM, CKM, ...MASCM].filter(Boolean), vis = esc.map(o => o.visible);
-   esc.forEach(o => o.visible = false); buildStadium(d); setLight(d.luz === 'auto' ? 'dia' : d.luz);
+   esc.forEach(o => o.visible = false); buildStadium(d); setLight(d.luz === 'auto' ? 'dia' : d.luz); STANDS.s.visible = true; [...SG.userData.N, ...SG.userData.S].forEach(o => o.visible = true); // na prévia o estádio aparece completo
    const cv = $('crEp'), w = cv.width, h = cv.height, c3 = new T.PerspectiveCamera(42, w / h, 10, 6000 * K), alt = d.ht || 360;
    c3.position.set(-W * .78, 1250 + alt * 1.2, H * 1.55); c3.lookAt(0, 40, -60);
    const sz = new T.Vector2(); R.getSize(sz); const pr = R.getPixelRatio(); R.setPixelRatio(1); R.setSize(w, h, false); R.render(scene, c3);
@@ -837,7 +837,7 @@ const ESTADIOS = [
  { id: 'azteca', feat: ['anel'], roof: null, anelC: '#9aa3ad', n: 'Estádio Azteca', p: 'Cidade do México', ic: '🇲🇽', luz: 'dia', grama: 'circulos', seat: ['#21402a', '#2a4f34'], wall: '#3d4a3a', roof: '#7c8a76', ht: 420, extra: 'serra', chao: '#2e5428', nevoa: [900, 3200], board: ['#006847', '#ffffff', '#ce1126', '#006847'] },
  { id: 'lujniki', feat: ['anel'], roof: null, anelC: '#ffffff', n: 'Lujniki', p: 'Moscou', ic: '🇷🇺', luz: 'dia', seat: ['#2a3a5a', '#c81e26'], wall: '#dfe8f2', roof: '#f4f8ff', ht: 400, extra: 'neve', chao: '#e9eff7', ceu: ['#8fa3b8', '#c9d4df', '#e8edf2'], board: ['#1f6fd6', '#ffffff', '#d52b1e', '#1f6fd6'] },
  { id: 'varzea', n: 'Campo de Várzea', p: 'perto de casa', ic: '🌳', luz: 'tarde', grama: 'terra', seat: ['#6b4a2a', '#7a5532'], wall: '#7a5532', roof: null, ht: 120, ang: .55, dd: 40, board: ['#8a5a2a', '#ffd23f', '#3a7a2a', '#ffffff'], chao: '#3d5a24', torres: 0, extra: 'varzea', gente: 700, bandeiras: 260 }
-].map(e => Object.assign({}, BASE_EST, e));
+].map(e => Object.assign({}, BASE_EST, e, (e.feat || []).includes('anel') ? { roof: null } : {})); // com anel, o anel é o telhado
 const ESTB = {}; ESTADIOS.forEach(e => ESTB[e.id] = e);
 const CLIMAS = [['auto', '🔄', 'Automático'], ['dia', '☀️', 'Sol'], ['tarde', '🌅', 'Fim de tarde'], ['noite', '🌙', 'Noite'], ['chuva', '🌧️', 'Chuva'], ['neve', '❄️', 'Neve']];
 let SD = ESTADIOS[0], SG = null, SDid = '';
@@ -2393,17 +2393,22 @@ function estExtra(def) {
  if (ft.includes('anel')) {
   // retângulo de cantos bem redondos acompanhando as arquibancadas
   const rr = (sh, hx, hz, r, hole) => { const p = hole ? new T.Path() : sh; p.moveTo(-hx + r, -hz); p.lineTo(hx - r, -hz); p.quadraticCurveTo(hx, -hz, hx, -hz + r); p.lineTo(hx, hz - r); p.quadraticCurveTo(hx, hz, hx - r, hz); p.lineTo(-hx + r, hz); p.quadraticCurveTo(-hx, hz, -hx, hz - r); p.lineTo(-hx, -hz + r); p.quadraticCurveTo(-hx, -hz, -hx + r, -hz); if (hole) sh.holes.push(p); };
-  const sh = new T.Shape(); rr(sh, xb + 30, zb + 30, 330); rr(sh, xb - 190, zb - 190, 150, true);
+  const sh = new T.Shape(); rr(sh, xb + 44, zb + 44, 70); rr(sh, xb - 190, zb - 190, 150, true);
   const g = new T.ShapeGeometry(sh, 16); g.rotateX(Math.PI / 2);
   metades(g, () => new T.MeshLambertMaterial({ color: def.anelC || '#f2f4f7', side: T.DoubleSide }), top + 34);
   const bsh = new T.Shape(); rr(bsh, xb - 186, zb - 186, 152); rr(bsh, xb - 194, zb - 194, 148, true); const bg = new T.ShapeGeometry(bsh, 16); bg.rotateX(Math.PI / 2);
   metades(bg, () => new T.MeshBasicMaterial({ color: '#8f97a3', side: T.DoubleSide }), top + 33);
-  const pm = new T.MeshLambertMaterial({ color: '#d9dde3' }), pts = new T.Shape(); rr(pts, xb + 20, zb + 20, 320);
-  pts.getSpacedPoints(36).forEach(q => { const p = add(new T.Mesh(new T.CylinderGeometry(5, 7, top + 34, 6), pm)); p.position.set(q.x, (top + 34) / 2, q.y); lado(p, q.y); });
+  const pm = new T.MeshLambertMaterial({ color: '#d9dde3' }), pts = new T.Shape(); rr(pts, xb + 36, zb + 36, 60);
+  pts.getSpacedPoints(44).forEach(q => { const p = add(new T.Mesh(new T.CylinderGeometry(5, 7, top + 34, 6), pm)); p.position.set(q.x, (top + 34) / 2, q.y); lado(p, q.y); });
  }
  // pilares de concreto em volta (Mineirão, Morumbi)
  if (ft.includes('pilares')) {
-  const pm = new T.MeshLambertMaterial({ color: '#a7abb2' }); for (let i = 0; i < 64; i++) { const a = i / 64 * Math.PI * 2, p = add(new T.Mesh(new T.BoxGeometry(14, top + 30, 26), pm)); p.position.set(Math.cos(a) * (xb + 40), (top + 30) / 2, Math.sin(a) * (zb + 40)); p.rotation.y = -a; lado(p, p.position.z); }
+  const pm = new T.MeshLambertMaterial({ color: '#a7abb2' }), o = 62, hp = top + 44, rq = (sh, hx, hz, r, hole) => { const q = hole ? new T.Path() : sh; q.moveTo(-hx + r, -hz); q.lineTo(hx - r, -hz); q.quadraticCurveTo(hx, -hz, hx, -hz + r); q.lineTo(hx, hz - r); q.quadraticCurveTo(hx, hz, hx - r, hz); q.lineTo(-hx + r, hz); q.quadraticCurveTo(-hx, hz, -hx, hz - r); q.lineTo(-hx, -hz + r); q.quadraticCurveTo(-hx, -hz, -hx + r, -hz); if (hole) sh.holes.push(q); };
+  const ln = new T.Shape(); rq(ln, xb + o, zb + o, 90); const P = ln.getSpacedPoints(72);
+  for (let i = 0; i < 72; i++) { const q = P[i], q2 = P[(i + 1) % 72], q0 = P[(i + 71) % 72], p = add(new T.Mesh(new T.BoxGeometry(14, hp, 26), pm)); p.position.set(q.x, hp / 2, q.y); p.rotation.y = -Math.atan2(q2.y - q0.y, q2.x - q0.x); lado(p, q.y); }
+  // viga de concreto ligando o topo dos pilares (acompanha o contorno do estádio)
+  const vg = new T.Shape(); rq(vg, xb + o + 15, zb + o + 15, 105); rq(vg, xb + o - 15, zb + o - 15, 75, true); const vgeo = new T.ShapeGeometry(vg, 12); vgeo.rotateX(Math.PI / 2);
+  metades(vgeo, () => new T.MeshLambertMaterial({ color: '#b9bdc4', side: T.DoubleSide }), hp);
  }
  // o arco gigante (Wembley)
  if (ft.includes('arco')) {
@@ -2413,14 +2418,15 @@ function estExtra(def) {
  // torres redondas nos cantos e vigas vermelhas no teto (San Siro)
  if (ft.includes('torres')) {
   const tm = new T.MeshLambertMaterial({ color: '#8f949c' }), vm = new T.MeshLambertMaterial({ color: '#c8102e' });
-  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const t = add(new T.Mesh(new T.CylinderGeometry(55, 55, top + 120, 16), tm)); t.position.set(sx * (xb - 30), (top + 120) / 2, sz * (zb - 30)); lado(t, sz);
+  const tX = xb + 50, tZ = zb + 50;
+  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const t = add(new T.Mesh(new T.CylinderGeometry(55, 55, top + 120, 16), tm)); t.position.set(sx * tX, (top + 120) / 2, sz * tZ); lado(t, sz);
    for (let k = 0; k < 6; k++) { const r = add(new T.Mesh(new T.TorusGeometry(57, 3, 4, 24), new T.MeshLambertMaterial({ color: '#6c7178' }))); r.rotation.x = Math.PI / 2; r.position.set(t.position.x, 30 + k * (top + 80) / 6, t.position.z); lado(r, sz); } }
-  for (const z of [-zb + 30, zb - 30]) { const v = add(new T.Mesh(new T.BoxGeometry(xb * 2 - 60, 22, 22), vm)); v.position.set(0, top + 130, z); lado(v, z); }
-  for (const x of [-(xb - 30), xb - 30]) { const v = add(new T.Mesh(new T.BoxGeometry(22, 22, zb * 2 - 60), vm)); v.position.set(x, top + 130, -zb * .5); v.scale.z = .5; lado(v, -1); const v2 = v.clone(); v2.position.z = zb * .5; add(v2); lado(v2, 1); }
+  for (const z of [-tZ, tZ]) { const v = add(new T.Mesh(new T.BoxGeometry(tX * 2, 22, 22), vm)); v.position.set(0, top + 130, z); lado(v, z); }
+  for (const x of [-tX, tX]) for (const sz of [-1, 1]) { const v = add(new T.Mesh(new T.BoxGeometry(22, 22, tZ), vm)); v.position.set(x, top + 130, sz * tZ / 2); lado(v, sz); }
  }
  // São Januário: fachada branca com arcos atrás da arquibancada do fundo
  if (ft.includes('fachada')) {
-  const g = new T.Group(), branco = new T.MeshLambertMaterial({ color: '#f6f3ec' }), escuro = new T.MeshBasicMaterial({ color: '#2a2a2a' }), w = W + 420, h = top + 190;
+  const g = new T.Group(), branco = new T.MeshLambertMaterial({ color: '#f6f3ec' }), escuro = new T.MeshBasicMaterial({ color: '#2a2a2a' }), w = 2 * xb + 80, h = top + 190;
   const parede = new T.Mesh(new T.BoxGeometry(w, h, 30), branco); parede.position.y = h / 2; g.add(parede);
   const arco = new T.Shape(); arco.moveTo(-22, 0); arco.lineTo(22, 0); arco.lineTo(22, 60); arco.absarc(0, 60, 22, 0, Math.PI, false); arco.lineTo(-22, 0); const ag = new T.ShapeGeometry(arco, 10);
   for (let k = 0; k < 2; k++) for (let i = 0; i < 22; i++) { const a = new T.Mesh(ag, escuro); a.position.set(-w / 2 + 50 + i * (w - 100) / 21, top + 8 + k * 92, 16); g.add(a); }
@@ -2430,8 +2436,8 @@ function estExtra(def) {
  }
  // La Bombonera: a arquibancada do fundo é reta, alta e com camarotes
  if (ft.includes('caixa')) {
-  const c = add(new T.Mesh(new T.BoxGeometry(W + 400, top + 160, 40), new T.MeshLambertMaterial({ color: '#0a3fa8' }))); c.position.set(0, (top + 160) / 2, -zb - 10);
-  const jan = new T.MeshBasicMaterial({ color: '#ffe680' }); for (let k = 0; k < 3; k++) for (let i = 0; i < 18; i++) { const w = add(new T.Mesh(new T.PlaneGeometry(50, 18), jan)); w.position.set(-W / 2 - 150 + i * ((W + 300) / 17), top + 40 + k * 38, -zb + 11); }
+  const c = add(new T.Mesh(new T.BoxGeometry(2 * xb + 40, top + 160, 40), new T.MeshLambertMaterial({ color: def.wall || '#0a3fa8' }))); c.position.set(0, (top + 160) / 2, -zb - 10);
+  const jan = new T.MeshBasicMaterial({ color: '#ffe680' }); for (let k = 0; k < 3; k++) for (let i = 0; i < 18; i++) { const w = add(new T.Mesh(new T.PlaneGeometry(50, 18), jan)); w.position.set(-xb + 60 + i * ((2 * xb - 120) / 17), top + 40 + k * 38, -zb + 11); }
   lado(c, -1);
  }
  // ponto fora das arquibancadas (contorno retangular do estádio + margem): árvores, palmeiras e morros nunca entram no campo
@@ -2470,14 +2476,17 @@ function STADIO_PARTES(T) {
  for (const [x, z, len, ry] of [[0, -(H / 2 + 62), W + 140, 0], [0, H / 2 + 62, W + 140, Math.PI], [-(W / 2 + 70), 0, H + 124, Math.PI / 2], [W / 2 + 70, 0, H + 124, -Math.PI / 2]]) { const m = new T.Mesh(new T.BoxGeometry(len, 11, 2), bm(len)); m.position.set(x, 5.5, z); m.rotation.y = ry; m.castShadow = true; SG.add(m); }
  const ct = crowdTex(0), ct2 = crowdTex(1);
  FLAGM = FLAGM || [0, 1].map(() => [0, 1].map(() => new T.MeshLambertMaterial({ color: '#ffffff', side: T.DoubleSide })));
- const stand = (len, dist, ry) => { const g = new T.Group(), t = ct.clone(); t.needsUpdate = true; t.repeat.set(len / 520, 1); const ang = SD.ang, ht = SD.ht; dist += SD.dd; const pl = new T.Mesh(new T.PlaneGeometry(len, ht), new T.MeshLambertMaterial({ map: t })); LIGHT.standM.push(pl.material); pl.rotation.x = -ang; pl.position.set(0, Math.cos(ang) * ht / 2 + 8, -dist - Math.sin(ang) * ht / 2); g.add(pl);
-  const t2 = ct2.clone(); t2.needsUpdate = true; t2.repeat.set(len / 520, 1); const p2 = new T.Mesh(new T.PlaneGeometry(len, ht), new T.MeshLambertMaterial({ map: t2, transparent: true, alphaTest: .4 })); LIGHT.standM.push(p2.material); p2.rotation.x = -ang; p2.position.copy(pl.position); p2.position.y += Math.sin(ang) * 1.5; p2.position.z += Math.cos(ang) * 1.5; g.add(p2); CROWD.push(t, t2);
-  for (let i = 0; i < Math.round(len / (SD.bandeiras || 160)); i++) { const u = rnd(.12, .8) * ht, fl = new T.Group(), team = Math.random() < .65 ? 0 : 1, stick = new T.Mesh(new T.CylinderGeometry(.8, .8, 34, 5), new T.MeshLambertMaterial({ color: '#ddd' })); stick.position.y = 17; fl.add(stick);
+ const trap = (a, b, ht) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([-a, -ht / 2, 0, a, -ht / 2, 0, b, ht / 2, 0, -b, ht / 2, 0], 3)); g.setAttribute('uv', new T.Float32BufferAttribute([(b - a) / 520, 0, (b + a) / 520, 0, 2 * b / 520, 1, 0, 1], 2)); g.setIndex([0, 1, 2, 0, 2, 3]); g.computeVertexNormals(); return g; };
+ // a: metade da base (encosta na base da arquibancada vizinha), b: metade do topo — as quatro se encontram na diagonal dos cantos
+ const stand = (a0, dist, ry, ext) => { const g = new T.Group(), t = ct.clone(); t.needsUpdate = true; t.repeat.set(1, 1); const ang = SD.ang, ht = SD.ht; dist += SD.dd; const a = a0 + SD.dd, b = a + Math.sin(ang) * ht, len = 2 * a, geo = trap(a, b, ht); const pl = new T.Mesh(geo, new T.MeshLambertMaterial({ map: t })); LIGHT.standM.push(pl.material); pl.rotation.x = -ang; pl.position.set(0, Math.cos(ang) * ht / 2 + 8, -dist - Math.sin(ang) * ht / 2); g.add(pl);
+  const t2 = ct2.clone(); t2.needsUpdate = true; t2.repeat.set(1, 1); const p2 = new T.Mesh(geo, new T.MeshLambertMaterial({ map: t2, transparent: true, alphaTest: .4 })); LIGHT.standM.push(p2.material); p2.rotation.x = -ang; p2.position.copy(pl.position); p2.position.y += Math.sin(ang) * 1.5; p2.position.z += Math.cos(ang) * 1.5; g.add(p2); CROWD.push(t, t2);
+  for (let i = 0; i < Math.round(len / (SD.bandeiras || 160)); i++) { const u = rnd(.12, .8) * ht, hl = a + (b - a) * u / ht - 30, fl = new T.Group(), team = Math.random() < .65 ? 0 : 1, stick = new T.Mesh(new T.CylinderGeometry(.8, .8, 34, 5), new T.MeshLambertMaterial({ color: '#ddd' })); stick.position.y = 17; fl.add(stick);
    for (const k of [0, 1]) { const st = new T.Mesh(new T.PlaneGeometry(26, 8), FLAGM[team][k]); st.position.set(13, 30 - k * 8, 0); fl.add(st); }
-   fl.position.set(rnd(-len / 2 + 30, len / 2 - 30), 8 + Math.cos(ang) * u, -dist - Math.sin(ang) * u + 3); fl.userData.ph = rnd(0, 6); g.add(fl); FLAGS.push(fl); } const wall = new T.Mesh(new T.BoxGeometry(len, 10, 8), new T.MeshLambertMaterial({ color: SD.wall })); wall.position.set(0, 5, -dist); g.add(wall); if (SD.roof) { const roof = new T.Mesh(new T.BoxGeometry(len + 40, 8, 140), new T.MeshLambertMaterial({ color: SD.roof, emissive: SD.neon ? '#3a1a8a' : '#000' })); roof.position.set(0, Math.cos(ang) * ht + 70, -dist - Math.sin(ang) * ht + 40); g.add(roof); if (SD.neon) { const led = new T.Mesh(new T.BoxGeometry(len + 40, 3, 3), new T.MeshBasicMaterial({ color: '#00e5ff' })); led.position.set(0, roof.position.y - 5, roof.position.z + 70); g.add(led); SG.userData.leds.push(led.material); } } g.rotation.y = ry; SG.add(g); return g; };
- STANDS.n = stand(W + 520, H / 2 + 90, 0); STANDS.s = stand(W + 520, H / 2 + 90, Math.PI); STANDS.s.visible = false; stand(H + 320, W / 2 + 95, Math.PI / 2); stand(H + 320, W / 2 + 95, -Math.PI / 2);
+   fl.position.set(rnd(-hl, hl), 8 + Math.cos(ang) * u, -dist - Math.sin(ang) * u + 3); fl.userData.ph = rnd(0, 6); g.add(fl); FLAGS.push(fl); } const wall = new T.Mesh(new T.BoxGeometry(len + 8, 10, 8), new T.MeshLambertMaterial({ color: SD.wall })); wall.position.set(0, 5, -dist); g.add(wall); if (SD.roof) { const roof = new T.Mesh(new T.BoxGeometry(ext ? 2 * (b + 30) : 2 * (b - 110) + 2, 8, 140), new T.MeshLambertMaterial({ color: SD.roof, emissive: SD.neon ? '#3a1a8a' : '#000' })); roof.position.set(0, Math.cos(ang) * ht + 70, -dist - Math.sin(ang) * ht + 40); g.add(roof); if (SD.neon) { const led = new T.Mesh(new T.BoxGeometry(ext ? 2 * (b + 30) : 2 * (b - 110) + 2, 3, 3), new T.MeshBasicMaterial({ color: '#00e5ff' })); led.position.set(0, roof.position.y - 5, roof.position.z + 70); g.add(led); SG.userData.leds.push(led.material); } } g.rotation.y = ry; SG.add(g); return g; };
+ STANDS.n = stand(W / 2 + 95, H / 2 + 90, 0, 1); STANDS.s = stand(W / 2 + 95, H / 2 + 90, Math.PI, 1); STANDS.s.visible = false; stand(H / 2 + 90, W / 2 + 95, Math.PI / 2); stand(H / 2 + 90, W / 2 + 95, -Math.PI / 2);
  const glowT = glowTex(), poleM = new T.MeshLambertMaterial({ color: '#8a93a6' });
- if (SD.torres) for (const [x, z] of [[-(W / 2 + 330), -(H / 2 + 300)], [W / 2 + 330, -(H / 2 + 300)], [-(W / 2 + 330), H / 2 + 300], [W / 2 + 330, H / 2 + 300]]) {
+ const sh0 = Math.sin(SD.ang) * SD.ht + SD.dd, tx = W / 2 + 95 + sh0 + 110, tz = H / 2 + 90 + sh0 + 110;
+ if (SD.torres) for (const [x, z] of [[-tx, -tz], [tx, -tz], [-tx, tz], [tx, tz]]) {
   const pole = new T.Mesh(new T.CylinderGeometry(5, 8, 620, 8), poleM); pole.position.set(x, 310, z); SG.add(pole);
   const lamp = new T.Mesh(new T.BoxGeometry(110, 60, 10), new T.MeshBasicMaterial({ color: '#fffbe6' })); lamp.position.set(x, 640, z); lamp.lookAt(0, 0, 0); SG.add(lamp); LIGHT.lamps.push(lamp);
   const gl = new T.Sprite(new T.SpriteMaterial({ map: glowT, color: '#fff3d0', transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false })); gl.scale.set(420, 420, 1); gl.position.set(x * .985, 640, z * .985); SG.add(gl); LIGHT.glows.push(gl);
@@ -3757,7 +3766,7 @@ function onSave(gk) { if (gk.team === 0) { narrate('defNossa'); palmasLongas(1.2
 function onMiss(p) { if (!p) return; narrate('fora'); if (p.team === 0) uhh(); }
 function onPause() { if (S && S.ph === 'hino') { pararHino(); S.pt = 0; } }
 
-window.ita = { get S() { return S; }, bt: L => BIOTIPOS.indexOf(biotipo(L)),
+window.ita = { estFoto(d, pos, look, sul) { if (!R) init3D(); const T = THREE; if (d && d.f) d = estDeTime({ id: 'tst', n: 'Teste', c1: '#c8102e', c2: '#ffffff', est: d }); if (typeof d === 'string') d = ESTB[d] || estDeTime(MEUS.find(t => 'e_' + t.id === d) || {}); const esc = [pRoot, ballM, ringM, coneM, tgtM, arrowG, FKM, CKM, ...MASCM].filter(Boolean); esc.forEach(o => o.visible = false); buildStadium(d); setLight(d.luz === 'auto' ? 'dia' : d.luz); if (sul) { STANDS.s.visible = true; } else { if (SG) SG.userData.S.forEach(o => o.visible = false); } const w = 800, h = 450, c3 = new T.PerspectiveCamera(42, w / h, 10, 9000 * K); c3.position.set(...pos); c3.lookAt(...look); const sz = new T.Vector2(); R.getSize(sz); const pr = R.getPixelRatio(); R.setPixelRatio(1); R.setSize(w, h, false); R.render(scene, c3); const u = R.domElement.toDataURL('image/jpeg', .8); R.setPixelRatio(pr); R.setSize(sz.x, sz.y, false); SDid = ''; return u; }, get S() { return S; }, bt: L => BIOTIPOS.indexOf(biotipo(L)),
  posa(tipo, t, ang, md) { // teste: foto de lado de uma pose de disputa
   if (!fotoPronta()) return ''; const T = THREE, m = mkBody({ tex: shirtTex('#d62828', '#fff', 's', '#fff', 7), shorts: '#fff', sock: '#d62828', sleeve: '#d62828', collar: '#fff', skin: '#c68642', look: Object.assign(lookPadrao('x7'), md ? { md, barba: 'nada' } : {}) });
   const p = { d: { n: 7 }, dir: 0, ph: 0, slide: 0, fall: 0, lunge: 0, stun: 0 }; if (tipo === 'lev') { p.slide = 1; animBody(m, W / 2, H / 2, 0, 0, .016, p); disputaPose(m, p, .2, 0); p.slide = 0; p.fall = .45; }
