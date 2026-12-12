@@ -82,6 +82,7 @@ function diffAtual() {
 function formaApos(a, c, pk) { const d = a - c + (pk ? (pk[0] > pk[1] ? .5 : -.5) : 0), df = d >= 3 ? .3 : d > 0 ? .15 : d === 0 ? 0 : d <= -3 ? -.3 : -.2; LS.set('ita-forma', cl(LS.get('ita-forma', .8) + df, 0, 2)); }
 const DURS = [2, 4, 6];
 const CONQ = [
+ ['copaest', '🏆', 'Dono da casa', 'Ganhe a Copa do Estádio'], ['base', '⭐', 'Olheiro', 'Revele um jogador da base'], ['jornal', '📰', 'Capa do jornal', 'Leia o jornal depois de um jogo'], ['entrev', '🎤', 'Fala, craque!', 'Dê uma entrevista depois do jogo'], ['ventoVit', '💨', 'Contra o vento', 'Vença um jogo com vento forte'],
  // primeiros passos
  ['gol1', '⚽', 'Primeiro gol', 'Faça um gol'], ['vit1', '🏆', 'Primeira vitória', 'Vença uma partida'], ['treino1', '🎓', 'Hora do treino', 'Termine um treino de falta e pênalti'],
  ['criar', '🛡️', 'Dono do time', 'Crie o seu próprio time'], ['compra', '🛒', 'Contratação', 'Compre um jogador no Mercado'], ['diario', '🎁', 'Presente do dia', 'Pegue o prêmio do dia'],
@@ -335,6 +336,8 @@ const EVI = [
  { id: 'pra', ic: '⛲', n: 'Praça da entrada', lv: ['Sem', 'Praça'], c: [0, 2000], ap: [0, 2], d: () => 'Fonte, estátua do ídolo e postes' },
  { id: 'ram', ic: '🌀', n: 'Rampas de acesso', lv: ['Sem', 'Rampas'], c: [0, 3000], ap: [0, 2], d: () => 'Rampas em espiral nos cantos' },
  { id: 'fac', ic: '🏛️', n: 'Fachada com arcos', lv: ['Sem', 'Fachada'], c: [0, 4000], ap: [0, 3], d: () => 'Paredão branco com arcos' },
+ { id: 'bas', ic: '⭐', n: 'Base de jovens', lv: ['Sem', 'Escolinha', 'Categoria de base', 'CT da base'], c: [0, 1500, 4000, 9000], ap: [0, 1, 1, 2], d: () => 'Revela jogadores novos para o time' },
+ { id: 'our', ic: '🏆', n: 'Estátua de ouro', lv: ['Sem', 'Estátua de ouro'], c: [0, 3000], ap: [0, 3], req: 5, d: () => 'Prêmio especial: complete 5 desafios' },
  { id: 'cid', ic: '🏙️', n: 'Cidade em volta', lv: ['Campo aberto', 'Vila', 'Bairro', 'Cidade grande', 'Metrópole'], c: [0, 1000, 3000, 7000, 12000], ap: [0, 1, 2, 3, 4], d: () => 'Uma cidade cresce em volta' },
  { id: 'sin', ic: '🔥', n: 'Sinalizadores', lv: ['Sem', 'Fumaça colorida'], c: [0, 1400], ap: [0, 2], d: () => 'Fumaça no hino e no gol' },
  { id: 'fog', ic: '🎆', n: 'Fogos de artifício', lv: ['Sem', 'Fogos no gol'], c: [0, 1800], ap: [0, 2], d: () => 'Fogos no céu a cada gol' },
@@ -358,14 +361,58 @@ const evCap = v => ARQ_CAP[v.lv.arq || 0];
 const evFans = v => Math.min(evCap(v), Math.round((1500 + evAp(v) * 1100 + (v.fama || 0) * 450) / 100) * 100);
 const evRd = v => EVI.reduce((s, x) => s + (x.rd ? x.rd[v.lv[x.id] || 0] : 0), 0);
 // depois de cada jogo do time criado: bilheteria vai para o cofre do clube
-function evJogo(t, a, c, pk) {
- const v = evDe(t), vence = a > c || (pk && pk[0] > pk[1]), perde = a < c || (pk && pk[0] < pk[1]);
- v.fama = cl((v.fama || 0) + (vence ? 2 : perde ? -1 : 1), 0, 40); v.jogos = (v.jogos || 0) + 1;
- const fans = evFans(v), renda = Math.round(fans * .045 * (1 + evRd(v)) / 10) * 10 + (vence ? 150 : 50); v.cofre += renda;
+function evJogo(t, a, c, pk, ctx) {
+ const v = evDe(t), vence = a > c || (pk && pk[0] > pk[1]), perde = a < c || (pk && pk[0] < pk[1]), st = evSt(v), copa = ctx && ctx.mode === 'copaest';
+ v.fama = cl((v.fama || 0) + (vence ? 2 : perde ? -1 : 1) + (copa && vence ? 1 : 0), 0, 40); v.jogos = (v.jogos || 0) + 1;
+ const fans = evFans(v), cheio = fans >= evCap(v) * .98, renda = Math.round(fans * .045 * (1 + evRd(v)) * (copa ? 1.5 : 1) / 10) * 10 + (vence ? 150 : 50), loja = lojaVenda(v, vence); v.cofre += renda + loja;
+ if (cheio) st.lot++; if (vence) st.vc++; st.gc += a; let extra = '';
+ if (loja) extra += ` · 🛍️ loja <b>+${fmtM(loja)} 💰</b>`;
+ if (cheio) extra += ' · 🎉 <b>casa cheia!</b>';
+ const lb = v.lv.bas || 0;
+ for (const cd of CL.cards) if (cd.base === t.id && cd.ovr < cd.cap && Math.random() < .5) cd.ovr++;
+ if (lb) { v.bj = (v.bj || 0) + 1; if (v.bj >= [0, 4, 3, 2][lb]) { v.bj = 0; const nv = baseRevela(t, lb); st.bas++; conquista('base'); extra += `<span class="evnov">⭐ A base revelou <b>${esc(nv.nome)}</b> (${nv.pos}, ${nv.ovr})! Escale ele em Meu time.</span>`; setTimeout(() => speak(`A base revelou um craque! ${nv.nome}!`), 2600); } }
+ saveCL();
+ const pr = evDesProntos(v); if (pr) extra += `<span class="evnov">🎯 ${pr} desafio${pr > 1 ? 's' : ''} completo${pr > 1 ? 's' : ''}! Pegue o prêmio no Meu Estádio.</span>`;
  const i = MEUS.findIndex(x => x.id === t.id); if (i >= 0) MEUS[i].ev = v; LS.set('ita-meus', MEUS); regEstMeus();
- return { fans, renda, html: `<div class="evfim">🏟️ <b>${fmtM(fans)}</b> torcedores no estádio · <b>+${fmtM(renda)} 💰</b> no cofre do clube <button id="eEvo">🏗️ Evoluir estádio</button></div>` };
+ return { fans, renda, html: `<div class="evfim">🏟️ <b>${fmtM(fans)}</b> torcedores · <b>+${fmtM(renda)} 💰</b> de ingressos${extra} <button id="eEvo">🏗️ Meu estádio</button></div>` };
 }
-let EVSEL = null, EVCAM = 0;
+/* ================= Meu Estádio: copa, desafios, loja e base ================= */
+const evSt = v => (v.st = v.st || { lot: 0, vc: 0, gc: 0, bas: 0, copa: 0 });
+const evCompras = v => Object.values(v.lv || {}).reduce((a, b) => a + (b || 0), 0);
+const LOJ = [{ id: 'cam', ic: '👕', n: 'Camisa do time', c: 500, v: .6 }, { id: 'cop', ic: '🥤', n: 'Copo da torcida', c: 600, v: .3 }, { id: 'cac', ic: '🧣', n: 'Cachecol', c: 800, v: .4 }, { id: 'bon', ic: '🧢', n: 'Boné', c: 1200, v: .35 }, { id: 'bol', ic: '⚽', n: 'Bola oficial', c: 2000, v: .5 }, { id: 'pel', ic: '🧸', n: 'Pelúcia do mascote', c: 3000, v: .7 }, { id: 'agt', ic: '🎒', n: 'Mochila do clube', c: 4500, v: .6 }];
+const evProd = v => LOJ.filter(x => (v.prod || {})[x.id]).length;
+const EVDES = [['lot3', '🏟️', 'Encha o estádio 3 vezes', v => [evSt(v).lot, 3], 1500], ['vc3', '✅', 'Vença 3 jogos em casa', v => [evSt(v).vc, 3], 800], ['gc20', '⚽', 'Faça 20 gols no seu estádio', v => [evSt(v).gc, 20], 2000], ['cp5', '🏗️', 'Compre 5 melhorias', v => [evCompras(v), 5], 1000],
+ ['f20', '👥', 'Chegue a 20.000 torcedores', v => [evFans(v), 20000], 2500], ['lj3', '🛍️', 'Tenha 3 produtos na loja', v => [evProd(v), 3], 1500], ['bs1', '⭐', 'Revele um jogador da base', v => [evSt(v).bas, 1], 1000], ['vc10', '🔥', 'Vença 10 jogos em casa', v => [evSt(v).vc, 10], 3000],
+ ['cp15', '🏗️', 'Compre 15 melhorias', v => [evCompras(v), 15], 4000], ['copa', '🏆', 'Ganhe a Copa do Estádio', v => [evSt(v).copa, 1], 5000], ['f50', '🌟', 'Chegue a 50.000 torcedores', v => [evFans(v), 50000], 6000], ['lot10', '🎉', 'Encha o estádio 10 vezes', v => [evSt(v).lot, 10], 5000], ['copa3', '👑', 'Ganhe a Copa do Estádio 3 vezes', v => [evSt(v).copa, 3], 9000]];
+const evDesFeitos = v => Object.keys(v.des || {}).length;
+const evDesProntos = v => EVDES.filter(d => !(v.des || {})[d[0]] && d[3](v)[0] >= d[3](v)[1]).length;
+const COPA_F = ['Quartas de final', 'Semifinal', 'Final'], COPA_P = [500, 1000, 4000];
+function copaNova(t) {
+ const L = TEAMS.filter(x => x.g !== 'm' && x.r), alvo = [t.r - 6, t.r - 1, t.r + 4], usados = new Set();
+ return { f: 0, ops: alvo.map(r => { const c = L.filter(x => !usados.has(x.id)).sort((a, b) => Math.abs(a.r - r) - Math.abs(b.r - r)).slice(0, 6), o = c[Math.random() * c.length | 0]; usados.add(o.id); return o.id; }) };
+}
+const BASE_NOMES = ['Davi', 'Lucas', 'Pedro', 'Miguel', 'Arthur', 'Heitor', 'Bernardo', 'Théo', 'Gael', 'Rafael', 'Enzo', 'Kauã', 'Caio', 'Vitor', 'Igor', 'João', 'Bento', 'Nicolas', 'Lorenzo', 'Benício', 'Samuel', 'Otávio', 'Ravi', 'Murilo'], BASE_SOB = ['Silva', 'Souza', 'Costa', 'Lima', 'Rocha', 'Alves', 'Moura', 'Ramos', 'Nunes', 'Teixeira', 'Cardoso', 'Pires', 'Barros', 'Freitas', 'Campos', 'Duarte', 'Viana', 'Paiva'];
+function baseRevela(t, lv) {
+ const pick = a => a[Math.random() * a.length | 0], ri = Math.random() < .1 ? 0 : 1 + (Math.random() * 10 | 0), k = 'base:' + t.id + ':' + Date.now().toString(36);
+ const c = { k, t: t.id, ri, nome: pick(BASE_NOMES) + ' ' + pick(BASE_SOB), n: 20 + (Math.random() * 79 | 0), ovr: [0, 55, 60, 65][lv] + (Math.random() * 5 | 0), cap: [0, 74, 81, 88][lv], look: lookPadrao(k), pos: POSAB[ri], base: t.id };
+ CL.cards.push(c); saveCL(); return c;
+}
+function evTabHTML(t, v) {
+ if (EVTAB === 'copa') { const C = v.copa, st = evSt(v);
+  if (!C) return `<div class="evinfo"><b>🏆 Copa do Estádio</b><p>Um torneio no seu estádio contra 3 times, cada um mais forte. Cada vitória enche o cofre, e o campeão ganha troféu e ${fmtM(COPA_P[2])} 💰!</p><small>Copas ganhas: ${st.copa || 0}</small><button class="evbig" data-act="copa">▶ Começar a Copa</button></div>`;
+  return `<div class="evinfo"><b>🏆 Copa do Estádio</b><div class="copl">${C.ops.map((o, i) => `<div class="copf${i < C.f ? ' ok' : i === C.f ? ' agora' : ''}"><small>${COPA_F[i]}</small>${shield(TB[o] || {})}<b>${esc((TB[o] || {}).n || '')}</b><i>${i < C.f ? '✅' : i === C.f ? '👉' : '🔒'} +${fmtM(COPA_P[i])} 💰</i></div>`).join('')}</div><button class="evbig" data-act="copa">▶ Jogar ${COPA_F[C.f]}</button><button class="evlink" data-act="copaX">Desistir da Copa</button></div>`; }
+ if (EVTAB === 'des') return `<div class="evinfo"><b>🎯 Desafios do estádio</b><small>Complete desafios para ganhar moedas e fama. Com 5 desafios, libera a Estátua de ouro! (${evDesFeitos(v)} de ${EVDES.length})</small></div>` + EVDES.map(([id, ic, n, f, pr]) => { const [a, b] = f(v), ok = (v.des || {})[id], pr0 = Math.min(1, a / b);
+   return `<div class="evi${ok ? ' tem' : ''}"><span class="eic">${ic}</span><div class="etx"><b>${n}</b><i class="evbar"><u style="width:${Math.round(pr0 * 100)}%"></u></i><small>${fmtM(Math.min(a, b))} de ${fmtM(b)}</small></div>${ok ? '<button class="ebuy max" disabled>✅<small>Feito</small></button>' : pr0 >= 1 ? `<button class="ebuy pega" data-des="${id}">🎁 ${fmtM(pr)}<small>Pegar</small></button>` : `<button class="ebuy pobre" disabled>${fmtM(pr)} 💰<small>Prêmio</small></button>`}</div>`; }).join('');
+ if (EVTAB === 'loja') { if (!(v.lv.loj || 0)) return `<div class="evinfo"><b>🛍️ Loja do clube</b><p>Primeiro construa a <b>Loja do clube</b> nas obras. Depois escolha os produtos: cada um vende depois dos jogos e quanto mais torcida, mais vende!</p><button class="evbig" data-act="obras">🏗️ Ver obras</button></div>`;
+  const vd = lojaVenda(v, false); return `<div class="evinfo"><b>🛍️ Loja do clube</b><small>Vendas por jogo agora: ≈ +${fmtM(vd)} 💰 (mais torcida, mais vendas)</small></div>` + LOJ.map(x => { const tem = (v.prod || {})[x.id], pode = v.cofre >= x.c;
+   return `<div class="evi${tem ? ' tem' : ''}"><span class="eic">${x.ic}</span><div class="etx"><b>${x.n}</b><small>${tem ? 'À venda na loja' : 'Vende ≈ ' + fmtM(Math.round(evFans(v) / 1000 * x.v * 10)) + ' por jogo'}</small></div>${tem ? '<button class="ebuy max" disabled>✅<small>À venda</small></button>' : `<button class="ebuy${pode ? '' : ' pobre'}" data-prod="${x.id}">💰 ${fmtM(x.c)}<small>Fabricar</small></button>`}</div>`; }).join(''); }
+ if (EVTAB === 'base') { const lv = v.lv.bas || 0, J = CL.cards.filter(c => c.base === t.id), falta = lv ? Math.max(1, [0, 4, 3, 2][lv] - (v.bj || 0)) : 0;
+  if (!lv) return `<div class="evinfo"><b>⭐ Base de jovens</b><p>Construa a <b>Base de jovens</b> nas obras. De tempos em tempos aparece um garoto bom de bola, que cresce jogando e pode entrar no seu time!</p><button class="evbig" data-act="obras">🏗️ Ver obras</button></div>`;
+  return `<div class="evinfo"><b>⭐ ${EVB.bas.lv[lv]}</b><small>Próxima revelação em ${falta} jogo${falta > 1 ? 's' : ''} em casa. Os jovens melhoram a cada jogo do time. Escale eles em Meu time → Escalação.</small></div>` + (J.length ? `<div class="basg">${J.map(c => `<div class="basc">${cardHTML(c)}<small>${c.ovr >= c.cap ? 'No auge!' : 'Pode chegar a ' + c.cap}</small></div>`).join('')}</div>` : '<p class="hint" style="text-align:center">Ainda nenhum jovem revelado. Jogue em casa!</p>'); }
+ return null;
+}
+function lojaVenda(v, vence) { if (!(v.lv.loj || 0)) return 0; return Math.round(LOJ.reduce((s, x) => s + ((v.prod || {})[x.id] ? evFans(v) / 1000 * x.v * 10 : 0), 0) * (vence ? 1.3 : 1) / 10) * 10; }
+let EVSEL = null, EVCAM = 0, EVTAB = 'obras';
 const EVCAMS = [[-W * .78, 1.2, H * 1.55, 0, 40, -60, 1250], [W * .95, 1, H * 1.25, 0, 60, -40, 950], [0, 0, H * .35, 0, 0, -40, 2900], [-W * .32, 0, H * .3, -W * .1, 160, -H * .45, 330]];
 function openEvo(id) {
  if (!MEUS.length) { speak('Primeiro crie o seu time! Depois você evolui o estádio dele.'); openCria(); return; }
@@ -378,9 +425,11 @@ function renderEvo(novo) {
  $('evNm').innerHTML = `${shield(TB[t.id] || t)}<span><b>${esc((t.est && t.est.n) || 'Arena ' + t.n)}</b><small>${esc(t.n)} · ${v.jogos || 0} jogo${v.jogos === 1 ? '' : 's'} em casa</small></span>`;
  $('evFans').textContent = fmtM(fans); $('evBar').style.width = Math.round(fans / cap * 100) + '%'; $('evCap').textContent = `de ${fmtM(cap)} lugares · fama ${'⭐'.repeat(Math.min(5, Math.ceil((v.fama || 0) / 8))) || '–'}`;
  $('evCofre').textContent = fmtM(v.cofre); $('evRen').textContent = `≈ +${fmtM(Math.round(fans * .045 * (1 + evRd(v)) / 10) * 10 + 150)} por vitória`;
- $('evL').innerHTML = EVI.map(x => { const l = v.lv[x.id] || 0, mx = x.lv.length - 1, c = x.c[l + 1], pode = c != null && v.cofre >= c;
+ document.querySelectorAll('#evTab button').forEach(b => b.classList.toggle('sel', b.dataset.t === EVTAB)); { const pr = evDesProntos(v), bd = document.querySelector('#evTab [data-t="des"]'); if (bd) bd.dataset.n = pr || ''; }
+ const tab = evTabHTML(t, v); if (tab != null) { $('evL').innerHTML = tab; return; }
+ $('evL').innerHTML = EVI.map(x => { const l = v.lv[x.id] || 0, mx = x.lv.length - 1, c = x.c[l + 1], tranca = x.req && evDesFeitos(v) < x.req, pode = c != null && v.cofre >= c && !tranca;
   return `<div class="evi${novo === x.id ? ' novo' : ''}${l ? ' tem' : ''}"><span class="eic">${x.ic}</span><div class="etx"><b>${x.n}</b><small>${x.lv[l]}${x.id === 'arq' ? ' · ' + x.d(l) : x.id === 'cid' ? ' · ' + CID_ESTILOS[estiloDe(t.id)] : l ? '' : ' · ' + x.d(l)}</small><span class="elv">${x.lv.map((_, i) => i <= l ? '●' : '○').join('')}</span></div>`
-   + (l >= mx ? `<button class="ebuy max" disabled>✅<small>Máximo</small></button>` : `<button class="ebuy${pode ? '' : ' pobre'}" data-id="${x.id}">💰 ${fmtM(c)}<small>${x.lv[l + 1]}</small></button>`) + '</div>'; }).join('');
+   + (l >= mx ? `<button class="ebuy max" disabled>✅<small>Máximo</small></button>` : tranca ? `<button class="ebuy pobre" data-tranca="1">🔒 ${evDesFeitos(v)}/${x.req}<small>desafios</small></button>` : `<button class="ebuy${pode ? '' : ' pobre'}" data-id="${x.id}">💰 ${fmtM(c)}<small>${x.lv[l + 1]}</small></button>`) + '</div>'; }).join('');
 }
 function evPrev() {
  const t = MEUS.find(x => x.id === EVSEL), cv = $('evCv'); if (!t || !cv) return;
@@ -396,7 +445,7 @@ function evPrev() {
  } catch (e) { console.warn('evPrev', e); }
 }
 function evCompra(id) {
- const t = MEUS.find(x => x.id === EVSEL); if (!t) return; const v = evDe(t), x = EVB[id], l = v.lv[id] || 0, c = x.c[l + 1]; if (c == null) return;
+ const t = MEUS.find(x => x.id === EVSEL); if (!t) return; const v = evDe(t), x = EVB[id], l = v.lv[id] || 0, c = x.c[l + 1]; if (c == null) return; if (x.req && evDesFeitos(v) < x.req) { speak(`Complete ${x.req} desafios para liberar a ${x.n}!`); return; }
  if (v.cofre < c) { audio(); speak(`Faltam ${fmtM(c - v.cofre)} moedas no cofre. Jogue com o ${t.n} para encher o cofre!`); $('evCofre').parentNode.classList.remove('pisca'); void $('evCofre').offsetWidth; $('evCofre').parentNode.classList.add('pisca'); return; }
  const antes = evFans(v); v.cofre -= c; v.lv[id] = l + 1; const depois = evFans(v); LS.set('ita-meus', MEUS); regEstMeus(); audio(); try { tone(1320, 1760, .12, .1); setTimeout(() => tone(1760, 2093, .2, .1), 110); } catch (e) {}
  const nl = x.lv[l + 1], mais = depois - antes; speak(`${x.n}: ${nl}!${mais > 0 ? ` Vieram mais ${fmtM(mais)} torcedores!` : ''}`);
@@ -404,7 +453,18 @@ function evCompra(id) {
  const tot = EVI.reduce((s, y) => s + (v.lv[y.id] || 0), 0); if (tot >= 10) conquista('obra'); if (EVI.every(y => (v.lv[y.id] || 0) >= y.lv.length - 1)) conquista('estadiomax');
  renderEvo(id); evPrev();
 }
-$('evL').onclick = e => { const b = e.target.closest('.ebuy'); if (b && b.dataset.id) evCompra(b.dataset.id); };
+$('evL').onclick = e => {
+ const b = e.target.closest('.ebuy, .evbig, .evlink'); if (!b) return; if (b.dataset.id) return evCompra(b.dataset.id); if (b.dataset.tranca) { audio(); speak('Complete 5 desafios do estádio para liberar a estátua de ouro!'); return; }
+ const t = MEUS.find(x => x.id === EVSEL); if (!t) return; const v = evDe(t), salva = () => { const i = MEUS.findIndex(x => x.id === t.id); if (i >= 0) MEUS[i].ev = v; LS.set('ita-meus', MEUS); regEstMeus(); };
+ const moeda = () => { try { tone(1320, 1760, .12, .1); setTimeout(() => tone(1760, 2093, .2, .1), 110); } catch (er) {} };
+ if (b.dataset.des) { const d = EVDES.find(x => x[0] === b.dataset.des); if (!d || (v.des || {})[d[0]]) return; const [a0, b0] = d[3](v); if (a0 < b0) return; (v.des = v.des || {})[d[0]] = 1; v.cofre += d[4]; v.fama = cl((v.fama || 0) + 2, 0, 40); salva(); audio(); moeda(); speak(`Desafio completo! Mais ${fmtM(d[4])} moedas no cofre!`); if (evDesFeitos(v) === 5) setTimeout(() => speak('Você liberou a estátua de ouro! Veja nas obras.'), 2600); renderEvo(); return; }
+ if (b.dataset.prod) { const x = LOJ.find(y => y.id === b.dataset.prod); if (!x) return; audio(); if (v.cofre < x.c) { speak(`Faltam ${fmtM(x.c - v.cofre)} moedas no cofre.`); return; } v.cofre -= x.c; (v.prod = v.prod || {})[x.id] = 1; salva(); moeda(); speak(`${x.n} à venda na loja do clube!`); renderEvo(); return; }
+ const act = b.dataset.act; audio();
+ if (act === 'obras') { EVTAB = 'obras'; renderEvo(); return; }
+ if (act === 'copaX') { v.copa = null; salva(); renderEvo(); return; }
+ if (act === 'copa') { if (!v.copa) { v.copa = copaNova(t); salva(); renderEvo(); speak('A Copa do Estádio vai começar! Primeiro jogo: ' + COPA_F[0] + '!'); return; } const op = v.copa.ops[v.copa.f]; if (!TB[op]) { v.copa = null; salva(); renderEvo(); return; } LS.set('ita-last', t.id); startMatch(t.id, op, { mode: 'copaest', est: 'e_' + t.id, fase: v.copa.f, final: v.copa.f === 2 }); }
+};
+$('evTab').onclick = e => { const b = e.target.closest('button'); if (!b) return; audio(); EVTAB = b.dataset.t; renderEvo(); };
 $('evTs').onclick = e => { const b = e.target.closest('button'); if (b) { EVSEL = b.dataset.t; renderEvo(); evPrev(); } };
 $('evGira').onclick = () => { EVCAM++; evPrev(); };
 $('evBack').onclick = goMenu;
@@ -971,12 +1031,12 @@ const ESTADIOS = [
  { id: 'varzea', n: 'Campo de Várzea', p: 'perto de casa', ic: '🌳', luz: 'tarde', grama: 'terra', seat: ['#6b4a2a', '#7a5532'], wall: '#7a5532', roof: null, ht: 120, ang: .55, dd: 40, board: ['#8a5a2a', '#ffd23f', '#3a7a2a', '#ffffff'], chao: '#3d5a24', torres: 0, extra: 'varzea', gente: 700, bandeiras: 260 }
 ].map(e => Object.assign({}, BASE_EST, e, (e.feat || []).includes('anel') ? { roof: null } : {})); // com anel, o anel é o telhado
 const ESTB = {}; ESTADIOS.forEach(e => ESTB[e.id] = e);
-const CLIMAS = [['auto', '🔄', 'Automático'], ['dia', '☀️', 'Sol'], ['tarde', '🌅', 'Fim de tarde'], ['noite', '🌙', 'Noite'], ['chuva', '🌧️', 'Chuva'], ['neve', '❄️', 'Neve']];
+const CLIMAS = [['auto', '🔄', 'Automático'], ['dia', '☀️', 'Sol'], ['tarde', '🌅', 'Fim de tarde'], ['noite', '🌙', 'Noite'], ['chuva', '🌧️', 'Chuva'], ['neve', '❄️', 'Neve'], ['neblina', '🌫️', 'Neblina'], ['vento', '💨', 'Vento'], ['calor', '🥵', 'Calorão']];
 let SD = ESTADIOS[0], SG = null, SDid = '';
 function estDaPartida(me) { const e = opt.est || 'sorteio'; if (ESTB[e]) return e; if (me && ESTB['e_' + me]) return 'e_' + me; const L = ESTADIOS.filter(x => !x.meu); return L[Math.random() * L.length | 0].id; }
 function estDeTime(t) {
  const E = t.est || {}, v = evDe(t), L = k => v.lv[k] || 0, ht = ARQ_HT[L('arq')], feat = [], extras = [], cap = evCap(v), fans = evFans(v);
- if (L('cob') === 2) feat.push('anel'); for (const [k, f] of [['pil', 'pilares'], ['arc', 'arco'], ['tor', 'torres'], ['cxa', 'caixa'], ['tel', 'telao'], ['est', 'estac'], ['loj', 'loja'], ['lan', 'lanche'], ['bil', 'bilhet'], ['let', 'letreiro'], ['pra', 'praca'], ['ram', 'rampas'], ['fac', 'fachada']]) if (L(k)) feat.push(f);
+ if (L('cob') === 2) feat.push('anel'); for (const [k, f] of [['pil', 'pilares'], ['arc', 'arco'], ['tor', 'torres'], ['cxa', 'caixa'], ['tel', 'telao'], ['est', 'estac'], ['loj', 'loja'], ['lan', 'lanche'], ['bil', 'bilhet'], ['let', 'letreiro'], ['pra', 'praca'], ['ram', 'rampas'], ['fac', 'fachada'], ['our', 'ouro'], ['bas', 'ct']]) if (L(k)) feat.push(f);
  if (L('arv') === 1) extras.push('varzea'); if (L('arv') === 2) extras.push('praia'); if (L('neo')) extras.push('neon');
  return Object.assign({}, BASE_EST, { id: 'e_' + t.id, meu: 1, n: E.n || 'Arena ' + t.n, p: 'casa do ' + t.n, ic: t.ic || '🏟️', feat, extras, anelC: '#f4f5f6', seat: L('cad') === 0 ? ['#8d9198', '#9ea2a8'] : L('cad') === 1 ? [t.c1, t.c1] : [t.c1, t.c2], wall: t.c1, roof: L('cob') === 1 ? '#e9edf2' : null,
   ht, ang: ht <= 270 ? .9 : ht >= 420 ? .74 : .8, dd: ht <= 200 ? 15 : 0, grama: ['terra', 'listras', 'xadrez', 'circulos'][L('gra')], luz: E.luz || 'auto', board: [t.c1, t.c2, t.c1, '#ffffff'], boardTxt: t.a, ledB: L('pla') > 0, torres: L('luz') > 0 ? 1 : 0, ledLuz: L('luz') === 2, neon: L('neo') ? 1 : 0,
@@ -1762,7 +1822,7 @@ function move(dt) {
   p.x = cl(p.x + p.vx * dt, PR, W - PR); p.y = cl(p.y + p.vy * dt, PR, H - PR);
   if (p.role === 'gk' && p === S.ctrl) { p.x = p.team ? cl(p.x, W - BXD, W - PR) : cl(p.x, PR, BXD); p.y = cl(p.y, GT - 60, GB + 60); }
   const sp = hyp(p.vx, p.vy); if (sp > 25 && p.lunge <= 0 && p.slide <= 0) p.dir = Math.atan2(p.vy, p.vx);
-  if (play) p.d.sta = cl(p.d.sta - dt * (sp / 210) ** 2 * (p.spr ? 2 : 1) * 1.4 / S.dur + (sp < 50 ? dt * .4 / S.dur : 0), .05, 1);
+  if (play) p.d.sta = cl(p.d.sta - dt * (S.clima === 'calor' ? 1.6 : 1) * (sp / 210) ** 2 * (p.spr ? 2 : 1) * 1.4 / S.dur + (sp < 50 ? dt * .4 / S.dur : 0), .05, 1);
  }
  for (let i = 0; i < S.P.length; i++) for (let j = i + 1; j < S.P.length; j++) { const a = S.P[i], c = S.P[j], dx = c.x - a.x, dy = c.y - a.y, d = hyp(dx, dy) || .01, m = PR * 2 - d; if (m > 0) { const ux = dx / d * m / 2, uy = dy / d * m / 2; a.x -= ux; a.y -= uy; c.x += ux; c.y += uy; } }
 }
@@ -1985,7 +2045,7 @@ function penKick(p, ly, pw) {
  const erro = GW * (.05 * (1.3 - c / 100) + (pw > .85 ? (pw - .85) * 1.1 : 0)) * (S.parGk != null || S.parNao ? 1.8 : 1);
  kick(p, gx, H / 2 + ly * GW * .44 + rnd(-1, 1) * erro, sp, vh);
 }
-function needSO() { if (S.pk) return false; const c = S.ctx; if (c.mode === 'tor') { if (!c.decisivo) return false; const g = c.agg || [0, 0]; return S.score[0] + g[0] === S.score[1] + g[1]; } return S.score[0] === S.score[1] && (c.mode === 'online' || c.mode === 'amis' || c.mode === 'pen'); }
+function needSO() { if (S.pk) return false; const c = S.ctx; if (c.mode === 'tor') { if (!c.decisivo) return false; const g = c.agg || [0, 0]; return S.score[0] + g[0] === S.score[1] + g[1]; } return S.score[0] === S.score[1] && (c.mode === 'online' || c.mode === 'amis' || c.mode === 'pen' || c.mode === 'copaest'); }
 function startShootout() {
  const ord = t => S.P.filter(p => p.team === t && p.role !== 'gk').sort((a, c) => c.d.at.chu - a.d.at.chu);
  S.so = { g: [[], []], ord: [ord(0), ord(1)] }; S.soT = 1; S.soFim = null; S.aim = null; S.cel = null;
@@ -2167,7 +2227,7 @@ function ballPhys(dt) {
   if (hd && o.dv) { const D = o.dv, u = D.t > 0 ? 1 - D.t / D.dur : 1, ang = 1.45 * Math.min(1, u * 2.4), lift = D.t > 0 ? Math.sin(Math.min(1, u * 1.5) * Math.PI) * 18 : 0; b.x = o.x + Math.cos(o.dir) * 4; b.y = o.y + (D.side || 1) * Math.sin(ang) * 48; b.h = Math.max(0, lift + Math.cos(ang) * 48 - 3); } if (b.y < GT + BR || b.y > GB - BR) b.x = cl(b.x, BR, W - BR); b.y = cl(b.y, BR, H - BR); checkGoal(); return; }
  if (b.h > 0 || b.vh > 0) { b.vh -= 950 * dt; b.h += b.vh * dt; if (b.h <= 0) { b.h = 0; if (b.vh < -90) { b.vh = -b.vh * .45; sBounce(); } else b.vh = 0; } }
  if (b.spin) { const r = b.spin * dt, c = Math.cos(r), sn = Math.sin(r), vx = b.vx; b.vx = vx * c - b.vy * sn; b.vy = vx * sn + b.vy * c; b.spin *= Math.exp(-(b.h > 0 ? .6 : 3) * dt); if (Math.abs(b.spin) < .02) b.spin = 0; }
- b.x += b.vx * dt; b.y += b.vy * dt; const poca = b.h <= 0 && POCAS.length && naPoca(b.x, b.y), f = Math.exp(-(b.h > 0 ? .3 : poca ? 7.5 : S.clima === 'chuva' ? .8 : S.clima === 'neve' ? 1.5 : 1.1) * dt);
+ if (S.vento && b.h > 2) b.vy += S.vento * dt; b.x += b.vx * dt; b.y += b.vy * dt; const poca = b.h <= 0 && POCAS.length && naPoca(b.x, b.y), f = Math.exp(-(b.h > 0 ? .3 : poca ? 7.5 : S.clima === 'chuva' ? .8 : S.clima === 'neve' ? 1.5 : 1.1) * dt);
  if (poca && R) { const sp = Math.hypot(b.vx, b.vy); b.spT = (b.spT || 0) - dt; if (sp > 60 && b.spT <= 0) { b.spT = .12; respingo(b.x, b.y, Math.min(1.4, sp / 400)); } } b.vx *= f; b.vy *= f;
  if (poca && Math.hypot(b.vx, b.vy) < 70) { b.vx = b.vy = 0; b.spin = 0; } // a água segura a bola: ela para na poça
  if (b.x >= BR && b.x <= W - BR) b.net = false;
@@ -2213,7 +2273,7 @@ function goal(side) {
   const sp0 = sc && sc.team === 0 && sc.role !== 'gk' ? sc : S.P.filter(p => p.team === 0 && p.role !== 'gk').sort((p, q) => hyp(p.x - b.x, p.y - b.y) - hyp(q.x - b.x, q.y - b.y))[0];
   if (sp0) S.cel = { p: sp0, t: 0, k: celFav(), a: Math.random() < .5 ? 1 : -1, par: S.abr && S.abr !== sp0 ? S.abr : null };
   rec.g++; setTimeout(() => { if (S && run) cantoNome(0); }, 3800); telaoGol(sc && sc.team === 0 && nomeD(sc.d) ? nomeD(sc.d) : TB[S.me].n); if (SD.fogos || S.classico || (S.ctx && S.ctx.final)) fogosCeu(7, coresKit(S.k[0])); if (SD.sinal || S.classico) sinalizadores(coresKit(S.k[0]), 14); torcidaGol(); const who = sc && sc.team === 0 && nomeD(sc.d) ? nomeD(sc.d) : TB[S.me].n;
-  S.ultQuem = who; setMsg('GOOOOL!', 3, `do ${who}!`); confetti(); if (narrate) narrate('golNosso', { P: sc && sc.team === 0 ? nomeP(sc) : TB[S.me].n }); else speak(`Gol do ${who}!`); sCrowd(1);
+  S.ultQuem = who; S.fotoT = performance.now() + 420; S.fotoQuem = who; setMsg('GOOOOL!', 3, `do ${who}!`); confetti(); if (narrate) narrate('golNosso', { P: sc && sc.team === 0 ? nomeP(sc) : TB[S.me].n }); else speak(`Gol do ${who}!`); sCrowd(1);
   if (S.ctx.mode === 'cj' && CJ && sc && sc.d && sc.d.cj) setTimeout(() => { if (S && (S.ph === 'goal' || S.ph === 'replay')) speak(`Gooool do ${CJ.nome}! Camisa ${CJ.n}, o craque do ${TB[S.me].n}!`); }, 1500);
   try { navigator.vibrate && navigator.vibrate([80, 60, 180]); } catch (e) {}
  } else {
@@ -2676,6 +2736,14 @@ function estExtra(def) {
  if (ft.includes('bilhet')) for (let i = 0; i < 6; i++) { const x = -330 + i * 132, b = add(new T.Mesh(new T.BoxGeometry(70, 60, 50), new T.MeshLambertMaterial({ color: '#f4efe6' }))); b.position.set(x, 30, zb + 150); lado(b, 1); const tt = add(new T.Mesh(new T.BoxGeometry(84, 8, 64), new T.MeshLambertMaterial({ color: def.wall || '#c8102e' }))); tt.position.set(x, 64, zb + 150); lado(tt, 1); const j = add(new T.Mesh(new T.PlaneGeometry(36, 20), new T.MeshBasicMaterial({ color: '#2a3a55' }))); j.position.set(x, 36, zb + 176); lado(j, 1); }
  if (ft.includes('letreiro')) { const [lc, lg] = cnv(1024, 160), c1 = def.wall || '#c8102e'; lg.fillStyle = c1; lg.fillRect(0, 0, 1024, 160); lg.strokeStyle = '#ffffff'; lg.lineWidth = 10; lg.strokeRect(6, 6, 1012, 148); lg.fillStyle = cdist(c1, '#ffffff') < 160 ? '#111' : '#fff'; lg.font = '900 92px Nunito,Arial'; lg.textAlign = 'center'; lg.textBaseline = 'middle'; lg.fillText((def.n || 'ESTÁDIO').toUpperCase().slice(0, 20), 512, 84);
   const g = new T.Group(), pl = new T.Mesh(new T.PlaneGeometry(760, 120), new T.MeshBasicMaterial({ map: tex(lc), side: T.DoubleSide })); pl.position.y = 150; g.add(pl); for (const x of [-300, 300]) { const pe = new T.Mesh(new T.BoxGeometry(14, 150, 14), new T.MeshLambertMaterial({ color: '#59606b' })); pe.position.set(x, 75, -4); g.add(pe); } g.position.set(0, 0, zb + 560); add(g); lado(g, 1); }
+ if (ft.includes('ouro')) { const ou = new T.MeshStandardMaterial({ color: '#ffcf3a', metalness: .85, roughness: .25, emissive: '#5a3c00' }), g = new T.Group(), pd = new T.Mesh(new T.BoxGeometry(90, 60, 90), new T.MeshLambertMaterial({ color: '#2b2f38' })); pd.position.y = 30; g.add(pd);
+  const co = new T.Mesh(new T.CylinderGeometry(16, 20, 80, 10), ou); co.position.y = 100; g.add(co); const ca = new T.Mesh(new T.SphereGeometry(16, 12, 10), ou); ca.position.y = 156; g.add(ca);
+  for (const sx of [-1, 1]) { const br = new T.Mesh(new T.CylinderGeometry(5, 6, 56, 8), ou); br.position.set(sx * 22, 150, 0); br.rotation.z = sx * -.5; g.add(br); }
+  const bo = new T.Mesh(new T.SphereGeometry(13, 14, 10), ou); bo.position.set(0, 210, 0); g.add(bo); g.position.set(-xb - 230, 0, -zb - 230); add(g); lado(g, -1); }
+ if (ft.includes('ct')) { const cx = xb + 420, cz = -zb - 330, gm = add(new T.Mesh(new T.PlaneGeometry(460, 300), new T.MeshLambertMaterial({ color: '#3f9a3c' }))); gm.rotation.x = -Math.PI / 2; gm.position.set(cx, 1, cz); lado(gm, -1);
+  const li = add(new T.Mesh(new T.PlaneGeometry(4, 300), new T.MeshBasicMaterial({ color: '#ffffff' }))); li.rotation.x = -Math.PI / 2; li.position.set(cx, 1.5, cz); lado(li, -1);
+  for (const sx of [-1, 1]) { const tr = new T.Group(), bm = new T.MeshLambertMaterial({ color: '#ffffff' }); for (const z of [-40, 40]) { const pp = new T.Mesh(new T.BoxGeometry(4, 34, 4), bm); pp.position.set(0, 17, z); tr.add(pp); } const tt = new T.Mesh(new T.BoxGeometry(4, 4, 84), bm); tt.position.y = 34; tr.add(tt); tr.position.set(cx + sx * 226, 0, cz); add(tr); lado(tr, -1); }
+  const ca = add(new T.Mesh(new T.BoxGeometry(160, 60, 80), new T.MeshLambertMaterial({ color: '#f1eee6' }))); ca.position.set(cx, 30, cz - 210); lado(ca, -1); }
  // rampas de acesso em espiral nos quatro cantos
  if (ft.includes('rampas')) { const cm = new T.MeshLambertMaterial({ color: '#d9dde3' }), rm = new T.MeshLambertMaterial({ color: '#b9bdc4' }), hr = top * .85;
   for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const cx = sx * (xb + 160), cz = sz * (zb + 160), nu = add(new T.Mesh(new T.CylinderGeometry(38, 42, hr, 12), cm)); nu.position.set(cx, hr / 2, cz); lado(nu, sz);
@@ -2758,6 +2826,21 @@ function respingo(x, y, forca) {
    tick(dt) { for (let j = 0; j < n; j++) { if (vida[j] <= 0) continue; vida[j] -= dt; const q = j * 3; v[q + 1] -= 600 * dt; pos[q] += v[q] * dt; pos[q + 1] += v[q + 1] * dt; pos[q + 2] += v[q + 2] * dt; if (pos[q + 1] < 0 || vida[j] <= 0) { pos[q + 1] = -999; vida[j] = 0; } } geo.attributes.position.needsUpdate = true; } };
  }
  SPL.add(x, y, forca);
+}
+/* ---------- climas especiais: neblina, vento e calorão ---------- */
+const CLIMA_NOVO = ['neblina', 'vento', 'calor'];
+function climaSorteia() {
+ if (S.clima !== 'auto' || NET.on || S.treino || (S.ctx && ['pen', 'album', 'duelo'].includes(S.ctx.mode))) return; const r = Math.random();
+ if (r < .07) S.clima = 'neblina'; else if (r < .14) S.clima = 'vento'; else if (r < .2) S.clima = 'calor';
+}
+function climaLuz() { const base = SD.luz === 'auto' ? lightFor(S.me, S.op) : SD.luz; if (S.clima === 'neblina') return base === 'noite' ? 'noite' : 'chuva'; if (S.clima === 'calor') return 'dia'; if (S.clima === 'vento') return base; return S.clima && S.clima !== 'auto' ? S.clima : base; }
+function climaExtra() {
+ S.vento = 0; scene.fog.near = (SD.nevoa ? SD.nevoa[0] : 1900) * K; scene.fog.far = (SD.nevoa ? SD.nevoa[1] : 4200) * K;
+ if (S.clima === 'neblina') { scene.fog.near = 0; scene.fog.far = 1050 * K; scene.fog.color.set(LIGHT.mode === 'noite' ? '#56606e' : '#b7c0c9'); if (LIGHT.mode !== 'noite') scene.background = new THREE.Color('#b7c0c9'); }
+ if (S.clima === 'calor') R.toneMappingExposure = 1.22;
+ if (S.clima === 'vento') S.vento = (Math.random() < .5 ? -1 : 1) * rnd(55, 85);
+ const av = { neblina: ['Que neblina! 🌫️', 'Quase não dá para ver o outro lado do campo', 'Que neblina! Mal dá para ver o gol!'], vento: ['Vento forte! 💨', `A bola alta vai para ${S.vento > 0 ? 'baixo' : 'cima'} da tela`, 'Cuidado com o vento! A bola no alto faz curva!'], calor: ['Calorão! 🥵', 'O fôlego acaba mais rápido: troque os cansados', 'Que calor! Os jogadores vão cansar mais rápido!'] }[S.clima];
+ if (av) { const ms = S, avisa = () => { if (S !== ms || !run) return; if (S.ph !== 'play' || S.koC) return void setTimeout(avisa, 700); setTimeout(() => { if (S === ms && run) { setMsg(av[0], 3, av[1]); speak(av[2]); } }, 1800); }; setTimeout(avisa, 1500); }
 }
 function chuvaTalvez() {
  if (NET.on || S.treino || (S.clima && S.clima !== 'auto') || LIGHT.mode === 'chuva' || LIGHT.mode === 'neve' || Math.random() > .3) return;
@@ -3001,7 +3084,7 @@ function buildPlayers() {
  if (FLAGM) S.k.forEach((k, t) => { FLAGM[t][0].color.set(k.c1); FLAGM[t][1].color.set(cdist(k.c2, k.c1) > 60 ? k.c2 : '#ffffff'); });
  const T = THREE;
  if (pRoot) { scene.remove(pRoot); disposeTree(pRoot); }
- useStadium(S.est); pRoot = new T.Group(); scene.add(pRoot); setLight(S.clima && S.clima !== 'auto' ? S.clima : SD.luz === 'auto' ? lightFor(S.me, S.op) : SD.luz); wxBuild(S.clima === 'chuva' || S.clima === 'neve' ? S.clima : null); vozPreload(); for (const n of NETS) n.t = 9;
+ useStadium(S.est); pRoot = new T.Group(); scene.add(pRoot); climaSorteia(); setLight(climaLuz()); wxBuild(S.clima === 'chuva' || S.clima === 'neve' ? S.clima : null); climaExtra(); vozPreload(); for (const n of NETS) n.t = 9;
  for (const p of S.P) { p.m = playerMesh(p); pRoot.add(p.m.g); }
  refM = mkBody({ tex: shirtTex('#f2e600', '#111', 'b', '#111', ''), shorts: '#111', sock: '#111', sleeve: '#f2e600', collar: '#111', boot: '#111', skin: '#c68642', hair: '#111', hs: 1 });
  const card = new T.Mesh(geos().card, new T.MeshBasicMaterial({ color: '#ffd400', side: T.DoubleSide })); card.position.set(0, -15, 2); refM.arms[1].add(card); refM.card = card;
@@ -3363,10 +3446,12 @@ function mascSync(now) {
   if (!has) return;
   if (!M) { const tx = new THREE.CanvasTexture(mascCanvas(t, 256)); tx.colorSpace = THREE.SRGBColorSpace; M = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true })); M.scale.set(84, 126, 1); M.userData.k = key; scene.add(M); MASCM[i] = M; }
   const side = (i === 0) === (MYT === 0) ? -1 : 1, fez = (S.ph === 'goal' || S.ph === 'replay') && S.lastGoal === i, venceu = S.ph === 'end' && S.score[i] > S.score[1 - i], festa = fez || venceu;
-  const pulo = festa ? Math.abs(Math.sin(now * 7 + i)) * 26 : Math.abs(Math.sin(now * 2.2 + i * 1.7)) * 4;
-  M.visible = S.ph !== 'replay' || !S.vr; M.position.set(side * 330, 70 + pulo, -H / 2 - 45); M.scale.set(84, 126, 1);
+  const sofreu = (S.ph === 'goal' || S.ph === 'replay') && S.lastGoal === 1 - i, perdeu = S.ph === 'end' && S.score[i] < S.score[1 - i], triste = sofreu || perdeu || (S.silAte && performance.now() < S.silAte && i === 0);
+  const ola = S.ola && performance.now() < S.ola.ate, anda = !festa && !triste && S.ph === 'play' ? Math.sin(now * .35 + i * 2) * 170 : 0, danca = !festa && !triste && S.ph === 'play' && Math.sin(now * .5 + i) > .75;
+  const pulo = festa || ola ? Math.abs(Math.sin(now * 7 + i)) * (ola ? 18 : 30) : triste ? 0 : danca ? Math.abs(Math.sin(now * 6 + i)) * 10 : Math.abs(Math.sin(now * 2.2 + i * 1.7)) * 4;
+  M.visible = S.ph !== 'replay' || !S.vr; M.position.set(side * 330 + anda, (triste ? 58 : 70) + pulo, -H / 2 - 45); M.scale.set(84, triste ? 112 : 126, 1);
   if (S.ph === 'hino') { const u = S.hinoD ? 1 - S.pt / S.hinoD : 0, sd = i === 0 ? -1 : 1, k = cl((u - .25) / .3, 0, 1), anda = k > 0 && k < 1;
-   M.position.set(sd * (1150 - 600 * k), 40 + (anda ? Math.abs(Math.sin(now * 9)) * 8 : Math.abs(Math.sin(now * 3 + i)) * 5), 95); M.scale.set(52, 78, 1); M.material.rotation = anda ? Math.sin(now * 9) * .08 : Math.sin(now * 4 + i) * .14; } M.material.rotation = festa ? Math.sin(now * 9) * .15 : Math.sin(now * 1.5 + i) * .04;
+   M.position.set(sd * (1150 - 600 * k), 40 + (anda ? Math.abs(Math.sin(now * 9)) * 8 : Math.abs(Math.sin(now * 3 + i)) * 5), 95); M.scale.set(52, 78, 1); M.material.rotation = anda ? Math.sin(now * 9) * .08 : Math.sin(now * 4 + i) * .14; } M.material.rotation = festa ? Math.sin(now * 9) * .15 : triste ? .22 * (i ? -1 : 1) : danca ? Math.sin(now * 6 + i) * .2 : Math.sin(now * 1.5 + i) * .04;
  });
  for (let i = ids.length; i < MASCM.length; i++) if (MASCM[i]) MASCM[i].visible = false;
  let hud = -1; if (!['treino', 'duelo'].includes(S.ctx && S.ctx.mode)) ids.forEach((id, i) => { const t = TB[id]; if (t && t.masc && (((S.ph === 'goal') && S.lastGoal === i) || (S.ph === 'end' && S.score[i] > S.score[1 - i]) || (S.ph === 'hino' && hud < 0 && S.hinoD && 1 - S.pt / S.hinoD > .3))) hud = i; });
@@ -3710,6 +3795,40 @@ function netPause(on) {
  else if (!on && paused && pzDono === 'amigo') { pzDono = null; pzBotao(); paused = false; screen(null); ambOn(); last = performance.now(); setMsg('Valendo!', 1.2, 'Seu amigo voltou ao jogo'); }
 }
 let endGo = null;
+/* ================= jornal do dia seguinte e repórter ================= */
+let JOR = null;
+function jorMonta(a, c, pk) {
+ const me = S.me, op = S.op, ven = a > c || (pk && pk[0] > pk[1]), per = a < c || (pk && pk[0] < pk[1]), meus = S.P.filter(p => p.team === 0), GL = S.gols || [];
+ const P = meus.map(p => { const ri = p.d.ri, g = GL.filter(e => e.side === 0 && e.i === ri).length, as = GL.filter(e => e.side === 0 && e.a === ri).length;
+  let h = hstr(me + ':' + ri + ':' + S.t.toFixed(1)); const rr = ((h >>> 0) % 1000) / 1000;
+  let nt = 6 + g * 1.2 + as * .6 + (ven ? .5 : per ? -.4 : 0) + (p.role === 'gk' && c === 0 ? 1 : 0) - (p.role === 'gk' ? c * .3 : 0) + rr * 1.4 - .6 + (p.d.cj ? .3 : 0);
+  return { nome: nomeD(p.d) || `Camisa ${p.d.n}`, pos: p.d.pos, nt: cl(Math.round(nt * 2) / 2, 3, 10), g, cj: !!p.d.cj }; }).sort((x, y) => y.nt - x.nt);
+ return { me, op, a, c, pk, ven, per, P, foto: S.foto || null, fotoQuem: S.fotoQuem || '', est: SD.n || '', mode: S.ctx.mode, t: Date.now(), ok: {} };
+}
+function jorAbre() {
+ const J = JOR; if (!J) return; const A = TB[J.me] || { n: 'Seu time', a: '' }, B = TB[J.op] || { n: 'Adversário', a: '' }, dt = new Date(J.t), d2 = new Date(J.t + 864e5), meses = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+ const dif = J.a - J.c, cap = (J.P.find(x => x.cj) || J.P[0]), pkT = J.pk ? ` (${J.pk[0]} x ${J.pk[1]} nos pênaltis)` : '';
+ const tit = J.pk ? (J.ven ? `${A.n} VENCE NOS PÊNALTIS!` : `${A.n} CAI NOS PÊNALTIS`) : dif >= 4 ? `${A.n} DÁ SHOW E GOLEIA!` : dif >= 2 ? `${A.n} SOBRA E VENCE O ${B.n}` : dif === 1 ? `${A.n} VENCE NO SUFOCO` : dif === 0 ? (J.a ? `${A.n} E ${B.n} FICAM NO EMPATE` : `JOGO TRAVADO: 0 A 0`) : dif <= -3 ? `DIA DIFÍCIL PARA O ${A.n}` : `${A.n} PERDE, MAS PROMETE REAÇÃO`;
+ const sub = `${A.n} ${J.a} x ${J.c} ${B.n}${pkT}${J.est ? ' (' + J.est + ')' : ''}. ${J.ven ? `${cap.nome} foi o destaque e a torcida saiu cantando.` : J.per ? `O time lutou e ${cap.nome} foi o melhor em campo. A torcida pede revanche!` : `${cap.nome} foi o melhor em campo num jogo equilibrado.`}`;
+ const goleadores = J.P.filter(x => x.g).map(x => `${x.nome}${x.g > 1 ? ` (${x.g})` : ''}`).join(', ');
+ const foto = J.foto ? `<img src="${J.foto}" alt="">` : `<div class="jfv">${shield(A)}<b>${J.a} x ${J.c}</b>${shield(B)}</div>`;
+ $('jorP').innerHTML = `<div class="jcab">DIÁRIO DA BOLA</div><div class="jdt">${d2.getDate()} de ${meses[d2.getMonth()]} de ${d2.getFullYear()} · Caderno de Esportes</div>
+  <h1>${esc(tit.toUpperCase())}</h1><p class="jsub">${esc(sub)}</p>
+  <div class="jcor"><figure class="jfoto">${foto}<figcaption>${J.foto ? `Momento do gol ${esc(J.fotoQuem ? 'do ' + J.fotoQuem : '')}` : 'O placar final'}${J.foto ? '' : ''}</figcaption></figure>
+  <div class="jnot"><b>Notas do ${esc(A.n)}</b>${J.P.map(x => `<div class="jl"><span>${esc(x.nome)} <small>${x.pos || ''}</small></span><i class="${x.nt >= 8 ? 'bom' : x.nt < 5.5 ? 'ruim' : ''}">${x.nt.toFixed(1).replace('.', ',')}</i></div>`).join('')}</div></div>
+  <div class="jcrq">⭐ Craque do jogo: <b>${esc(cap.nome)}</b> (nota ${cap.nt.toFixed(1).replace('.', ',')})${goleadores ? ` · ⚽ Gols: ${esc(goleadores)}` : ''}</div>`;
+ $('jor').classList.remove('hidden'); conquista('jornal'); speak(tit.charAt(0) + tit.slice(1).toLowerCase() + '!');
+}
+const REP_P = { v: ['Que vitória! O que você achou do jogo?', [['😊', 'O time todo jogou muito bem! A vitória é de todos!', 'h'], ['😎', 'Eu já sabia que a gente ia ganhar!', 'c'], ['🤪', 'Foi tão fácil que eu quase dormi em campo!', 'e']]],
+ d: ['Não foi dessa vez. E agora?', [['💪', 'Vamos treinar muito e voltar mais fortes!', 'h'], ['😤', 'A gente merecia mais! Próximo jogo é nosso!', 'c'], ['🤣', 'Hoje a bola estava quadrada!', 'e']]],
+ e: ['Empate! Foi justo?', [['🤝', 'Foi um jogão dos dois lados!', 'h'], ['😮', 'A gente merecia ganhar!', 'c'], ['😂', 'Pelo menos ninguém chorou!', 'e']]] };
+const REP_R = { h: 'Que craque humilde! A torcida adorou!', c: 'Olha a confiança! Esse vai longe!', e: 'Hahaha! Que resposta engraçada!' };
+function repAbre() {
+ const J = JOR; if (!J) return; const k = J.ven ? 'v' : J.per ? 'd' : 'e', [q, R0] = REP_P[k], cap = J.P.find(x => x.cj) || J.P[0];
+ $('repQ').innerHTML = `<span class="repm">🎤</span><div><small>Repórter, para ${esc(cap.nome)}:</small><b>${esc(q)}</b></div>`;
+ $('repA').innerHTML = J.ok.rep ? `<p class="repr">${esc(J.ok.rep)}</p>` : R0.map(([e, t, tp]) => `<button data-tp="${tp}" data-t="${esc(t)}"><span>${e}</span>${esc(t)}</button>`).join('');
+ $('rep').classList.remove('hidden'); if (!J.ok.rep) speak(q);
+}
 function finishMatch() {
  if (S.fim) return; S.fim = true; run = false; ambOff(); const [a, c] = S.score, ctx = S.ctx, me = S.me, op = S.op;
  if (NET.host) netR({ t: 'end', sc: S.score, pk: S.pk || null });
@@ -3718,7 +3837,7 @@ function finishMatch() {
  if (!NET.guest) { const ven = a > c || (pk && pk[0] > pk[1]), tm = TB[NET.on && MYT ? op : me] || {};
   if (ven) { const sq = CNT('seq'); if (sq >= 3) conquista('seq3'); if (sq >= 5) conquista('seq5'); if (sq >= 10) conquista('seq10'); } else LS.set('ita-cnt', Object.assign(LS.get('ita-cnt', {}), { seq: 0 }));
   if (a > c && c === 0 && CNT('zeros') >= 5) conquista('zero5'); if (a - c >= 5) conquista('massacre'); if (ven && S.perdeu) conquista('virada'); if (a === c && a >= 2 && !pk) conquista('empate');
-  if (a > c && (S.half || 1) >= 3) conquista('prorrog'); if (ven && opt.d === 'd' && !NET.on) conquista('dificil'); if (ven && S.clima === 'chuva') conquista('chuvaVit'); if (ven && S.clima === 'neve') conquista('neveVit');
+  if (a > c && (S.half || 1) >= 3) conquista('prorrog'); if (ven && opt.d === 'd' && !NET.on) conquista('dificil'); if (ven && S.clima === 'chuva') conquista('chuvaVit'); if (ven && S.clima === 'neve') conquista('neveVit'); if (ven && S.clima === 'vento') conquista('ventoVit');
   if (ven) { if (tm.id === 'bra') conquista('selecao'); else if (tm.g === 's') conquista('mundial'); if (tm.g === 'eu') conquista('europa'); if (tm.g === 'sa') conquista('sulam'); }
   if (rec.w >= 25) conquista('vit25'); if (rec.w >= 50) conquista('vit50'); if (rec.w >= 100) conquista('vit100'); if (rec.w + rec.e + rec.l >= 50) conquista('jogos50'); if (rec.w + rec.e + rec.l >= 100) conquista('jogos100');
   if (NET.on && ven && CNT('onl') >= 5) conquista('online5');
@@ -3745,7 +3864,15 @@ function finishMatch() {
   btn = 'Ver competição'; endGo = () => openHub(ctx.tid);
  }
  { const rn = recordes(a, c, me, op, ctx, pk); if (rn) msg += ' ' + rn; }
- { const mt = MEUS.find(x => x.id === me); if (mt && !NET.on && !['pen', 'treino', 'duelo', 'album'].includes(ctx.mode)) { const r = evJogo(mt, a, c, pk); EVSEL = me; setTimeout(() => { const el = $('eCoin'); if (el && !el.querySelector('.evfim')) el.insertAdjacentHTML('beforeend', r.html); }, 30); } }
+ { const mt = MEUS.find(x => x.id === me); if (mt && !NET.on && !['pen', 'treino', 'duelo', 'album'].includes(ctx.mode)) { const r = evJogo(mt, a, c, pk, ctx); EVSEL = me; setTimeout(() => { const el = $('eCoin'); if (el && !el.querySelector('.evfim')) el.insertAdjacentHTML('beforeend', r.html); }, 30); } }
+ JOR = !NET.on && !['pen', 'treino', 'duelo', 'album'].includes(ctx.mode) ? jorMonta(a, c, pk) : null;
+ if (ctx.mode === 'copaest') { const mt = MEUS.find(x => x.id === me), v = mt && evDe(mt); btn = 'Meu Estádio'; endGo = () => { openEvo(me); EVTAB = 'copa'; renderEvo(); };
+  if (v && v.copa) { const ven = a > c || (pk && pk[0] > pk[1]), f = v.copa.f;
+   if (ven) { v.cofre += COPA_P[f]; v.copa.f++; msg += ` ${COPA_F[f]} vencida: +${fmtM(COPA_P[f])} 💰 no cofre!`;
+    if (v.copa.f >= 3) { evSt(v).copa++; v.copa = null; title = 'CAMPEÃO!'; emo = '🏆'; msg += ' Você é CAMPEÃO da Copa do Estádio!'; conquista('copaest'); trofeuAdd('Copa do Estádio', me, op, a, c, pk); }
+    else { title = 'CLASSIFICADO!'; emo = '🎉'; msg += ` Próximo jogo: ${COPA_F[v.copa.f]} contra o ${(TB[v.copa.ops[v.copa.f]] || {}).n || ''}.`; } }
+   else { v.copa = null; title = 'Eliminado!'; emo = '💪'; msg += ` A Copa acabou na ${COPA_F[f]}. Tente de novo!`; }
+   const i = MEUS.findIndex(x => x.id === me); if (i >= 0) MEUS[i].ev = v; LS.set('ita-meus', MEUS); regEstMeus(); } }
  if (ctx.mode === 'cj' && CJ && !NET.on) { msg += cjFim(a, c, pk); btn = 'Ver carreira'; endGo = () => openCj();
   if (CJ.ouro) { const r0 = applyElen(TB[me], mkRoster(TB[me])); cjInjeta(r0); const d = r0.find(x => x.cj); if (d) { ouro = { tipo: 'ouro', id: me, d, nome: CJ.nome, sub: `${CJ.ouro.gols} gols na temporada ${CJ.ouro.temp}`, fala: `A Bola de Ouro da temporada vai para ${CJ.nome}! Foram ${CJ.ouro.gols} gols! Que craque!` }; title = 'BOLA DE OURO!'; emo = '🌟'; } } }
  if (ctx.mode === 'amg' && AMG && AMG.j[ctx.j]) { const g = AMG.j[ctx.j]; g.ga = a; g.gb = c; amgSalva(); btn = 'Ver a Copa'; endGo = () => openAmg(); }
@@ -3762,13 +3889,20 @@ function finishMatch() {
  const ganhou = moedasJogo(a, c, pk, title.includes('CAMPEÃO'));
  const nA = TB[me] ? TB[me].n : 'Seu time', nB = TB[op] ? TB[op].n : 'Adversário', gol = n => n === 1 ? '1 gol' : `${n} gols`;
  FIMTXT = `${title.replace(/[!.\s]+$/, '')}! ${nA} fez ${gol(a)}, ${nB} fez ${gol(c)}.${pk ? ` Nos pênaltis, ${pk[0]} a ${pk[1]}.` : ''} ${msg}${ganhou ? ` Você ganhou ${ganhou} moedas!` : ''}`;
- screen('end'); };
+ $('eExtra').classList.toggle('hidden', !JOR); screen('end'); if (JOR && Math.random() < .35) setTimeout(() => { if (JOR && !$('end').classList.contains('hidden') && $('jor').classList.contains('hidden')) repAbre(); }, 2200); };
  show(['hud', 'ctl', 'bPause', 'bMute', 'msg', 'card'], false); document.body.classList.remove('playing');
  const passos = [];
  if (R && !NET.on) { if (hat) passos.push(f => startPremio(hat, f)); if (cerInfo && cerInfo.top.length) passos.push(f => startCer(cerInfo, f)); if (ouro) passos.push(f => startPremio(ouro, f)); }
  const segue = () => { const p = passos.shift(); if (p) p(segue); else fim(); }; segue();
 }
 $('eGo').onclick = () => { const f = endGo; S = null; f && f(); };
+$('eJor').onclick = () => { audio(); jorAbre(); }; $('eRep').onclick = () => { audio(); repAbre(); };
+$('jorX').onclick = () => { $('jor').classList.add('hidden'); try { speechSynthesis.cancel(); } catch (e) {} };
+$('repX').onclick = () => $('rep').classList.add('hidden');
+$('repA').onclick = e => { const b = e.target.closest('button'); if (!b || !JOR || JOR.ok.rep) return; audio(); const t = b.dataset.t, tp = b.dataset.tp; JOR.ok.rep = REP_R[tp];
+ say(t, { rate: 1.02, pitch: .85 }); setTimeout(() => speak(REP_R[tp]), Math.min(4200, 900 + t.length * 55));
+ CL.m += 20; saveCL(); conquista('entrev'); const mt = MEUS.find(x => x.id === JOR.me); if (mt && tp === 'h') { const v = evDe(mt); v.fama = cl((v.fama || 0) + 1, 0, 40); const i = MEUS.indexOf(mt); MEUS[i].ev = v; LS.set('ita-meus', MEUS); }
+ $('repA').innerHTML = `<p class="repr">${esc(REP_R[tp])}<br><b>+20 🪙</b> pela entrevista${mt && tp === 'h' ? ' · +1 de fama para o clube' : ''}</p>`; };
 $('eMenu').onclick = () => { netClose(); goMenu(); };
 $('bPause').onclick = pauseGame; $('resume').onclick = resume;
 $('quit').onclick = () => { if (NET.on && pzDono === 'eu') netR({ t: 'pz', on: 0 }); pzDono = null; pzBotao(); netClose(); const m = S && S.ctx.mode, tid = S && S.ctx.tid; stopMatch(); if (m === 'tor') openHub(tid); else if (m === 'amg' || m === 'duelo') openAmg(); else if (m === 'cj') openCj(); else goMenu(); };
@@ -3800,7 +3934,7 @@ function loop(ts, once) {
  if (NET.host && S && NET.dr) netHostTx(now);
  if (NET.guest && S) netGuestFrame(dt, now);
  if (S && R && S.ph === 'cer' && (CER || PREM)) { if (PREM) premTick(dt, now); else cerTick(dt, now); corpoSyncTodos(); R.render(scene, cam); drawOv(); }
- else if (S && R && refM && S.P[0] && S.P[0].m) { sync(dt, now); corpoSyncTodos(); R.render(scene, cam); drawOv(); }
+ else if (S && R && refM && S.P[0] && S.P[0].m) { sync(dt, now); corpoSyncTodos(); R.render(scene, cam); drawOv(); if (S.fotoT && performance.now() > S.fotoT) { S.fotoT = 0; try { S.foto = R.domElement.toDataURL('image/jpeg', .62); } catch (e) {} } }
  if (!once) requestAnimationFrame(loop);
 }
 /* Ita FC27 — hino, torcida e narração.
@@ -4137,7 +4271,7 @@ window.ita = { estFoto(d, pos, look, sul) { if (!R) init3D(); const T = THREE; i
   const ch = new T.Mesh(new T.PlaneGeometry(200, 200), new T.MeshStandardMaterial({ color: '#2f8a3a' })); ch.rotation.x = -Math.PI / 2; ch.position.y = -3.3; FOTO.sc.add(ch); FOTO.sc.add(m.g);
   FOTO.r.render(FOTO.sc, c); const u = FOTO.c.toDataURL(); FOTO.sc.remove(m.g); FOTO.sc.remove(ch);
   FOTO.r.setSize(192, 192, false); c.aspect = 1; c.fov = 17; c.position.copy(sv); c.lookAt(0, 44.6, 0); c.updateProjectionMatrix(); return u;
- }, rosto: (L, px) => rostoURL(L, px), get lendas() { return lendas(); }, falta(a, b, s, bh) { foul(a, b, s, bh); }, gol(t) { goal(t); }, get masc() { return MASCM; }, klog: KLOG, passa(a, b) { passTo(a, b); }, fimTorneio(top) { startCer({ top, nome: 'Teste' }, () => {}); }, premio(tipo, id, i) { const d = cerRoster(id).find(q => q.ri === i) || applyElen(TB[id], mkRoster(TB[id]))[i]; startPremio({ tipo, id, d, nome: nomeD(d) || 'Craque', sub: 'teste', fala: 'teste' }, () => {}); }, prop: L => proporcao(L), faltaDireta(x, y, t) { S.sp = { type: 'fk', team: t || 0, x, y, off: null }; S.ph = 'foul'; S.pt = .1; }, fkChute(yG, pw) { const tk = S.sp && S.sp.taker; if (tk && S.b.o === tk) fkKick(tk, yG, pw); }, chuteGk(h, sp) { const g = S.P.find(q => q.role === 'gk' && q.team === 1), p = S.P.find(q => q.team === 0 && q.role !== 'gk'); if (!g || !p) return; const b = S.b; g.x = W - 45; g.y = H / 2; g.vx = g.vy = 0; g.dv = g.sv = null; p.x = W - 330; p.y = H / 2 + 6; b.o = p; b.x = p.x + 10; b.y = p.y; const t = 270 / (sp || 650); kick(p, W, H / 2 + 4, sp || 650, h < 3 ? 0 : (h + 475 * t * t) / t); return { sv: g.sv }; }, gk1: () => { const g = S.P.find(q => q.role === 'gk' && q.team === 1); return g && { sv: g.sv && g.sv.k, hands: !!g.hands, bo: S.b.o === g }; }, penChute(ly, pw) { const tk = S.sp && S.sp.taker; if (tk && S.b.o === tk) { penKick(tk, ly, pw); spEnd(); } }, gkMeio(v) { S.gkSel = 0; S.forcaMeio = v; }, forca(l) { CORPO.forca = l; }, modelo: L => (corpoPrep(), modeloDe(L).nome), get dbg() { return { cam, R, scene }; }, luz(m) { LIGHT.mode = ""; setLight(m); }, get voz() { return VOZ; }, narra(k, v) { narrate(k, v); }, canto: t => cantoNome(t), step(t) { for (let i = 0; i < t / .017; i++) if (S) update(.017, performance.now()); return clockTxt(); },
+ }, rosto: (L, px) => rostoURL(L, px), get lendas() { return lendas(); }, falta(a, b, s, bh) { foul(a, b, s, bh); }, gol(t) { goal(t); }, fim() { finishMatch(); }, get cena() { return scene; }, get masc() { return MASCM; }, klog: KLOG, passa(a, b) { passTo(a, b); }, fimTorneio(top) { startCer({ top, nome: 'Teste' }, () => {}); }, premio(tipo, id, i) { const d = cerRoster(id).find(q => q.ri === i) || applyElen(TB[id], mkRoster(TB[id]))[i]; startPremio({ tipo, id, d, nome: nomeD(d) || 'Craque', sub: 'teste', fala: 'teste' }, () => {}); }, prop: L => proporcao(L), faltaDireta(x, y, t) { S.sp = { type: 'fk', team: t || 0, x, y, off: null }; S.ph = 'foul'; S.pt = .1; }, fkChute(yG, pw) { const tk = S.sp && S.sp.taker; if (tk && S.b.o === tk) fkKick(tk, yG, pw); }, chuteGk(h, sp) { const g = S.P.find(q => q.role === 'gk' && q.team === 1), p = S.P.find(q => q.team === 0 && q.role !== 'gk'); if (!g || !p) return; const b = S.b; g.x = W - 45; g.y = H / 2; g.vx = g.vy = 0; g.dv = g.sv = null; p.x = W - 330; p.y = H / 2 + 6; b.o = p; b.x = p.x + 10; b.y = p.y; const t = 270 / (sp || 650); kick(p, W, H / 2 + 4, sp || 650, h < 3 ? 0 : (h + 475 * t * t) / t); return { sv: g.sv }; }, gk1: () => { const g = S.P.find(q => q.role === 'gk' && q.team === 1); return g && { sv: g.sv && g.sv.k, hands: !!g.hands, bo: S.b.o === g }; }, penChute(ly, pw) { const tk = S.sp && S.sp.taker; if (tk && S.b.o === tk) { penKick(tk, ly, pw); spEnd(); } }, gkMeio(v) { S.gkSel = 0; S.forcaMeio = v; }, forca(l) { CORPO.forca = l; }, modelo: L => (corpoPrep(), modeloDe(L).nome), get dbg() { return { cam, R, scene }; }, luz(m) { LIGHT.mode = ""; setLight(m); }, get voz() { return VOZ; }, narra(k, v) { narrate(k, v); }, canto: t => cantoNome(t), step(t) { for (let i = 0; i < t / .017; i++) if (S) update(.017, performance.now()); return clockTxt(); },
  // testes: um quadro completo (simulação + rede + desenho) sem depender do requestAnimationFrame
  frame(dt) { const ts = (last || performance.now()) + dt * 1000; loop.call(null, ts, true); } };
 // o app Android só aplica atualização baixada quando o menu está na tela
