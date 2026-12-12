@@ -524,6 +524,14 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
 .fgg{display:flex;flex-wrap:wrap;gap:10px}
 .fig{background:#fff;border-radius:10px;padding:5px;box-shadow:0 4px 10px #0009;transform:rotate(-1.5deg)}.fig:nth-child(2n){transform:rotate(1.5deg)}
 .fig.pop{animation:figPop .45s ease}@keyframes figPop{50%{transform:scale(1.12) rotate(0)}}
+
+.crm{display:flex;gap:10px;align-items:center}.crm img{width:84px;height:126px;flex:none;background:radial-gradient(circle at 50% 60%,#ffffff22,#0000 70%);border-radius:14px}
+#crMa button{font-size:24px}
+#crEf,#crEh,#crEg,#crEl{flex-wrap:wrap;margin-bottom:6px}
+#mascHud{position:fixed;right:14px;top:58px;z-index:30;display:flex;flex-direction:column;align-items:center;pointer-events:none;opacity:0;transform:translateY(-30px) scale(.6);transition:.35s}
+#mascHud.on{opacity:1;transform:none}#mascHud.on img{animation:mascPula .5s ease-in-out infinite alternate}
+#mascHud img{width:80px;height:120px;filter:drop-shadow(0 4px 6px #0008)}#mascHud b{background:#000a;color:#ffd23f;border-radius:10px;padding:1px 8px;font-size:11px;margin-top:-4px}
+@keyframes mascPula{from{transform:translateY(6px) rotate(-6deg)}to{transform:translateY(-14px) rotate(6deg)}}
 </style>
 </head>
 <body>
@@ -634,6 +642,7 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
  <div class="top"><button class="back" id="compBack" aria-label="Voltar">←</button><h2>Competições</h2></div>
  <div class="compw"><div id="compS"><span class="l">Continuar</span><div id="compL" class="modes csalv"></div></div><span class="l">Começar uma nova</span><div id="compN" class="modes cgrid"></div></div>
 </div>
+<div id="mascHud"><img alt=""><b></b></div>
 <div class="screen hidden" id="cria">
  <div class="top"><button class="back" id="crBack" aria-label="Voltar">←</button><h2 id="crT">Criar time</h2></div>
  <div class="crw">
@@ -646,6 +655,15 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
    <span class="l">Uniforme</span>
    <div class="crc"><label>Cor 1 <input type="color" id="crC1"></label><label>Cor 2 <input type="color" id="crC2"></label><label>Calção <input type="color" id="crSht"></label><label>Número <input type="color" id="crTx"></label><button class="cyc" id="crP"></button></div>
    <span class="l">Força do time</span><div class="tabs" id="crR"><button data-r="0">★</button><button data-r="1">★★</button><button data-r="2">★★★</button><button data-r="3">★★★★</button><button data-r="4">★★★★★</button></div>
+   <span class="l">Mascote</span>
+   <div class="crm"><img id="crMp" alt="Mascote"><div><div class="cric" id="crMa"></div><label class="crl">Nome do mascote <input id="crMn" maxlength="14"></label></div></div>
+   <span class="l">Estádio</span>
+   <label class="crl">Nome do estádio <input id="crEn" maxlength="22"></label>
+   <div class="tabs" id="crEf"><button data-v="anel">⭕ Anel</button><button data-v="pilares">🏛️ Pilares</button><button data-v="caixa">📦 Caixão</button><button data-v="arco">🌈 Arco</button><button data-v="simples">🏟️ Simples</button></div>
+   <div class="tabs" id="crEh"><button data-v="260">Pequeno</button><button data-v="360">Médio</button><button data-v="460">Gigante</button></div>
+   <div class="tabs" id="crEg"><button data-v="listras">Gramado listrado</button><button data-v="xadrez">Xadrez</button><button data-v="circulos">Círculos</button></div>
+   <div class="tabs" id="crEl"><button data-v="auto">🔄 Qualquer hora</button><button data-v="dia">☀️ Dia</button><button data-v="tarde">🌅 Tarde</button><button data-v="noite">🌙 Noite</button></div>
+   <p class="hint">O estádio aparece em Opções e é a casa do time: quando você joga com ele, o jogo é lá. As cores da torcida e das placas são as cores do time.</p>
    <button class="go" id="crSalva">Salvar e montar os jogadores ▶</button>
    <button class="go red hidden" id="crApaga">Apagar este time</button>
   </div>
