@@ -552,6 +552,24 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
 .crprox{margin:12px 0 2px;width:100%}
 #crMa button{font-size:24px}
 @media (max-height:430px){.crv .go{padding:7px 6px;font-size:12.5px}.crl input{height:36px;font-size:16px}.cric button{height:38px}}
+
+#trG{max-width:980px;margin:0 auto;padding:0 8px 10px}
+.trs{display:flex;gap:10px;justify-content:center;padding:10px 10px 0;margin-bottom:14px;border-bottom:12px solid #8a5a2a;box-shadow:0 10px 0 -4px #5a3a1a;background:linear-gradient(#0000 60%,#ffffff0a)}
+.trf{width:150px;display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:none;color:#fff;padding:4px 2px 8px;font-family:Nunito,sans-serif}
+.trf .tri{font-size:54px;filter:drop-shadow(0 4px 6px #0009) drop-shadow(0 0 10px #ffd23f66);animation:mascPula 1.6s ease-in-out infinite alternate}
+.trf b{font-size:13px;color:#ffd23f;text-align:center;line-height:1.1}.trf small{font-size:10.5px;opacity:.85;text-align:center}
+.cjw{display:flex;gap:14px;max-width:1000px;margin:0 auto;padding:0 8px 10px;align-items:flex-start}
+.cjl{flex:0 0 230px;display:flex;flex-direction:column;gap:8px}.cjr{flex:1;min-width:0;background:var(--pn);box-shadow:inset 0 0 0 2px var(--pb);border-radius:14px;padding:10px 12px}
+.cjc{position:relative;border-radius:16px;padding:12px 10px 10px;display:flex;flex-direction:column;align-items:center;background:linear-gradient(160deg,var(--c1),var(--c2));box-shadow:0 0 0 3px #ffd23f,0 8px 18px #0008}
+.cjc img{width:110px;height:110px;border-radius:50%;background:#ffffff22}
+.cjc b{font-size:18px;margin-top:4px;text-shadow:0 2px 3px #000a}.cjc small{display:flex;align-items:center;gap:4px;font-weight:800;font-size:12px}
+.cjo{position:absolute;left:10px;top:6px;font:900 30px Nunito,sans-serif;color:#ffd23f;text-shadow:0 2px 3px #000}.cjp{position:absolute;left:10px;top:42px;font-weight:900;font-size:11px}
+.cjst{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.cjst div{background:#0005;border-radius:10px;text-align:center;padding:6px 2px}.cjst b{display:block;font-size:20px;color:#ffd23f}.cjst small{font-size:10.5px}
+.cjpr{display:flex;align-items:center;gap:8px;background:#0005;border-radius:10px;padding:6px 8px;margin-top:6px}.cjpr span{flex:1;display:flex;flex-direction:column}.cjpr small{font-size:11px;opacity:.8}
+.cjc small .sh,.cjpr .sh,.trf .sh{width:24px!important;height:28px!important;flex:none;font-size:7px}.cjc small .sh b,.cjpr .sh b{font-size:7px}.cjpr .sh{width:34px!important;height:40px!important}.cjpr .sh b{font-size:9px}
+.cjtm{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.cjr .l{display:block;margin:10px 0 4px}.cjr .tabs{flex-wrap:wrap}.cjzera{margin-top:12px;opacity:.75}
+@media (max-width:700px){.cjw{flex-direction:column}.cjl{flex:none;width:100%}}
 </style>
 </head>
 <body>
@@ -616,13 +634,21 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
  <div class="amgw"><div id="amgT"></div><div class="amgD"><p class="amgN" id="amgN"></p><button class="big" id="amgGo">Jogar</button><span class="l">Resultados</span><div id="amgJ"></div></div></div>
 </div>
 
+<div class="screen hidden" id="trof">
+ <div class="top"><button class="back" id="trBack" aria-label="Voltar">←</button><h2>🏆 Estante de troféus</h2><span class="cqN" id="trN"></span></div>
+ <div id="trG"></div>
+</div>
+<div class="screen hidden" id="cj">
+ <div class="top"><button class="back" id="cjBack" aria-label="Voltar">←</button><h2>⭐ Carreira de Jogador</h2><button class="opb" id="cjTrof">🏆 Troféus</button></div>
+ <div id="cjB" class="cjw"></div>
+</div>
 <div class="screen hidden" id="fig">
  <div class="top"><button class="back" id="figBack" aria-label="Voltar">←</button><h2>📒 Figurinhas</h2><span class="cqN" id="figN"></span></div>
  <div id="figG"></div>
 </div>
 
 <div class="screen hidden" id="conq">
- <div class="top"><button class="back" id="cqBack" aria-label="Voltar">←</button><h2>🏅 Conquistas</h2><button class="opb" id="cqFig">📒 Figurinhas</button><span class="cqN" id="cqN"></span></div>
+ <div class="top"><button class="back" id="cqBack" aria-label="Voltar">←</button><h2>🏅 Conquistas</h2><button class="opb" id="cqTrof">🏆 Troféus</button><button class="opb" id="cqFig">📒 Figurinhas</button><span class="cqN" id="cqN"></span></div>
  <div class="cqG" id="cqG"></div>
 </div>
 
@@ -659,7 +685,7 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
 </div>
 
 <div class="screen hidden" id="comp">
- <div class="top"><button class="back" id="compBack" aria-label="Voltar">←</button><h2>Competições</h2></div>
+ <div class="top"><button class="back" id="compBack" aria-label="Voltar">←</button><h2>Competições</h2><button class="opb" id="compTrof">🏆 Troféus</button></div>
  <div class="compw"><div id="compS"><span class="l">Continuar</span><div id="compL" class="modes csalv"></div></div><span class="l">Começar uma nova</span><div id="compN" class="modes cgrid"></div></div>
 </div>
 <div id="mascHud"><img alt=""><b></b></div>
@@ -700,6 +726,7 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
     <span class="l">Tamanho</span><div class="tabs" id="crEh"><button data-v="260">Pequeno</button><button data-v="360">Médio</button><button data-v="460">Gigante</button></div>
     <span class="l">Gramado</span><div class="tabs" id="crEg"><button data-v="listras">Listrado</button><button data-v="xadrez">Xadrez</button><button data-v="circulos">Círculos</button></div>
     <span class="l">Horário dos jogos</span><div class="tabs" id="crEl"><button data-v="auto">🔄 Qualquer</button><button data-v="dia">☀️ Dia</button><button data-v="tarde">🌅 Tarde</button><button data-v="noite">🌙 Noite</button></div>
+    <span class="l">Grito da torcida</span><div class="crdois"><label class="crl" style="margin-top:0"><input id="crGr" maxlength="40"></label><button class="opb" id="crGrT" style="flex:0 0 auto">🔊 Ouvir</button></div>
     <p class="hint">Quando você joga com este time, o jogo é no estádio dele. A torcida e as placas usam as cores do time.</p>
    </div>
    <div class="crpg" data-p="meus">
