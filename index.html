@@ -505,6 +505,25 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
 #tut button{border:0;border-radius:20px;padding:8px 14px;font:900 14px Nunito,sans-serif}
 #tut .tOk{background:linear-gradient(#ffe16a,#ffb800);color:#3d2500}#tut .tPula{background:#ffffff22;color:#fff}
 .trn{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:6px}.trn i{font-style:normal;font-size:26px;filter:grayscale(1);opacity:.35}.trn i.on{filter:none;opacity:1}
+
+#celP div{flex-wrap:wrap;justify-content:center;max-width:330px;gap:4px}
+#celP button{min-width:0;width:60px;padding:4px 2px;font-size:9.5px;line-height:1.05}#celP button span{font-size:19px}#celP b{font-size:13px;margin-bottom:4px}#celP{padding:6px 8px}
+#celF .pill{font-size:13px}
+.des{display:flex;align-items:center;gap:10px;width:100%;border:0;border-radius:14px;padding:6px 12px;margin-top:8px;background:linear-gradient(90deg,#3b2a7a,#1d2c66);color:#fff;text-align:left;box-shadow:inset 0 0 0 2px #ffd23f66}
+.des i{font-style:normal;font-size:26px}.des span{display:flex;flex-direction:column;line-height:1.15}.des small{font-size:10px;font-weight:900;color:var(--gold);letter-spacing:.3px}.des b{font-size:14px}
+.des.ok{background:linear-gradient(90deg,#1f6a3a,#16462a);box-shadow:inset 0 0 0 2px #6dff9b88}
+#amg,#fig{background:repeating-linear-gradient(170deg,#ffffff00 0 46px,#ffffff08 46px 92px),radial-gradient(ellipse at 50% 120%,#2aa04a 0,#135c2b 40%,#0b3a1c 72%,#0b1f14 100%)}
+.amgw{max-width:1040px;margin:0 auto;display:grid;grid-template-columns:1.3fr 1fr;gap:14px;align-items:start}
+.amgw .tbl{width:100%}.amgw tr.me td{color:var(--gold);font-weight:900}
+.amgD{background:#0007;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px}
+#amgGo{font-size:22px;padding:10px 14px;min-height:0}
+.amgN{margin:0;font-weight:800;font-size:16px;line-height:1.35}
+.ajg{font-size:13px;padding:3px 0;border-bottom:1px solid #ffffff14}.ajg small{opacity:.7}
+#figG{max-width:1080px;margin:0 auto}
+.fgp h3{font:18px 'Lilita One',Impact,sans-serif;margin:10px 0 6px;display:flex;align-items:center;gap:8px}.fgp h3 small{font:900 12px Nunito,sans-serif;opacity:.7}
+.fgg{display:flex;flex-wrap:wrap;gap:10px}
+.fig{background:#fff;border-radius:10px;padding:5px;box-shadow:0 4px 10px #0009;transform:rotate(-1.5deg)}.fig:nth-child(2n){transform:rotate(1.5deg)}
+.fig.pop{animation:figPop .45s ease}@keyframes figPop{50%{transform:scale(1.12) rotate(0)}}
 </style>
 </head>
 <body>
@@ -552,6 +571,7 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
    <button class="mode" id="mCtl"><span class="ic">🎮</span><span><b>Controles</b><small>Botões e câmera</small></span></button>
    <button class="mode" id="mOpc"><span class="ic">⚙️</span><span><b>Opções</b><small>Tempo, estádio, bola</small></span></button>
   </div>
+  <button class="des" id="mDes"></button>
   <div class="stats" id="stats"></div>
   <div class="versao" id="versao"></div>
  </div>
@@ -563,8 +583,18 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
  </div>
 </div></div>
 
+<div class="screen hidden" id="amg">
+ <div class="top"><button class="back" id="amgBack" aria-label="Voltar">←</button><h2>👫 Copa dos Amigos</h2><button class="opb" id="amgFim">Encerrar</button></div>
+ <div class="amgw"><div id="amgT"></div><div class="amgD"><p class="amgN" id="amgN"></p><button class="big" id="amgGo">Jogar</button><span class="l">Resultados</span><div id="amgJ"></div></div></div>
+</div>
+
+<div class="screen hidden" id="fig">
+ <div class="top"><button class="back" id="figBack" aria-label="Voltar">←</button><h2>📒 Figurinhas</h2><span class="cqN" id="figN"></span></div>
+ <div id="figG"></div>
+</div>
+
 <div class="screen hidden" id="conq">
- <div class="top"><button class="back" id="cqBack" aria-label="Voltar">←</button><h2>🏅 Conquistas</h2><span class="cqN" id="cqN"></span></div>
+ <div class="top"><button class="back" id="cqBack" aria-label="Voltar">←</button><h2>🏅 Conquistas</h2><button class="opb" id="cqFig">📒 Figurinhas</button><span class="cqN" id="cqN"></span></div>
  <div class="cqG" id="cqG"></div>
 </div>
 
@@ -587,6 +617,8 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
   <div class="row" id="bolas"></div>
   <span class="l">Clima</span>
   <div class="row" id="clima"></div>
+  <span class="l">Comemoração do gol</span>
+  <div class="row" id="celF"></div>
   <button class="pill" id="opTut" style="margin-top:10px;align-self:flex-start">🎓 Ver o tutorial de novo</button>
   <p class="help"><b>Ataque:</b> TOCAR (passe curto), PASSE FUNDO (lança na frente do companheiro), CHUTAR (segure para mais força), ELÁSTICO, e os botões pequenos EFEITO, CAVADINHA e CHAPÉU. O jogador corre sozinho quando você empurra o joystick até o fim. <b>Defesa:</b> PRESSIONAR (segure para caçar a bola), CARRINHO (por trás é falta!) e TROCAR. Depois do gol, escolha a comemoração na tela. Ajuste tudo em Controles.<br>No computador: setas/WASD, ESPAÇO chuta, X toca, V passe fundo, C elástico/carrinho, Q efeito, E cavadinha, R chapéu, P pausa.</p>
  </div>
@@ -657,7 +689,7 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
 </div>
 
 <div class="screen hidden" id="mer">
- <div class="top"><button class="back" id="merBack" aria-label="Voltar">←</button><h2>Mercado</h2><div class="moe" id="merMoe"></div></div>
+ <div class="top"><button class="back" id="merBack" aria-label="Voltar">←</button><h2>Mercado</h2><button class="opb" id="merFig">📒 Figurinhas</button><div class="moe" id="merMoe"></div></div>
  <div class="tabs pcat" id="merCat"></div>
  <div class="mtimes" id="merTimes"></div>
  <p class="hint mhint" id="merHint"></p>
