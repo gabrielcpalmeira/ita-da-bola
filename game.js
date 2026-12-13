@@ -1817,9 +1817,28 @@ function shotCurl(p, my, auto) {
 function cavGk(gk, gx) {
  const b = S.b, tk = b.vx ? cl((gk.x - b.x) / b.vx, .05, 1.6) : .5, eng = gk.stun > 0, tl = eng ? tk + .05 : Math.max(.05, tk - .3);
  gk.cav = { t: 0, tl, gx, eng, pulou: false }; gk.stun = Math.max(gk.stun || 0, tl + 1); gk.dv = null; gk.sv = null;
+ // cavadinha de longe: a bola demora no ar e o goleiro tem tempo de voltar para o gol
+ const atras = gx > W / 2 ? 1 : -1, lin = gx - atras * 10, tg = b.vx ? Math.abs((gx - b.x) / b.vx) : 1, tv = Math.abs(gk.x - lin) / 240, dist = Math.abs(gx - b.x);
+ if (!eng && dist > 230 && tv < tg - .12) { const o = b.o || b.last, chu = o && o.d ? o.d.at.chu : 75, pega = Math.random() < cl(.35 + (dist - 230) / 300 - (chu - 75) / 250, .3, .92);
+  gk.cav = { t: 0, tl: 9, gx, eng: false, pulou: false, volta: true, pega }; gk.stun = Math.max(gk.stun || 0, tg + 1.2); }
 }
 function cavTick(p, dt) {
  const c = p.cav, b = S.b; c.t += dt; const atras = c.gx > W / 2 ? 1 : -1;
+ if (c.volta) {
+  const lin = c.gx - atras * 10, rem = b.vx ? (p.x - b.x) / b.vx : 0, yA = cl(b.y + b.vy * Math.max(0, rem), H / 2 - GW / 2 - 10, H / 2 + GW / 2 + 10);
+  if (!c.pulou) {
+   const vel = c.pega ? 250 : 150, dx = lin - p.x; if (Math.abs(dx) > 2) p.x += Math.sign(dx) * Math.min(Math.abs(dx), vel * dt);
+   p.y += cl(yA - p.y, -(c.pega ? 160 : 70) * dt, (c.pega ? 160 : 70) * dt); p.vx = p.vy = 0; p.dir = Math.atan2(b.y - p.y, b.x - p.x);
+   if ((rem > 0 && rem < .3) || b.o || c.t > 4) { c.pulou = true; p.hj = { t: 0, T: .6, J: c.pega ? 20 : 12 }; if (sSwoosh) sSwoosh(); }
+  } else if (c.pega && !c.toc && !b.o && p.hj && Math.abs(b.x - p.x) < 32 && Math.abs(b.y - p.y) < 46 && b.h < 66 + (p.jy || 0) + 16) {
+   c.toc = true; b.tipo = null;
+   if (Math.random() < .6) { b.o = p; b.want = null; b.vx = b.vy = b.vh = 0; b.h = 0; p.prot = 99; p.hold = .9; p.hands = true; S.restart = { team: p.team, p, x: p.x, y: p.y, t: 0, box: true }; setMsg('Defesa!', 1.1, 'O goleiro voltou e pegou a cavadinha'); }
+   else { b.vx = atras * 90; b.vy = rnd(-1, 1) * 60; b.vh = 380; b.h = Math.max(b.h, BAR - 6); setMsg('Espalmou!', 1, 'O goleiro voltou e tirou a cavadinha'); }
+   sCrowd(.6);
+  }
+  if (c.pulou && !p.hj) { p.cav = null; p.stun = 0; }
+  return;
+ }
  if (!c.pulou) {
   const alvo = c.gx - atras * 12, dx = alvo - p.x; if (Math.abs(dx) > 2) p.x += Math.sign(dx) * Math.min(Math.abs(dx), (c.eng ? 80 : 190) * dt);
   p.y += cl(b.y - p.y, -70 * dt, 70 * dt); p.vx = p.vy = 0; p.dir = Math.atan2(b.y - p.y, b.x - p.x);
@@ -1838,7 +1857,7 @@ function shotChip(p) {
  let bv = 300, bh = 420; for (let v = 600; v >= 280; v -= 20) { const tg = d * 1.12 / v, vh = (38 + 475 * tg * tg) / tg, tk = Math.min(dk, d * .85) * 1.05 / v, hk = vh * tk - 475 * tk * tk; bv = v; bh = vh; if (hk >= 82) break; }
  kick(p, gx, ty, bv, bh); b.tipo = 'cav';
  const saiu = gk && !gk.hands && Math.abs(gk.x - gx) > 55 && hyp(gk.x - b.x, gk.y - b.y) < 260;
- if (saiu && Math.random() < .62 + p.d.at.chu / 400) gk.stun = Math.max(gk.stun || 0, .75 + p.d.at.chu / 400);
+ if (saiu && Math.random() < (.62 + p.d.at.chu / 400) * cl((300 - Math.abs(gx - b.x)) / 100, .15, 1)) gk.stun = Math.max(gk.stun || 0, .75 + p.d.at.chu / 400);
  if (gk && !gk.hands) cavGk(gk, gx);
  setMsg('Cavadinha!', .9); if (narrate) narrate('cavadinha');
 }
@@ -1886,7 +1905,7 @@ function doRelease(p, r, mx, my, m, pen) {
     if (false) { const ty = H / 2 + rnd(-1, 1) * GW * .2, d = hyp(gx - b.x, ty - b.y), dk = hyp(gk.x - b.x, gk.y - b.y) + 25;
      // escolhe velocidade e altura para passar por cima do goleiro e cair abaixo do travessão
      let bv = 300, bh = 420; for (let v = 600; v >= 280; v -= 20) { const tg = d * 1.12 / v, vh = (38 + 475 * tg * tg) / tg, tk = dk * 1.05 / v, hk = vh * tk - 475 * tk * tk; bv = v; bh = vh; if (hk >= 82) break; }
-     kick(p, gx, ty, bv, bh); if (Math.random() < .62 + p.d.at.chu / 400) gk.stun = Math.max(gk.stun || 0, .75 + p.d.at.chu / 400); cavGk(gk, gx); setMsg('Cavadinha!', .9); if (narrate) narrate('cavadinha'); return; }
+     kick(p, gx, ty, bv, bh); if (Math.random() < (.62 + p.d.at.chu / 400) * cl((300 - Math.abs(gx - b.x)) / 100, .15, 1)) gk.stun = Math.max(gk.stun || 0, .75 + p.d.at.chu / 400); cavGk(gk, gx); setMsg('Cavadinha!', .9); if (narrate) narrate('cavadinha'); return; }
     const ty = Math.abs(my) > .3 ? H / 2 + cl(my, -1, 1) * GW * .38 : farCorner(p), dist = Math.abs(gx - b.x);
     // colocado com efeito: mira por fora da trave e a bola curva para dentro
     if (dist > 160) { shotCurl(p, my, true); }
