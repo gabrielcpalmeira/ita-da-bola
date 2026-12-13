@@ -155,6 +155,7 @@ const saveOpt = () => { LS.set('ita-opt', opt); LS.set('ita-rec', rec); };
 const rgb = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const cdist = (a, b) => { const x = rgb(a), y = rgb(b); return hyp(x[0] - y[0], x[1] - y[1], x[2] - y[2]); };
 const lum = h => { const [r, g, b] = rgb(h); return (r * .3 + g * .59 + b * .11) / 255; };
+const kitMold = k => k.p === 'tub' || (k.esc && MOLD());
 const kitOf = t => ({ c1: t.c1, c2: t.c2, sh: t.sh, t: t.t, p: t.p, gk: '#ff8a00' });
 function awayKit(t, home) {
  const k = kitOf(t); k.gk = '#b6ff3d';
@@ -199,6 +200,7 @@ function renderMenu() {
  { const sel = opt.bola || 'classica'; BOLAS.img = BOLAS.img || {}; $('bolas').innerHTML = [...BOLAS, { id: 'sorteio', n: 'Sorteio' }].map(b => { const u = b.id === 'sorteio' ? '' : (BOLAS.img[b.id] = BOLAS.img[b.id] || bolaCanvas(b.id).toDataURL('image/png')); return `<button class="pill${b.id === sel ? ' sel' : ''}${u ? '' : ' sorte'}" data-b="${b.id}"><i${u ? ` style="background-image:url(${u})"` : ''}>${u ? '' : '🎲'}</i>${b.n}</button>`; }).join(''); }
  $('est').innerHTML = [...ESTADIOS, { id: 'sorteio', n: 'Sorteio', ic: '🎲' }].map(e => `<button class="pill${e.id === (opt.est || 'sorteio') ? ' sel' : ''}" data-e="${e.id}"><span class="ce">${e.ic}</span>${e.n}${e.p ? `<small>${e.p}</small>` : ''}</button>`).join('');
  $('prorr').innerHTML = [[false, '⏭️', 'Não, direto pros pênaltis'], [true, '⏱️', 'Sim, prorrogação']].map(([k, e, n]) => `<button class="pill${k === !!opt.prorr ? ' sel' : ''}" data-p="${k ? 1 : 0}"><span class="ce">${e}</span>${n}</button>`).join('');
+ if ($('camE')) $('camE').innerHTML = [['m', '🖼️', 'Moldura com escudo'], ['cl', '👕', 'Clássicas (listras)']].map(([k, e, n]) => `<button class="pill${k === (opt.cam === 'cl' ? 'cl' : 'm') ? ' sel' : ''}" data-c="${k}"><span class="ce">${e}</span>${n}</button>`).join('');
  $('clima').innerHTML = CLIMAS.map(([k, e, n]) => `<button class="pill${k === (opt.clima || 'auto') ? ' sel' : ''}" data-c="${k}"><span class="ce">${e}</span>${n}</button>`).join('');
  $('dur').innerHTML = DURS.map(m => `<button class="pill${m === opt.m ? ' sel' : ''}" data-m="${m}">${m} min</button>`).join('');
  $('mCompS').textContent = TORS.length ? `${TORS.length} salva${TORS.length > 1 ? 's' : ''} · Brasileirão, Libertadores, Champions, Copa do Mundo...` : 'Carreira, Brasileirão, Copa do Brasil, Libertadores, Champions, Copa do Mundo';
@@ -213,6 +215,7 @@ $('diff').onclick = e => { const b = e.target.closest('button'); if (b) { opt.d 
 $('bolas').onclick = e => { const b = e.target.closest('button'); if (b) { opt.bola = b.dataset.b; saveOpt(); renderMenu(); } };
 $('est').onclick = e => { const b = e.target.closest('button'); if (b) { opt.est = b.dataset.e; saveOpt(); renderMenu(); } };
 $('prorr').onclick = e => { const b = e.target.closest('button'); if (b) { opt.prorr = b.dataset.p === '1'; saveOpt(); renderMenu(); } };
+if ($('camE')) $('camE').onclick = e => { const b = e.target.closest('button'); if (b) { opt.cam = b.dataset.c; saveOpt(); renderMenu(); } };
 $('clima').onclick = e => { const b = e.target.closest('button'); if (b) { opt.clima = b.dataset.c; saveOpt(); renderMenu(); } };
 $('dur').onclick = e => { const b = e.target.closest('button'); if (b) { opt.m = +b.dataset.m; saveOpt(); renderMenu(); } };
 for (const k of ['p1', 'p2']) {
@@ -324,7 +327,7 @@ const cjUid = () => Date.now().toString(36) + Math.random().toString(36).slice(2
 function cjGuarda() { if (!CJ || !CJ.time) return; CJ.uid = CJ.uid || cjUid(); const L = cjsLe().filter(x => x.uid !== CJ.uid); L.unshift(CJ); LS.set('ita-cjs', L.slice(0, 12)); }
 function cjOutrasHTML() { const L = cjsLe().filter(x => x.time && TB[x.time]); if (!L.length) return '';
  return `<span class="l">👥 Minhas outras carreiras</span>` + L.map(x => `<div class="cjpr cjout"><img src="${rostoURL(x.look, 48)}" alt=""><span><b>${esc(x.nome)}</b><small>${shield(TB[x.time], 'sm')} ${esc(TB[x.time].n)} · força ${x.ovr} · temporada ${x.temp}</small></span><button class="opb" data-a="troca" data-u="${x.uid}">Jogar</button><button class="opb" data-a="apaga" data-u="${x.uid}">${CJAPAGA === x.uid ? 'Apagar?' : '🗑️'}</button></div>`).join(''); }
-let CJAPAGA = null;
+let CJAPAGA = null, CJTAB = 'tmp';
 
 /* ---------- carreira: copas, seleção, salário, loja e rival ---------- */
 const COPA_NAC = { c: 'Copa do Brasil', esp: 'Copa do Rei', ing: 'Copa da Inglaterra', fra: 'Copa da França', ita: 'Copa da Itália', ale: 'Copa da Alemanha' };
@@ -409,18 +412,23 @@ function openCj() {
  if (CJ.conv && CJ.conv.nova && TB[CJ.sel || 'bra']) { CJ.conv.nova = false; cjSalva(); const sl = CJ.sel || 'bra'; cjApresenta(sl, `Convocado! ${CJ.nome} vai defender a seleção! ${TB[sl].n}!`, `convocado para a Seleção: ${TB[sl].n}`, '🌍 CONVOCADO! 🌍'); return; }
  const PX = cjProx(), RV = cjRival(), CP = cjCopas();
  const LGc = cjLiga(), t = TB[CJ.time], ns = CJ.notas || [], med = ns.length ? (ns.reduce((x, y) => x + y, 0) / ns.length).toFixed(1).replace('.', ',') : '–';
- $('cjB').innerHTML = `<div class="cjl"><div class="cjc" style="--c1:${t.c1};--c2:${t.c2}"><span class="cjo">${CJ.ovr}</span><span class="cjp">${esc(CJ.pos)}</span><img src="${rostoURL(CJ.look, 120)}" alt=""><b>${esc(CJ.nome)}</b><small>${shield(t)} ${esc(t.n)} · ${CJ.n}</small></div>
-  <button class="go" data-a="jogar">Jogar: ${esc(TB[PX.me].a)} x ${esc(TB[PX.adv].a)} ▶</button><small class="cjrod">${esc(PX.rot)}${LGc && PX.tipo === 'liga' ? (() => { const ps = ligaPos(LGc, CJ.time); return ps && LGc.rod ? ` · você está em ${ps.pos}º` : ''; })() : ''}</small></div>
-  <div class="cjr"><div class="cjst"><div><b>${CJ.temp}</b><small>Temporada</small></div><div><b>${LGc ? LGc.rod + '/' + LGc.cal.length : CJ.jt + '/10'}</b><small>${LGc ? 'Rodada' : 'Jogos'}</small></div><div><b>${CJ.gols}</b><small>Gols</small></div><div><b>${CJ.ass}</b><small>Assist.</small></div><div><b>${med}</b><small>Nota média</small></div><div><b>${fmtM(CJ.din || 0)}</b><small>💰 Moedas</small></div></div>
+ const props = (CJ.props || []).filter(id => TB[id]), ab = CJTAB, tabB = (k, ic, n, badge) => `<button class="${ab === k ? 'sel' : ''}" data-a="tab" data-t="${k}">${ic} ${n}${badge ? `<em>${badge}</em>` : ''}</button>`;
+ const posLiga = LGc && PX.tipo === 'liga' ? (() => { const ps = ligaPos(LGc, CJ.time); return ps && LGc.rod ? `${ps.pos}º lugar` : ''; })() : '';
+ let corpo = '';
+ if (ab === 'tmp') corpo = `<div class="cjst"><div><b>${CJ.temp}</b><small>Temporada</small></div><div><b>${LGc ? LGc.rod + '/' + LGc.cal.length : CJ.jt + '/10'}</b><small>${LGc ? 'Rodada' : 'Jogos'}</small></div><div><b>${CJ.gt || 0}</b><small>⚽ Gols</small></div><div><b>${CJ.ass}</b><small>🎯 Assist.</small></div><div><b>${med}</b><small>⭐ Nota média</small></div></div>
   ${RV ? `<div class="cjart"><span>🥇 Artilharia</span><b>${esc(CJ.nome)} ${CJ.gt}</b><i><u style="width:${Math.round(100 * CJ.gt / Math.max(1, CJ.gt + RV.g))}%"></u></i><b>${RV.g} ${esc(RV.nome)}</b><small>${shield(TB[RV.time], 'sm')}</small></div>` : ''}
-  ${CP.length ? `<div class="cjcopas">${CP.map(C => `<div class="${C.camp ? 'camp' : !C.vivo ? 'fora' : ''}">${C.ic} <b>${esc(C.nome)}</b><small>${C.camp ? '🏆 Campeão!' : !C.vivo ? '❌ Eliminado' : FASES[C.fase] + (LGc ? ` · rodada ${C.rods[C.fase]}` : '')}</small></div>`).join('')}</div>` : ''}
-  ${CJ.selJ ? `<p class="hint">🌍 Seleção ${esc((TB[CJ.sel || 'bra'] || {}).n || '')}: ${CJ.selJ} jogo(s), ${CJ.selG || 0} gol(s)</p>` : ''}
-  <span class="l">📩 Propostas</span>${(CJ.props || []).length ? CJ.props.filter(id => TB[id]).map(id => `<div class="cjpr">${shield(TB[id])}<span><b>${esc(TB[id].n)}</b><small>Força do time ${TB[id].r}${(() => { const L = ligaKey(id) && ligaDe(ligaKey(id), [id]), ps = L && ligaPos(L, id); return ps && L.rod ? ` · ${ps.pos}º ${esc(naLiga(L.nome))} (${ps.p} pts)` : L ? ` · joga ${/^Campeonato/.test(L.nome) ? 'o' : 'a'} ${esc(L.nome)}` : ''; })()}</small></span><button class="opb" data-a="aceita" data-id="${id}">Aceitar</button><button class="opb" data-a="recusa" data-id="${id}">Não</button></div>`).join('') : '<p class="hint">Jogue bem (nota 7 ou mais) para os times maiores quererem você!</p>'}
-  ${LGc ? `<span class="l">📊 ${esc(LGc.nome)}</span>${tabelaHTML({ my: CJ.time }, { tabs: { '': LGc.tab } }, '', (i, n) => i === 0 ? 'g4' : i < 4 ? 'g6' : i >= n - 4 ? 'z4' : '')}<p class="hint">Verde: campeão · Verde claro: os 4 primeiros · Vermelho: os 4 últimos</p>` : ''}
-  ${(CJ.hist || []).length ? `<span class="l">📜 Temporadas</span>${CJ.hist.slice().reverse().map(h => `<div class="ajg">Temporada ${h.temp}: ${TB[h.time] ? esc(TB[h.time].n) : '?'} · <b>${h.gols} gols</b>${h.pos ? ` · ${h.pos === 1 ? '🏆 campeão' : h.pos + 'º lugar'}${h.liga ? ' ' + esc(naLiga(h.liga)) : ''}` : ''}${h.ouro ? ' 🌟 Bola de Ouro' : ''}</div>`).join('')}` : ''}
-  <span class="l">🎉 Comemoração de gol</span><div class="tabs cjpos">${CELJ().map(([k, ic, n]) => `<button class="${CJ.cel === k ? 'sel' : ''}" data-a="cel" data-c="${k}">${ic} ${n}</button>`).join('')}</div>
-  ${cjLojaHTML()}${(CJ.itens || []).some(k => CJCOISAS.find(x => x[0] === k)) ? `<div class="cjcoisas">${CJCOISAS.filter(x => CJ.itens.includes(x[0])).map(x => `<span title="${x[2]}">${x[1]}</span>`).join('')}</div>` : ''}
-  ${cjOutrasHTML()}<button class="opb cjzera" data-a="zera">➕ Começar outra carreira</button></div>`;
+  ${CP.length ? `<span class="l">🏆 Copas</span><div class="cjcopas">${CP.map(C => `<div class="${C.camp ? 'camp' : !C.vivo ? 'fora' : ''}">${C.ic} <b>${esc(C.nome)}</b><small>${C.camp ? '🏆 Campeão!' : !C.vivo ? '❌ Eliminado' : FASES[C.fase] + (LGc ? ` · rodada ${C.rods[C.fase]}` : '')}</small></div>`).join('')}</div>` : ''}
+  ${CJ.selJ ? `<div class="cjart"><span>🌍 Seleção ${esc((TB[CJ.sel || 'bra'] || {}).n || '')}</span><b>${CJ.selJ} jogo(s) · ${CJ.selG || 0} gol(s)</b></div>` : ''}
+  <span class="l">📩 Propostas${props.length ? ` (${props.length})` : ''}</span>${props.length ? props.map(id => `<div class="cjpr">${shield(TB[id])}<span><b>${esc(TB[id].n)}</b><small>Força do time ${TB[id].r} · salário ${fmtM(salDe(id))} 🪙${(() => { const L = ligaKey(id) && ligaDe(ligaKey(id), [id]), ps = L && ligaPos(L, id); return ps && L.rod ? ` · ${ps.pos}º ${esc(naLiga(L.nome))}` : L ? ` · joga ${/^Campeonato/.test(L.nome) ? 'o' : 'a'} ${esc(L.nome)}` : ''; })()}</small></span><button class="opb" data-a="aceita" data-id="${id}">✍️ Aceitar</button><button class="opb" data-a="recusa" data-id="${id}">Não</button></div>`).join('') : '<p class="hint">Jogue bem (nota 7 ou mais) para os times maiores quererem você!</p>'}`;
+ else if (ab === 'tab') corpo = LGc ? `${tabelaHTML({ my: CJ.time }, { tabs: { '': LGc.tab } }, '', (i, n) => i === 0 ? 'g4' : i < 4 ? 'g6' : i >= n - 4 ? 'z4' : '')}<p class="hint">Verde: campeão · Verde claro: os 4 primeiros · Vermelho: os 4 últimos</p>` : '<p class="hint">Este time ainda não joga uma liga com tabela.</p>';
+ else if (ab === 'loja') corpo = `${cjLojaHTML()}${(CJ.itens || []).some(k => CJCOISAS.find(x => x[0] === k)) ? `<div class="cjcoisas">${CJCOISAS.filter(x => CJ.itens.includes(x[0])).map(x => `<span title="${x[2]}">${x[1]}</span>`).join('')}</div>` : ''}
+  <span class="l">🎉 Comemoração de gol</span><div class="tabs cjpos">${CELJ().map(([k, ic, n]) => `<button class="${CJ.cel === k ? 'sel' : ''}" data-a="cel" data-c="${k}">${ic} ${n}</button>`).join('')}</div>`;
+ else corpo = `${(CJ.hist || []).length ? `<span class="l">📜 Temporadas</span>${CJ.hist.slice().reverse().map(h => `<div class="ajg">Temporada ${h.temp}: ${TB[h.time] ? esc(TB[h.time].n) : '?'} · <b>${h.gols} gols</b>${h.pos ? ` · ${h.pos === 1 ? '🏆 campeão' : h.pos + 'º lugar'}${h.liga ? ' ' + esc(naLiga(h.liga)) : ''}` : ''}${h.ouro ? ' 🌟 Bola de Ouro' : ''}</div>`).join('')}` : '<p class="hint">Termine a primeira temporada para ver a história do craque aqui.</p>'}
+  <div class="cjtot"><div><b>${CJ.jogos || 0}</b><small>Jogos na carreira</small></div><div><b>${CJ.gols || 0}</b><small>Gols na carreira</small></div><div><b>${(CJ.hist || []).filter(h => h.pos === 1).length}</b><small>Ligas ganhas</small></div><div><b>${(CJ.hist || []).filter(h => h.ouro).length}</b><small>Bolas de Ouro</small></div></div>
+  ${cjOutrasHTML()}<button class="opb cjzera" data-a="zera">➕ Começar outra carreira</button>`;
+ $('cjB').innerHTML = `<div class="cjl"><div class="cjc" style="--c1:${t.c1};--c2:${t.c2}"><span class="cjo">${CJ.ovr}</span><span class="cjp">${esc(CJ.pos)}</span><span class="cjm">${fmtM(CJ.din || 0)} 🪙</span><img src="${rostoURL(CJ.look, 120)}" alt=""><b>${esc(CJ.nome)}</b><small>${shield(t)} ${esc(t.n)} · ${CJ.n}</small></div>
+  <div class="cjprox"><small>Próximo jogo</small><div class="cjvs">${shield(TB[PX.me])}<b>x</b>${shield(TB[PX.adv])}</div><small class="cjrod">${esc(PX.rot)}${posLiga ? ' · você está em ' + posLiga : ''}</small><button class="go" data-a="jogar">▶ JOGAR</button></div></div>
+  <div class="cjr"><div class="tabs cjtabs">${tabB('tmp', '🏠', 'Temporada', props.length)}${tabB('tab', '📊', 'Tabela')}${tabB('loja', '🛍️', 'Loja')}${tabB('hist', '📜', 'História')}</div>${corpo}</div>`;
  screen('cj');
 }
 function cjCriaRender() {
@@ -449,6 +457,7 @@ $('cjB').onclick = e => {
   else if (a === 'rosto') abrirEditor(CJD.look, 'Rosto do seu craque', L => { CJD.look = L; cjCriaRender(); });
   else if (a === 'clube') { CJ = { nome: CJD.nome.trim() || 'Craque', n: CJD.n, pos: CJD.pos, estilo: CJD.estilo || null, sel: CJD.sel || 'bra', cel: CJD.cel || 'danca', din: 300, look: CJD.look, ovr: 64, time: b.dataset.id, jogos: 0, gols: 0, ass: 0, temp: 1, jt: 0, gt: 0, notas: [], props: [], hist: [] }; CJ.uid = cjUid(); CJD = null; cjSalva(); ctrAbre(CJ.time, () => cjApresenta(CJ.time, `Bem-vindo, ${CJ.nome}! Sua carreira começa no ${TB[CJ.time].n}!`, `o novo craque do ${TB[CJ.time].n}`)); }
   return; }
+ if (a === 'tab') { audio(); CJTAB = b.dataset.t; openCj(); $('cjB').scrollTop = 0; return; }
  if (a === 'jogar') { const P = cjProx(); if (!P.adv || !TB[P.adv]) return; if (P.tipo === 'liga') { CJ.adv = null; cjSalva(); } startMatch(P.me, P.adv, { mode: 'cj', copa: P.tipo === 'copa' ? P.ci : null, sel: P.tipo === 'sel' ? 1 : 0 }); }
  else if (a === 'compra') { audio(); cjCompra(b.dataset.it); }
  else if (a === 'chut') { audio(); const c = b.dataset.c, it = CJCORES.find(x => x[0] === c); CJ.cores = CJ.cores || ['#111111']; if (!CJ.cores.includes(c)) { if ((CJ.din || 0) < it[2]) { speak('Falta dinheiro para essa chuteira!'); return; } CJ.din -= it[2]; CJ.cores.push(c); speak(`Chuteira ${it[1]}!`); } CJ.chut = c; cjSalva(); openCj(); }
@@ -1711,6 +1720,7 @@ async function startMatch(me, op, ctx) {
  if (!window.THREE) { screen('end'); $('eT').textContent = 'Ops!'; $('eM').textContent = 'Não consegui carregar os gráficos 3D.'; return; }
  const onl = ctx.mode === 'online', e1 = onl ? ctx.e1 || null : undefined;
  const k0 = kitFor(me); let k1 = kitFor(op, e1); if (cdist(k1.c1, k0.c1) < 150 || cdist(k1.sh, k0.sh) + cdist(k1.c1, k0.c1) < 200) k1 = awayKit(TB[op], k0); else k1.gk = '#b6ff3d';
+ for (const [k, id] of [[k0, me], [k1, op]]) { const t = TB[id] || {}; k.esc = { a: t.a, ic: t.ic, fm: t.fm, c1: t.c1 || k.c1, c2: t.c2 || k.c2, p: t.p }; }
  const r0 = applyElen(TB[me], mkRoster(TB[me])), r1 = applyElen(TB[op], mkRoster(TB[op]), e1); const cjRi = ctx.mode === 'cj' ? cjInjeta(r0) : null;
  /* os nomes da antiga opção de 2 jogadores (camisas 10 e 9) não vão mais para os times: cada time usa o próprio elenco */
  S = { st: { fin: [0, 0], alv: [0, 0], pos: [0, 0], pas: [0, 0], pac: [0, 0], fal: [0, 0], imp: [0, 0] }, ctx, me, op, k: [k0, k1], D: onl ? DIFF_ON : diffAtual(), t: 0, dur: opt.m * 60, score: [0, 0], P: [...mkTeam(r0, 0, formOf(me)), ...mkTeam(r1, 1, formOf(op))], bench: [r0.slice(TIT), r1.slice(TIT)], subs: [5, 5], sent: [0, 0],
@@ -3248,17 +3258,32 @@ function tubSilh(g, x, y, s, flip) {
  g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(-10, 2); g.quadraticCurveTo(2, 6, 13, 0); g.quadraticCurveTo(4, 2, -10, 2); g.fill();
  g.fillStyle = '#111'; g.beginPath(); g.arc(8, -2, 1.1, 0, 7); g.fill(); g.restore();
 }
-function tubarao(g, c1, c2) {
+const MOLD = () => opt.cam !== 'cl'; // camisas no estilo moldura (o padrão) ou clássicas
+// escudo genérico do time no peito: formato, cores e desenho escolhidos (nunca o escudo oficial)
+function escDraw(g, x, y, s, e) {
+ g.save(); g.translate(x, y); g.scale(s, s);
+ const path = () => { g.beginPath(); if (e.fm === 'r') g.arc(0, 0, 11, 0, 7); else if (e.fm === 'q') g.rect(-10, -11, 20, 22); else { g.moveTo(-10, -11); g.lineTo(10, -11); g.lineTo(10, 1); g.quadraticCurveTo(9, 9, 0, 13); g.quadraticCurveTo(-9, 9, -10, 1); g.closePath(); } };
+ path(); g.fillStyle = '#ffffff'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#0b1b3a'; g.stroke();
+ g.save(); g.scale(.78, .78); path(); g.clip(); g.fillStyle = e.c1; g.fillRect(-14, -14, 28, 28); g.fillStyle = e.c2; if (e.p === 'v' || e.p === 'v3') { for (let i = -12; i < 14; i += 8) g.fillRect(i, -14, 4, 28); } else g.fillRect(-14, -14, 28, 8); g.restore();
+ g.textAlign = 'center'; g.textBaseline = 'middle';
+ if (e.ic) { g.font = '13px "Segoe UI Emoji","Noto Color Emoji",sans-serif'; g.fillText(e.ic, 0, 1.5); }
+ else { const a = String(e.a || '').slice(0, 3); g.font = '900 7px Nunito,Arial Black,Arial'; g.lineWidth = 2; g.strokeStyle = lum(e.c1) > .55 ? '#ffffff' : '#0b1b3a'; g.fillStyle = lum(e.c1) > .55 ? '#0b1b3a' : '#ffffff'; g.strokeText(a, 0, 2); g.fillText(a, 0, 2); }
+ g.restore();
+}
+function moldura(g, c1, c2) {
  g.fillStyle = c2; g.fillRect(0, 0, 256, 128);
  for (const cx of [0, 128, 256]) { g.fillStyle = '#ffffff'; g.fillRect(cx - 46, 10, 92, 112); g.fillStyle = c1; g.fillRect(cx - 35, 28, 70, 86); }
  g.fillStyle = '#ffffff'; g.fillRect(0, 10, 256, 14); // faixa branca no peito, de ombro a ombro
  g.fillStyle = c2; g.fillRect(0, 0, 256, 6);
- tubSilh(g, 128 - 25, 18, 1.1, true); // tubarão no peito, do lado do coração
 }
-function shirtTex(c1, c2, pat, numCol, n) {
+function tubarao(g, c1, c2) {
+ moldura(g, c1, c2); tubSilh(g, 128 - 25, 18, 1.1, true); // tubarão no peito, do lado do coração
+}
+function shirtTex(c1, c2, pat, numCol, n, esc) {
  const [c, g] = cnv(256, 128);
  g.fillStyle = c1; g.fillRect(0, 0, 256, 128);
- switch (pat) {
+ if (esc && MOLD() && pat !== 'tub') { moldura(g, c1, c2); escDraw(g, 128 - 30, 30, 1.25, esc); } // escudo no peito, do lado do coração
+ else switch (pat) {
   case 'v': g.fillStyle = c2; for (let x = 0; x < 256; x += 32) g.fillRect(x + 16, 0, 16, 128); break;
   case 'h': g.fillStyle = c2; for (let y = 0; y < 128; y += 26) g.fillRect(0, y + 13, 256, 13); break;
   case 'v3': for (let x = 0; x < 256; x += 36) { g.fillStyle = c2; g.fillRect(x + 12, 0, 12, 128); g.fillStyle = '#fff'; g.fillRect(x + 24, 0, 5, 128); } break;
@@ -3340,7 +3365,7 @@ function mkBody(o) {
 }
 function playerMesh(p) {
  const k = S.k[p.team], d = p.d, gk = p.role === 'gk';
- return mkBody({ tex: gk ? shirtTex(k.gk, '#111', 's', '#111111', d.n) : shirtTex(k.c1, k.c2, k.p, k.t, d.n), shorts: gk ? '#151515' : k.sh, sock: gk ? '#151515' : k.c1, sleeve: gk ? k.gk : k.p === 'tub' ? k.c2 : k.c1, collar: gk ? '#111' : (cdist(k.c2, k.c1) > 60 ? k.c2 : '#ffffff'), glove: gk ? '#f4f4f4' : null, boot: d.boot || undefined, skin: d.skin, alt: altura(d), hair: d.hair, look: d.look, lbl: d.lbl, seed: d.n, cap: d.cap, capC: capCor(k.c1) });
+ return mkBody({ tex: gk ? shirtTex(k.gk, '#111', 's', '#111111', d.n, k.esc) : shirtTex(k.c1, k.c2, k.p, k.t, d.n, k.esc), shorts: gk ? '#151515' : k.sh, sock: gk ? '#151515' : k.c1, sleeve: gk ? k.gk : kitMold(k) ? k.c2 : k.c1, collar: gk ? '#111' : (cdist(k.c2, k.c1) > 60 ? k.c2 : '#ffffff'), glove: gk ? '#f4f4f4' : null, boot: d.boot || undefined, skin: d.skin, alt: altura(d), hair: d.hair, look: d.look, lbl: d.lbl, seed: d.n, cap: d.cap, capC: capCor(k.c1) });
 }
 // altura de cada jogador (1,70 m a 1,95 m): sempre a mesma para o mesmo jogador; goleiros e zagueiros tendem a ser mais altos
 function altura(d) { if (d.look && d.look.alt) return cl(d.look.alt / 181, .92, 1.12); let h = 7; for (const ch of String(d.nome || '') + '#' + d.n + (d.pos || '')) h = Math.imul(h ^ ch.charCodeAt(0), 0x5bd1e995) >>> 0; h ^= h >>> 15; h = Math.imul(h, 0x27d4eb2d) >>> 0; h = (h ^ h >>> 13) >>> 0; const r = h / 4294967296, ps = String(d.pos || ''), b = d.role === 'gk' ? .05 : /^ZAG|Zagueiro/.test(ps) ? .03 : /^(PE|PD|MEI)$|Ponta|Meia/.test(ps) ? -.015 : 0; return cl(.94 + r * .11 + b, .94, 1.08); }
@@ -3459,8 +3484,8 @@ function cerRoster(id) {
 }
 function cerBody(id, d) {
  const k = S && id === S.me ? S.k[0] : S && id === S.op ? S.k[1] : kitFor(id);
- if (d.role === 'gk' && k.gk) return mkBody({ tex: shirtTex(k.gk, '#111', 's', '#111111', d.n), shorts: '#151515', sock: '#151515', sleeve: k.gk, collar: '#111', skin: d.skin, alt: altura(d), hair: d.hair, look: d.look, lbl: d.lbl, seed: d.n, cap: d.cap, capC: capCor(k.gk) });
- return mkBody({ tex: shirtTex(k.c1, k.c2, k.p, k.t, d.n), shorts: k.sh, sock: k.c1, sleeve: k.p === 'tub' ? k.c2 : k.c1, collar: cdist(k.c2, k.c1) > 60 ? k.c2 : '#ffffff', boot: d.boot || undefined, skin: d.skin, alt: altura(d), hair: d.hair, look: d.look, lbl: d.lbl, seed: d.n, cap: d.cap, capC: capCor(k.c1) });
+ if (d.role === 'gk' && k.gk) return mkBody({ tex: shirtTex(k.gk, '#111', 's', '#111111', d.n, k.esc), shorts: '#151515', sock: '#151515', sleeve: k.gk, collar: '#111', skin: d.skin, alt: altura(d), hair: d.hair, look: d.look, lbl: d.lbl, seed: d.n, cap: d.cap, capC: capCor(k.gk) });
+ return mkBody({ tex: shirtTex(k.c1, k.c2, k.p, k.t, d.n, k.esc), shorts: k.sh, sock: k.c1, sleeve: kitMold(k) ? k.c2 : k.c1, collar: cdist(k.c2, k.c1) > 60 ? k.c2 : '#ffffff', boot: d.boot || undefined, skin: d.skin, alt: altura(d), hair: d.hair, look: d.look, lbl: d.lbl, seed: d.n, cap: d.cap, capC: capCor(k.c1) });
 }
 function numTex(n, col) { const [c, g] = cnv(256, 128); g.fillStyle = col; g.fillRect(0, 0, 256, 128); g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(0, 100, 256, 28); g.font = '900 96px Nunito,Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(0,0,0,.25)'; g.fillText(n, 132, 62); g.fillStyle = '#fff'; g.fillText(n, 128, 58); return new THREE.CanvasTexture(c); }
 function emojiSprite(e) { const [c, g] = cnv(128, 128); g.font = '96px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e, 64, 70); const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthWrite: false })); s.scale.set(13, 13, 1); return s; }
@@ -3624,7 +3649,7 @@ let PREM = null;
 function camisaMesh(d) {
  const k = S.k[0], [c, g] = cnv(256, 300), txt = cdist(k.c1, '#ffffff') < 160 ? '#111111' : '#ffffff';
  g.fillStyle = k.c1; g.beginPath(); g.moveTo(84, 18); g.lineTo(28, 44); g.lineTo(4, 112); g.lineTo(46, 128); g.lineTo(62, 96); g.lineTo(62, 292); g.lineTo(194, 292); g.lineTo(194, 96); g.lineTo(210, 128); g.lineTo(252, 112); g.lineTo(228, 44); g.lineTo(172, 18); g.quadraticCurveTo(128, 62, 84, 18); g.closePath(); g.fill();
- g.save(); g.clip(); g.fillStyle = k.c2; if (k.p === 'tub') { g.fillRect(0, 0, 256, 300); g.fillStyle = '#fff'; g.fillRect(52, 40, 152, 252); g.fillStyle = k.c1; g.fillRect(74, 76, 108, 206); tubSilh(g, 154, 60, 1.7, true); } else { if (k.p === 'listras' || k.p === 'v' || k.p === 'v3') { for (let x = 70; x < 200; x += 44) g.fillRect(x, 0, 18, 300); } g.fillRect(0, 286, 256, 14); } g.restore();
+ g.save(); g.clip(); g.fillStyle = k.c2; if (kitMold(k)) { g.fillRect(0, 0, 256, 300); g.fillStyle = '#fff'; g.fillRect(52, 40, 152, 252); g.fillStyle = k.c1; g.fillRect(74, 76, 108, 206); if (k.p === 'tub') tubSilh(g, 154, 60, 1.7, true); else escDraw(g, 156, 64, 1.9, k.esc); } else { if (k.p === 'listras' || k.p === 'v' || k.p === 'v3') { for (let x = 70; x < 200; x += 44) g.fillRect(x, 0, 18, 300); } g.fillRect(0, 286, 256, 14); } g.restore();
  g.strokeStyle = k.c2; g.lineWidth = 8; g.beginPath(); g.moveTo(86, 20); g.quadraticCurveTo(128, 60, 170, 20); g.stroke();
  g.fillStyle = txt; g.textAlign = 'center'; g.font = '900 30px Nunito,Arial'; g.fillText(String(nomeD(d) || '').toUpperCase().split(' ').pop().slice(0, 11), 128, 120);
  g.font = '900 120px Nunito,Arial'; g.fillText(String(d.n || 10), 128, 240);
