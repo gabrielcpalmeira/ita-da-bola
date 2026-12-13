@@ -627,6 +627,20 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
 .repq{display:flex;gap:10px;align-items:center}.repm{font-size:40px}.repq small{display:block;opacity:.8;font-size:12px}.repq b{font-size:18px}
 .repa{display:flex;flex-direction:column;gap:6px}.repa button{border:0;border-radius:12px;padding:9px 12px;background:#ffffff14;color:#fff;font:700 14.5px Nunito,sans-serif;text-align:left;display:flex;gap:8px;align-items:center}.repa button span{font-size:22px}.repr{margin:0;text-align:center;font-size:16px}
 @media (max-height:430px){.jcor{grid-template-columns:1fr 1fr}.jorp h1{font-size:21px}.jcab{font-size:24px}}
+
+#pkb{position:fixed;inset:0;z-index:70;background:#000c;display:flex;align-items:center;justify-content:center;padding:8px}
+.pkbw{max-width:880px;width:100%;max-height:100%;background:#14223d;border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:8px;box-shadow:0 6px 30px #000a}
+.pkbh{text-align:center}.pkbh b{display:block;font-size:19px}.pkbh small{opacity:.8}
+.pkbg{display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:6px;overflow-y:auto;min-height:0}
+.pkbg button{position:relative;border:0;border-radius:12px;padding:6px 4px;background:#ffffff12;color:#fff;font-family:Nunito,sans-serif;display:flex;flex-direction:column;align-items:center;gap:1px}
+.pkbg button img{width:46px;height:46px;border-radius:50%;background:#ffffff18}.pkbg button b{font-size:12.5px;line-height:1.1;text-align:center}.pkbg button small{font-size:10.5px;opacity:.75}.pkbg button span{font-size:11.5px;color:#ffe27a;font-weight:800}
+.pkbg button.sel{background:#2f7d3a;box-shadow:inset 0 0 0 2px #7dff8e}.pkbn{position:absolute;top:4px;left:6px;font-style:normal;font-weight:900;font-size:18px;color:#7dff8e}
+.pkbb{display:flex;gap:8px;justify-content:center}.pkbb button:disabled{opacity:.5}
+.cjrod{display:block;text-align:center;opacity:.85;margin-top:4px}.cjout img{width:34px;height:34px;border-radius:50%;background:#ffffff18}
+
+.cjats{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:2px 0 4px}.cjats div{background:#ffffff10;border-radius:8px;padding:3px 5px;font-size:11px}.cjats div.up{background:#2f7d3a66;box-shadow:inset 0 0 0 1px #7dff8e}
+.cjats small{display:block;opacity:.8}.cjats i{display:block;height:5px;background:#ffffff22;border-radius:3px;overflow:hidden;margin:2px 0}.cjats i b{display:block;height:100%;background:#ffd34d}.cjats span{font-weight:900}
+.cjnbig{min-width:46px;font-size:17px!important}
 </style>
 </head>
 <body>
@@ -652,6 +666,7 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
  <button id="treC"><span>🧤🥅</span><span><b>Desafio do goleiro</b><small>Você é o goleiro: defenda 10 pênaltis!</small></span></button>
  <button id="treX" class="opb">Voltar</button></div></div>
 <div id="coachBar"><button data-e="👏">👏</button><button data-e="🔥">🔥</button><button data-e="💪">💪</button><button data-e="⚽">⚽</button><button data-e="😱">😱</button><button data-e="🙌">🙌</button><button data-e="😤">😤</button><button data-e="❤️">❤️</button></div><div id="coachPop"></div>
+<div id="pkb" class="hidden"><div class="pkbw"><div class="pkbh"><b id="pkbT"></b><small id="pkbS"></small></div><div class="pkbg" id="pkbG"></div><div class="pkbb"><button id="pkbAuto" class="opb">🤖 Automático</button><button id="pkbOk" class="pzx ok">Pronto</button></div></div></div>
 <div id="cer" class="hidden"><div id="cerT"></div><div id="cerS"></div><button id="cerSkip">Continuar ▶</button></div>
 <button class="ib hidden" id="bPause" aria-label="Pausar">⏸</button>
 <button class="ib hidden" id="bMute" aria-label="Som">🔊</button>
