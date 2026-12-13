@@ -677,7 +677,7 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
 .prB{width:min(560px,100%);max-height:100%;overflow:auto;background:linear-gradient(#202b48,#0b1120);border:2px solid var(--gold);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:8px}
 .prH{display:flex;align-items:center}.prH b{font:20px 'Lilita One',Impact,sans-serif;flex:1}.prH button{border:0;background:#ffffff22;color:#fff;border-radius:50%;width:40px;height:40px;font-size:18px}
 #prMsg{margin:0;font-size:14px}#prTx{width:100%;height:110px;border-radius:12px;border:2px solid #ffffff40;background:#050a16;color:#cfe0ff;font:12px monospace;padding:8px;resize:none;word-break:break-all}
-.prA{display:flex;gap:8px;flex-wrap:wrap}.prA .go{margin:0}.prA .hidden{display:none}
+.prA{display:flex;gap:8px;flex-wrap:wrap}#prog.soArq #prTx,#prog.soArq #prOk{display:none}#prog.soArq #prArq{flex:1;min-height:64px;font-size:20px}.prA .go{margin:0}.prA .hidden{display:none}
 body.simples #b1,body.simples #sk{display:none!important}
 #menu .modes.big{grid-template-columns:1.25fr 1fr 1fr;grid-template-rows:1fr 1fr}
 #menu .modes.big #mAmis{grid-row:span 2}
@@ -703,7 +703,7 @@ body:not(.playing) #escP{display:none}
 <canvas id="c"></canvas><div id="vig"></div><canvas id="ov"></canvas>
 <div id="so" class="hidden"></div>
 <div id="msg" class="hidden"><div id="msgT"></div><div id="msgS"></div></div>
-<div id="fade"></div><div id="escEsc" class="hidden"><div class="prB"><div class="prH"><b>🏫 Escolinha: escolha a aula</b><button id="escX" aria-label="Fechar">✕</button></div><div class="escAs"><button class="mode" id="escA1"><span class="ic">⚽</span><span><b>Aula 1: o básico</b><small id="escA1s"></small></span></button><button class="mode" id="escA2"><span class="ic">🌀</span><span><b>Aula 2: dribles</b><small id="escA2s"></small></span></button></div></div></div><div id="prog" class="hidden"><div class="prB"><div class="prH"><b id="prT"></b><button id="prX" aria-label="Fechar">✕</button></div><p id="prMsg"></p><textarea id="prTx" spellcheck="false" autocomplete="off"></textarea><div class="prA"><button class="go" id="prCop">📋 Copiar código</button><button class="go" id="prShr">📤 Enviar</button><button class="go" id="prOk">📥 Recuperar</button></div></div></div><div id="decTag" class="hidden"></div><div id="escP" class="hidden"></div><button id="escAj" class="hidden">❓ Ajuda: me mostra!</button>
+<div id="fade"></div><div id="escEsc" class="hidden"><div class="prB"><div class="prH"><b>🏫 Escolinha: escolha a aula</b><button id="escX" aria-label="Fechar">✕</button></div><div class="escAs"><button class="mode" id="escA1"><span class="ic">⚽</span><span><b>Aula 1: o básico</b><small id="escA1s"></small></span></button><button class="mode" id="escA2"><span class="ic">🌀</span><span><b>Aula 2: dribles</b><small id="escA2s"></small></span></button></div></div></div><div id="prog" class="hidden"><div class="prB"><div class="prH"><b id="prT"></b><button id="prX" aria-label="Fechar">✕</button></div><p id="prMsg"></p><textarea id="prTx" spellcheck="false" autocomplete="off"></textarea><div class="prA"><button class="go" id="prCop">📋 Copiar código</button><button class="go" id="prShr">📤 Enviar</button><button class="go" id="prArq">📂 Escolher arquivo do celular</button><button class="go" id="prOk">📥 Recuperar</button></div></div></div><div id="decTag" class="hidden"></div><div id="escP" class="hidden"></div><button id="escAj" class="hidden">❓ Ajuda: me mostra!</button>
 <div id="rpl" class="hidden"><b>⏪ REPLAY</b><span>toque para pular</span></div>
 <div id="card" class="hidden"><div class="cd2" id="cardC"></div><div><b id="cardT"></b><span id="cardS"></span></div></div>
 <div id="hud" class="hidden"><div class="board">
@@ -837,7 +837,7 @@ body:not(.playing) #escP{display:none}
   <div class="row" id="clima"></div>
   <span class="l">Comemoração do gol</span>
   <div class="row" id="celF"></div>
-  <span class="l">Meu progresso (moedas, times, figurinhas e troféus)</span>
+  <span class="l">Meu progresso (moedas, times, figurinhas e troféus) — no app ele já é salvo sozinho em Documentos › ItaFC27</span>
   <div class="row"><button class="pill" id="opSalv"><span class="ce">💾</span>Salvar meu progresso</button><button class="pill" id="opRec"><span class="ce">📥</span>Recuperar progresso</button></div>
   <button class="pill" id="opTut" style="margin-top:10px;align-self:flex-start">🎓 Ver o tutorial de novo</button>
   <p class="help"><b>Ataque:</b> TOCAR (passe curto), PASSE FUNDO (lança na frente do companheiro), CHUTAR (segure para mais força), ELÁSTICO, e os botões pequenos EFEITO, CAVADINHA e CHAPÉU. O jogador corre sozinho quando você empurra o joystick até o fim. <b>Defesa:</b> PRESSIONAR (segure para caçar a bola), CARRINHO (por trás é falta!) e TROCAR. Depois do gol, escolha a comemoração na tela. Ajuste tudo em Controles.<br>No computador: setas/WASD, ESPAÇO chuta, X toca, V passe fundo, C elástico/carrinho, Q efeito, E cavadinha, R chapéu, P pausa.</p>

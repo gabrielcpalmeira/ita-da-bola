@@ -1,6 +1,9 @@
 'use strict';
 (() => {
 const $ = id => document.getElementById(id);
+// app Android: se este celular está sem progresso (instalação nova ou dados limpos), tenta o arquivo interno salvo pelo app
+const NATIVO = window.ItaSave || null; let ITA_NOVO = false;
+if (NATIVO) try { if (!Object.keys(localStorage).some(k => k.startsWith('ita'))) { const t = NATIVO.lerInterno(), o = t && JSON.parse(t); if (o && o.app === 'ItaFC27' && o.d) { for (const k in o.d) if (k.startsWith('ita')) localStorage.setItem(k, o.d[k]); } else ITA_NOVO = true; } } catch (e) {}
 const TESTE = { k: 1 }; // velocidade do teste automático (1 = normal)
 const rnd = (a, b) => a + Math.random() * (b - a), cl = (v, a, b) => v < a ? a : v > b ? b : v, hyp = Math.hypot;
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -242,13 +245,22 @@ async function zipa(txt, dir) { const cs = dir ? new CompressionStream('gzip') :
 async function progCodigo() { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('ita') && !PROG_FORA.includes(k)) o[k] = localStorage.getItem(k); } const j = JSON.stringify(o);
  if (window.CompressionStream) try { return 'ITAFC27z:' + b64(await zipa(new TextEncoder().encode(j), 1)); } catch (e) {} return 'ITAFC27:' + b64(new TextEncoder().encode(j)); }
 async function progLer(c) { c = (c || '').trim().replace(/\s+/g, ''); try { let j; if (c.startsWith('ITAFC27z:')) j = new TextDecoder().decode(await zipa(unb64(c.slice(9)), 0)); else if (c.startsWith('ITAFC27:')) j = new TextDecoder().decode(unb64(c.slice(8))); else return null; const o = JSON.parse(j); return o && typeof o === 'object' && Object.keys(o).some(k => k.startsWith('ita')) ? o : null; } catch (e) { return null; } }
+// salva sozinho em arquivo (app Android) sempre que o progresso muda; confere a cada 20 s
+function progJSON() { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('ita') && !PROG_FORA.includes(k)) o[k] = localStorage.getItem(k); } return o; }
+let progUlt = ''; function progAuto() { if (!NATIVO || ITA_NOVO) return; /* instalação nova: só salva depois de decidir se recupera o antigo */ try { const d = progJSON(), j = JSON.stringify(d); if (j === progUlt || j.length < 30) return; progUlt = j; NATIVO.salvar(JSON.stringify({ app: 'ItaFC27', t: Date.now(), d })); } catch (e) {} }
+if (NATIVO) { setTimeout(progAuto, 4000); setInterval(progAuto, 20000); addEventListener('visibilitychange', () => { if (document.hidden) progAuto(); }); }
+window.itaRecuperou = t => { let o = null; try { o = JSON.parse(t); } catch (e) {} if (!o || o.app !== 'ItaFC27' || !o.d) { $('prog').classList.remove('hidden'); $('prMsg').textContent = '❌ Esse arquivo não é um progresso do Ita FC27. Procure o arquivo ' + (NATIVO ? NATIVO.onde() : '') + '.'; return; }
+ const dt = new Date(o.t || 0).toLocaleDateString('pt-BR'); if (!ITA_NOVO && !confirm(`Trocar o progresso deste celular pelo do arquivo (salvo em ${dt})?`)) return;
+ for (const k of Object.keys(localStorage)) if (k.startsWith('ita') && !PROG_FORA.includes(k)) localStorage.removeItem(k); for (const k in o.d) if (k.startsWith('ita')) localStorage.setItem(k, o.d[k]); progUlt = ''; location.reload(); };
 async function progAbrir(modo) {
  $('prog').classList.remove('hidden'); $('prT').textContent = modo === 's' ? '💾 Salvar meu progresso' : '📥 Recuperar progresso';
  $('prTx').value = modo === 's' ? 'Gerando…' : ''; $('prTx').readOnly = modo === 's'; $('prMsg').textContent = modo === 's' ? 'Copie este código e guarde (no WhatsApp, e-mail ou bloco de notas). Ele traz de volta moedas, times, figurinhas e troféus (os vídeos do álbum de golaços não vão junto).' : 'Cole aqui o código que você guardou. O progresso atual deste celular será trocado por ele.';
- $('prCop').classList.toggle('hidden', modo !== 's'); $('prShr').classList.toggle('hidden', modo !== 's' || !navigator.share); $('prOk').classList.toggle('hidden', modo === 's');
+ $('prCop').classList.toggle('hidden', modo !== 's'); $('prArq').classList.toggle('hidden', modo === 's' || !NATIVO); $('prShr').classList.toggle('hidden', modo !== 's' || !navigator.share); $('prOk').classList.toggle('hidden', modo === 's');
  if (modo === 's') $('prTx').value = await progCodigo();
 }
-$('opSalv').onclick = () => progAbrir('s'); $('opRec').onclick = () => progAbrir('r'); $('prX').onclick = () => $('prog').classList.add('hidden');
+$('prArq').onclick = () => NATIVO && NATIVO.escolher();
+if (ITA_NOVO) setTimeout(() => { if ($('menu').classList.contains('hidden')) return; progAbrir('r'); $('prog').classList.add('soArq'); $('prArq').innerHTML = '📂 Recuperar meu jogo'; $('prT').textContent = '👋 Já jogou antes?'; $('prMsg').textContent = 'Toque em Recuperar meu jogo e depois toque no arquivo progresso-ita-fc27. Se é a primeira vez que joga, é só fechar no ✕.'; }, 2500);
+$('opSalv').onclick = () => progAbrir('s'); $('opRec').onclick = () => progAbrir('r'); $('prX').onclick = () => { $('prog').classList.add('hidden'); $('prog').classList.remove('soArq'); $('prArq').innerHTML = '📂 Escolher arquivo do celular'; if (ITA_NOVO) { ITA_NOVO = false; setTimeout(progAuto, 3000); } };
 $('prCop').onclick = async () => { const t = $('prTx'); let ok = false; try { await navigator.clipboard.writeText(t.value); ok = true; } catch (e) { t.select(); try { ok = document.execCommand('copy'); } catch (_) {} } $('prMsg').textContent = ok ? '✅ Código copiado! Agora cole no WhatsApp ou num bloco de notas para guardar.' : 'Segure o dedo no código e escolha Copiar.'; };
 $('prShr').onclick = () => { try { navigator.share({ title: 'Progresso Ita FC27', text: $('prTx').value }); } catch (e) {} };
 $('prOk').onclick = async () => { const o = await progLer($('prTx').value); if (!o) { $('prMsg').textContent = '❌ Esse código não é válido. Confira se copiou ele inteiro.'; return; } if (!confirm('Trocar o progresso deste celular pelo do código?')) return; for (const k of Object.keys(localStorage)) if (k.startsWith('ita') && !PROG_FORA.includes(k)) localStorage.removeItem(k); for (const k in o) if (k.startsWith('ita')) localStorage.setItem(k, o[k]); location.reload(); };
@@ -3642,7 +3654,8 @@ function gqSombra(on) { if (R.shadowMap.enabled === on) return; R.shadowMap.enab
 function gqTick(dt) {
  if ((opt.gq || 'auto') !== 'auto' || !S || S.ph !== 'play' || paused || document.hidden) { GQ.n = GQ.t = 0; return; }
  GQ.n++; GQ.t += dt; if (GQ.t < 5) return; const fps = GQ.n / GQ.t; GQ.n = GQ.t = 0; const nv = LS.get('ita-gqa', 0);
- if (fps < 38 && nv < 2) { const k = nv + 1; LS.set('ita-gqa', k); if (k === 1) { R.setPixelRatio(1); resize3D(); } else gqSombra(false); }
+ GQ.ruim = fps < 32 ? (GQ.ruim || 0) + 1 : 0; /* só alivia se ficar lento 10 s seguidos */
+ if (GQ.ruim >= 2 && nv < 2) { GQ.ruim = 0; const k = nv + 1; LS.set('ita-gqa', k); if (k === 1) { R.setPixelRatio(1); resize3D(); } else gqSombra(false); }
 }
 function resize3D() { if (!R) return; const w = innerWidth, h = innerHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); const o = $('ov'), d = Math.min(2, devicePixelRatio || 1); o.width = w * d; o.height = h * d; }
 // pênalti visto de trás do batedor
@@ -4182,7 +4195,7 @@ function sync(dt, now) {
   if (U.bandeirao) { const B = U.bandeirao, P = B.m.geometry.attributes.position, A = P.array; for (let i = 0; i < A.length; i += 3) A[i + 2] = Math.sin(B.p0[i] * .022 + now * 3.6) * (5 + 9 * crowdEx); P.needsUpdate = true; }
   if (SD && SD.ledB && U.boards) { const o = (now / 1000 * .06) % 1; for (const t of U.boards) t.offset.x = o; }
   if (S.classico === undefined) { const fin = !NET.on && S.ctx && typeof S.ctx.final === 'string' ? S.ctx.final : ''; S.classico = NET.on || S.treino || (S.ctx && S.ctx.mode === 'album') ? '' : classicoDe(S.me, S.op) || fin; if (fin) { $('decTag').textContent = '🏆 ' + fin.toUpperCase(); $('decTag').classList.remove('hidden'); setTimeout(() => { if (S && run) { setMsg('🏆 ' + fin.toUpperCase() + '!', 3.4, 'Jogo decisivo! Estádio lotado, valendo a taça!'); speak('É decisão! ' + fin + '! O estádio está lotado!'); } }, 2200); } else $('decTag').classList.add('hidden'); if (S.classico && !fin) setTimeout(() => { if (S && run) { setMsg('⚔️ ' + S.classico.toUpperCase() + '!', 3.2, 'É clássico! Estádio lotado e torcida em festa'); speak('É clássico! ' + S.classico + '! O estádio está lotado!'); } }, 2200); }
-  if (U.mos) { const mosOn = S.ph === 'hino' && (SD.mosaico || S.classico); if (U.mos.m.visible !== mosOn) { U.mos.m.visible = mosOn; if (mosOn) pintaMosaico(S.k[0], (TB[S.me] || {}).a); } }
+  if (U.mos) { const mosOn = !!(S.ph === 'hino' && (SD.mosaico || S.classico)); /* sempre true/false: um texto vazio deixava o painel sem pintura (preto) aparecendo */ if (U.mos.m.visible !== mosOn) { U.mos.m.visible = mosOn; if (mosOn) pintaMosaico(S.k[0], (TB[S.me] || {}).a); } }
   if (U.telao && (TEL.ate > now || (TEL.ate && TEL.ate <= now))) { if (TEL.ate <= now) TEL.ate = 0; if (now > TEL.pisca) { TEL.pisca = now + 250; telaoDesenha(); } } }
  if (S.ph === 'hino' && !S.fxHino) { S.fxHino = true; telaoDesenha(); if (SD.sinal || S.classico) setTimeout(() => S && sinalizadores(coresKit(S.k[0]), 12), 1500); if (SD.fogos || S.classico) fogosCeu(5, coresKit(S.k[0])); }
  fogosTick(dt); fumoTick(dt, now);
