@@ -170,6 +170,7 @@ function bgOf(t) {
   case 'd': return `linear-gradient(135deg,${a} 40%,${b} 40% 56%,${a} 56%)`;
   case 'b': return `linear-gradient(180deg,${a} 36%,${b} 36% 50%,${a} 50%)`;
   case 'q': return `repeating-conic-gradient(${a} 0 25%,${b} 0 50%) 0 0/12px 12px`;
+  case 'tub': return `linear-gradient(90deg,${b} 0 16%,#fff 16% 26%,${a} 26% 74%,#fff 74% 84%,${b} 84%)`;
   default: return `linear-gradient(180deg,${a} 70%,${b} 70%)`;
  }
 }
@@ -3237,6 +3238,21 @@ function geos() {
  GEO.card = new T.PlaneGeometry(5, 7); GEO.arm = new T.CylinderGeometry(2.95, 2.95, 2, 14, 1, true);
  return GEO;
 }
+// estilo Tubarão (desenhado pelo craque da casa): borda clara, moldura branca, painel escuro e um tubarão no peito
+function tubSilh(g, x, y, s, flip) {
+ g.save(); g.translate(x, y); g.scale(flip ? -s : s, s); g.strokeStyle = '#0b1b3a'; g.lineWidth = 2.2; g.lineJoin = 'round';
+ g.fillStyle = '#8b9aab'; g.beginPath(); g.moveTo(-14, 0); g.quadraticCurveTo(-4, -8, 10, -3); g.lineTo(14, 0); g.quadraticCurveTo(4, 6, -10, 3); g.lineTo(-18, 7); g.lineTo(-16, 0); g.lineTo(-19, -7); g.closePath(); g.stroke(); g.fill();
+ g.beginPath(); g.moveTo(-2, -5); g.lineTo(3, -13); g.lineTo(5, -4); g.closePath(); g.stroke(); g.fill(); g.beginPath(); g.moveTo(1, 3); g.lineTo(-3, 8); g.lineTo(5, 3); g.closePath(); g.stroke(); g.fill();
+ g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(-10, 2); g.quadraticCurveTo(2, 6, 13, 0); g.quadraticCurveTo(4, 2, -10, 2); g.fill();
+ g.fillStyle = '#111'; g.beginPath(); g.arc(8, -2, 1.1, 0, 7); g.fill(); g.restore();
+}
+function tubarao(g, c1, c2) {
+ g.fillStyle = c2; g.fillRect(0, 0, 256, 128);
+ for (const cx of [0, 128, 256]) { g.fillStyle = '#ffffff'; g.fillRect(cx - 46, 10, 92, 112); g.fillStyle = c1; g.fillRect(cx - 35, 28, 70, 86); }
+ g.fillStyle = '#ffffff'; g.fillRect(0, 10, 256, 14); // faixa branca no peito, de ombro a ombro
+ g.fillStyle = c2; g.fillRect(0, 0, 256, 6);
+ tubSilh(g, 128 - 25, 18, 1.1, true); // tubarão no peito, do lado do coração
+}
 function shirtTex(c1, c2, pat, numCol, n) {
  const [c, g] = cnv(256, 128);
  g.fillStyle = c1; g.fillRect(0, 0, 256, 128);
@@ -3248,6 +3264,7 @@ function shirtTex(c1, c2, pat, numCol, n) {
   case 'b': g.fillStyle = c2; g.fillRect(0, 36, 256, 22); break;
   case 'q': g.fillStyle = c2; for (let x = 0; x < 256; x += 32) for (let y = 0; y < 128; y += 32) if ((x + y) / 32 % 2) g.fillRect(x, y, 32, 32); break;
   case 'x': break;
+  case 'tub': tubarao(g, c1, c2); break;
   default: g.fillStyle = c2; g.fillRect(0, 0, 256, 10);
  }
  if (n !== '') {
@@ -3321,7 +3338,7 @@ function mkBody(o) {
 }
 function playerMesh(p) {
  const k = S.k[p.team], d = p.d, gk = p.role === 'gk';
- return mkBody({ tex: gk ? shirtTex(k.gk, '#111', 's', '#111111', d.n) : shirtTex(k.c1, k.c2, k.p, k.t, d.n), shorts: gk ? '#151515' : k.sh, sock: gk ? '#151515' : k.c1, sleeve: gk ? k.gk : k.c1, collar: gk ? '#111' : (cdist(k.c2, k.c1) > 60 ? k.c2 : '#ffffff'), glove: gk ? '#f4f4f4' : null, boot: d.boot || undefined, skin: d.skin, alt: altura(d), hair: d.hair, look: d.look, lbl: d.lbl, seed: d.n, cap: d.cap, capC: capCor(k.c1) });
+ return mkBody({ tex: gk ? shirtTex(k.gk, '#111', 's', '#111111', d.n) : shirtTex(k.c1, k.c2, k.p, k.t, d.n), shorts: gk ? '#151515' : k.sh, sock: gk ? '#151515' : k.c1, sleeve: gk ? k.gk : k.p === 'tub' ? k.c2 : k.c1, collar: gk ? '#111' : (cdist(k.c2, k.c1) > 60 ? k.c2 : '#ffffff'), glove: gk ? '#f4f4f4' : null, boot: d.boot || undefined, skin: d.skin, alt: altura(d), hair: d.hair, look: d.look, lbl: d.lbl, seed: d.n, cap: d.cap, capC: capCor(k.c1) });
 }
 // altura de cada jogador (1,70 m a 1,95 m): sempre a mesma para o mesmo jogador; goleiros e zagueiros tendem a ser mais altos
 function altura(d) { if (d.look && d.look.alt) return cl(d.look.alt / 181, .92, 1.12); let h = 7; for (const ch of String(d.nome || '') + '#' + d.n + (d.pos || '')) h = Math.imul(h ^ ch.charCodeAt(0), 0x5bd1e995) >>> 0; h ^= h >>> 15; h = Math.imul(h, 0x27d4eb2d) >>> 0; h = (h ^ h >>> 13) >>> 0; const r = h / 4294967296, ps = String(d.pos || ''), b = d.role === 'gk' ? .05 : /^ZAG|Zagueiro/.test(ps) ? .03 : /^(PE|PD|MEI)$|Ponta|Meia/.test(ps) ? -.015 : 0; return cl(.94 + r * .11 + b, .94, 1.08); }
@@ -3441,7 +3458,7 @@ function cerRoster(id) {
 function cerBody(id, d) {
  const k = S && id === S.me ? S.k[0] : S && id === S.op ? S.k[1] : kitFor(id);
  if (d.role === 'gk' && k.gk) return mkBody({ tex: shirtTex(k.gk, '#111', 's', '#111111', d.n), shorts: '#151515', sock: '#151515', sleeve: k.gk, collar: '#111', skin: d.skin, alt: altura(d), hair: d.hair, look: d.look, lbl: d.lbl, seed: d.n, cap: d.cap, capC: capCor(k.gk) });
- return mkBody({ tex: shirtTex(k.c1, k.c2, k.p, k.t, d.n), shorts: k.sh, sock: k.c1, sleeve: k.c1, collar: cdist(k.c2, k.c1) > 60 ? k.c2 : '#ffffff', boot: d.boot || undefined, skin: d.skin, alt: altura(d), hair: d.hair, look: d.look, lbl: d.lbl, seed: d.n, cap: d.cap, capC: capCor(k.c1) });
+ return mkBody({ tex: shirtTex(k.c1, k.c2, k.p, k.t, d.n), shorts: k.sh, sock: k.c1, sleeve: k.p === 'tub' ? k.c2 : k.c1, collar: cdist(k.c2, k.c1) > 60 ? k.c2 : '#ffffff', boot: d.boot || undefined, skin: d.skin, alt: altura(d), hair: d.hair, look: d.look, lbl: d.lbl, seed: d.n, cap: d.cap, capC: capCor(k.c1) });
 }
 function numTex(n, col) { const [c, g] = cnv(256, 128); g.fillStyle = col; g.fillRect(0, 0, 256, 128); g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(0, 100, 256, 28); g.font = '900 96px Nunito,Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(0,0,0,.25)'; g.fillText(n, 132, 62); g.fillStyle = '#fff'; g.fillText(n, 128, 58); return new THREE.CanvasTexture(c); }
 function emojiSprite(e) { const [c, g] = cnv(128, 128); g.font = '96px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e, 64, 70); const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthWrite: false })); s.scale.set(13, 13, 1); return s; }
@@ -3605,7 +3622,7 @@ let PREM = null;
 function camisaMesh(d) {
  const k = S.k[0], [c, g] = cnv(256, 300), txt = cdist(k.c1, '#ffffff') < 160 ? '#111111' : '#ffffff';
  g.fillStyle = k.c1; g.beginPath(); g.moveTo(84, 18); g.lineTo(28, 44); g.lineTo(4, 112); g.lineTo(46, 128); g.lineTo(62, 96); g.lineTo(62, 292); g.lineTo(194, 292); g.lineTo(194, 96); g.lineTo(210, 128); g.lineTo(252, 112); g.lineTo(228, 44); g.lineTo(172, 18); g.quadraticCurveTo(128, 62, 84, 18); g.closePath(); g.fill();
- g.save(); g.clip(); g.fillStyle = k.c2; if (k.p === 'listras' || k.p === 'v' || k.p === 'v3') { for (let x = 70; x < 200; x += 44) g.fillRect(x, 0, 18, 300); } g.fillRect(0, 286, 256, 14); g.restore();
+ g.save(); g.clip(); g.fillStyle = k.c2; if (k.p === 'tub') { g.fillRect(0, 0, 256, 300); g.fillStyle = '#fff'; g.fillRect(52, 40, 152, 252); g.fillStyle = k.c1; g.fillRect(74, 76, 108, 206); tubSilh(g, 154, 60, 1.7, true); } else { if (k.p === 'listras' || k.p === 'v' || k.p === 'v3') { for (let x = 70; x < 200; x += 44) g.fillRect(x, 0, 18, 300); } g.fillRect(0, 286, 256, 14); } g.restore();
  g.strokeStyle = k.c2; g.lineWidth = 8; g.beginPath(); g.moveTo(86, 20); g.quadraticCurveTo(128, 60, 170, 20); g.stroke();
  g.fillStyle = txt; g.textAlign = 'center'; g.font = '900 30px Nunito,Arial'; g.fillText(String(nomeD(d) || '').toUpperCase().split(' ').pop().slice(0, 11), 128, 120);
  g.font = '900 120px Nunito,Arial'; g.fillText(String(d.n || 10), 128, 240);
@@ -4571,7 +4588,7 @@ window.ita = { estFoto(d, pos, look, sul) { if (!R) init3D(); const T = THREE; i
   const ch = new T.Mesh(new T.PlaneGeometry(200, 200), new T.MeshStandardMaterial({ color: '#2f8a3a' })); ch.rotation.x = -Math.PI / 2; ch.position.y = -3.3; FOTO.sc.add(ch); FOTO.sc.add(m.g);
   FOTO.r.render(FOTO.sc, c); const u = FOTO.c.toDataURL(); FOTO.sc.remove(m.g); FOTO.sc.remove(ch);
   FOTO.r.setSize(192, 192, false); c.aspect = 1; c.fov = 17; c.position.copy(sv); c.lookAt(0, 44.6, 0); c.updateProjectionMatrix(); return u;
- }, rosto: (L, px) => rostoURL(L, px), get lendas() { return lendas(); }, falta(a, b, s, bh) { foul(a, b, s, bh); }, gol(t) { goal(t); }, fim() { finishMatch(); }, cava() { if (S && S.b.o) shotChip(S.b.o); }, cruza(x, y) { if (S && S.sp && S.sp.taker) { S.ph = 'play'; ckCross(S.sp.taker, x, y); S.sp = null; } }, get cena() { return scene; }, get masc() { return MASCM; }, klog: KLOG, passa(a, b) { passTo(a, b); }, fimTorneio(top) { startCer({ top, nome: 'Teste' }, () => {}); }, premio(tipo, id, i) { const d = cerRoster(id).find(q => q.ri === i) || applyElen(TB[id], mkRoster(TB[id]))[i]; startPremio({ tipo, id, d, nome: nomeD(d) || 'Craque', sub: 'teste', fala: 'teste' }, () => {}); }, prop: L => proporcao(L), faltaDireta(x, y, t) { S.sp = { type: 'fk', team: t || 0, x, y, off: null }; S.ph = 'foul'; S.pt = .1; }, fkChute(yG, pw) { const tk = S.sp && S.sp.taker; if (tk && S.b.o === tk) fkKick(tk, yG, pw); }, chuteGk(h, sp) { const g = S.P.find(q => q.role === 'gk' && q.team === 1), p = S.P.find(q => q.team === 0 && q.role !== 'gk'); if (!g || !p) return; const b = S.b; g.x = W - 45; g.y = H / 2; g.vx = g.vy = 0; g.dv = g.sv = null; p.x = W - 330; p.y = H / 2 + 6; b.o = p; b.x = p.x + 10; b.y = p.y; const t = 270 / (sp || 650); kick(p, W, H / 2 + 4, sp || 650, h < 3 ? 0 : (h + 475 * t * t) / t); return { sv: g.sv }; }, gk1: () => { const g = S.P.find(q => q.role === 'gk' && q.team === 1); return g && { sv: g.sv && g.sv.k, hands: !!g.hands, bo: S.b.o === g }; }, penChute(ly, pw) { const tk = S.sp && S.sp.taker; if (tk && S.b.o === tk) { penKick(tk, ly, pw); spEnd(); } }, gkMeio(v) { S.gkSel = 0; S.forcaMeio = v; }, forca(l) { CORPO.forca = l; }, modelo: L => (corpoPrep(), modeloDe(L).nome), get dbg() { return { cam, R, scene }; }, luz(m) { LIGHT.mode = ""; setLight(m); }, get voz() { return VOZ; }, narra(k, v) { narrate(k, v); }, canto: t => cantoNome(t), step(t) { for (let i = 0; i < t / .017; i++) if (S) update(.017, performance.now()); return clockTxt(); },
+ }, rosto: (L, px) => rostoURL(L, px), get lendas() { return lendas(); }, falta(a, b, s, bh) { foul(a, b, s, bh); }, gol(t) { goal(t); }, fim() { finishMatch(); }, cava() { if (S && S.b.o) shotChip(S.b.o); }, kit(o) { if (!S) return; Object.assign(S.k[0], o); for (const p of S.P) { if (p.m) { pRoot.remove(p.m.g); disposeTree(p.m.g); } p.m = playerMesh(p); pRoot.add(p.m.g); } }, cruza(x, y) { if (S && S.sp && S.sp.taker) { S.ph = 'play'; ckCross(S.sp.taker, x, y); S.sp = null; } }, get cena() { return scene; }, get masc() { return MASCM; }, klog: KLOG, passa(a, b) { passTo(a, b); }, fimTorneio(top) { startCer({ top, nome: 'Teste' }, () => {}); }, premio(tipo, id, i) { const d = cerRoster(id).find(q => q.ri === i) || applyElen(TB[id], mkRoster(TB[id]))[i]; startPremio({ tipo, id, d, nome: nomeD(d) || 'Craque', sub: 'teste', fala: 'teste' }, () => {}); }, prop: L => proporcao(L), faltaDireta(x, y, t) { S.sp = { type: 'fk', team: t || 0, x, y, off: null }; S.ph = 'foul'; S.pt = .1; }, fkChute(yG, pw) { const tk = S.sp && S.sp.taker; if (tk && S.b.o === tk) fkKick(tk, yG, pw); }, chuteGk(h, sp) { const g = S.P.find(q => q.role === 'gk' && q.team === 1), p = S.P.find(q => q.team === 0 && q.role !== 'gk'); if (!g || !p) return; const b = S.b; g.x = W - 45; g.y = H / 2; g.vx = g.vy = 0; g.dv = g.sv = null; p.x = W - 330; p.y = H / 2 + 6; b.o = p; b.x = p.x + 10; b.y = p.y; const t = 270 / (sp || 650); kick(p, W, H / 2 + 4, sp || 650, h < 3 ? 0 : (h + 475 * t * t) / t); return { sv: g.sv }; }, gk1: () => { const g = S.P.find(q => q.role === 'gk' && q.team === 1); return g && { sv: g.sv && g.sv.k, hands: !!g.hands, bo: S.b.o === g }; }, penChute(ly, pw) { const tk = S.sp && S.sp.taker; if (tk && S.b.o === tk) { penKick(tk, ly, pw); spEnd(); } }, gkMeio(v) { S.gkSel = 0; S.forcaMeio = v; }, forca(l) { CORPO.forca = l; }, modelo: L => (corpoPrep(), modeloDe(L).nome), get dbg() { return { cam, R, scene }; }, luz(m) { LIGHT.mode = ""; setLight(m); }, get voz() { return VOZ; }, narra(k, v) { narrate(k, v); }, canto: t => cantoNome(t), step(t) { for (let i = 0; i < t / .017; i++) if (S) update(.017, performance.now()); return clockTxt(); },
  // testes: um quadro completo (simulação + rede + desenho) sem depender do requestAnimationFrame
  frame(dt) { const ts = (last || performance.now()) + dt * 1000; loop.call(null, ts, true); } };
 // o app Android só aplica atualização baixada quando o menu está na tela
@@ -4828,7 +4845,7 @@ $('onCode').addEventListener('keydown', e => { if (e.key === 'Enter') $('onJoin'
 
 /* ================= Meu time ================= */
 const SLOT = ROSTER.map((r, i) => i < TIT ? r[0] : 'Reserva');
-const PATS = [['s', 'Lisa'], ['v', 'Listras em pé'], ['h', 'Listras deitadas'], ['b', 'Faixa'], ['d', 'Diagonal'], ['q', 'Xadrez'], ['v3', 'Três cores']];
+const PATS = [['s', 'Lisa'], ['v', 'Listras em pé'], ['h', 'Listras deitadas'], ['b', 'Faixa'], ['d', 'Diagonal'], ['q', 'Xadrez'], ['v3', 'Três cores'], ['tub', 'Tubarão 🦈']];
 let EQ = { id: 'fla', sel: null };
 function eqData(id) {
  const e = ELEN[id] || (ELEN[id] = { v: 2 }), t = TB[id];
