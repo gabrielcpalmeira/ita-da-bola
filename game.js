@@ -1820,7 +1820,7 @@ async function startMatch(me, op, ctx) {
  run = true; paused = true; S.lineup = true; subSel = { f: null, b: null }; renderSubs(); screen('subs');
  try { const de = document.documentElement; if (!document.fullscreenElement && de.requestFullscreen && matchMedia('(pointer:coarse)').matches) de.requestFullscreen().then(() => window.screen.orientation && window.screen.orientation.lock && window.screen.orientation.lock('landscape').catch(() => {})).catch(() => {}); } catch (e) {}
 }
-function stopMatch() { run = false; paused = false; ambOff(); S = null; DUO.on = false; document.body.classList.remove('duo'); escRender(); $('decTag').classList.add('hidden'); show(['hud', 'ctl', 'bPause', 'bMute', 'msg', 'card', 'rpl', 'so', 'bCam'], false); document.body.classList.remove('playing', 'replay', 'hino'); pararHino(); }
+function stopMatch() { $('fade').classList.remove('on'); run = false; paused = false; ambOff(); S = null; DUO.on = false; document.body.classList.remove('duo'); escRender(); $('decTag').classList.add('hidden'); show(['hud', 'ctl', 'bPause', 'bMute', 'msg', 'card', 'rpl', 'so', 'bCam'], false); document.body.classList.remove('playing', 'replay', 'hino'); pararHino(); }
 function setMsg(m, d, sub) { netEv('m', m, d, sub); S.msgT = d; $('msgT').textContent = m; $('msgS').textContent = sub || ''; const el = $('msg'); el.classList.remove('hidden', 'pop'); void el.offsetWidth; el.classList.add('pop'); }
 function showCard(col, p) {
  netEv('card', col, p.team, p.d.n, p.d.lbl || '');
@@ -2801,6 +2801,12 @@ function replayStep(dt) {
 }
 addEventListener('pointerdown', () => { if (S && S.ph === 'replay' && S.rp && !paused) S.rp.t = 1e9; }, true);
 addEventListener('keydown', e => { if (S && S.ph === 'replay' && S.rp && !paused && e.code !== 'KeyP') S.rp.t = 1e9; }, true);
+// fim de tempo: o juiz não apita no meio de um ataque perigoso (espera no máximo 5 segundos)
+function apitoOk(dt) {
+ const b = S.b; S.apEx = (S.apEx || 0) + dt; if (S.ph !== 'play' || S.apEx > 5) { S.apEx = 0; return true; }
+ const perigo = (b.x < 620 || b.x > W - 620) && (b.o ? b.o.role !== 'gk' : hyp(b.vx, b.vy) > 120 || b.h > 5);
+ if (perigo) return false; S.apEx = 0; return true;
+}
 function update(dt, now) {
  const b = S.b; S.press = press; S.rels = rels; press = []; rels = [];
  if (H2()) { const R = NET.rin; if (DUO.on) duoIn(); R.press = R.pq; R.rels = R.rq; R.pq = []; R.rq = []; }
@@ -2825,18 +2831,20 @@ function update(dt, now) {
  if (S.ph === 'goal') { S.pt -= dt; celebrate(dt, now); ballPhys(dt); if (S.pt <= 0) { if (S.varGol) { const v = S.varGol; S.varGol = null; startVar(v); } else posGol(); } return; }
  if (S.ph === 'var') { varStep(dt); return; }
  if (S.ph === 'volta') { // 2º tempo: os times voltam do vestiário para as posições, a torcida recebe com festa
-  if (S.pt === 5) { sCrowd(1); setTimeout(() => S && canto(), 300); } S.pt -= dt; let ok = 0;
-  S.P.forEach((p, i) => { if (5 - S.pt < (i % 11) * .1) { steer(p, 0, 0, dt); return; } const d = hyp(p.vtx - p.x, p.vty - p.y); if (d < 6) { ok++; p.x = p.vtx; p.y = p.vty; p.vx = p.vy = 0; p.dir = p.team ? Math.PI : 0; } else seek(p, p.vtx, p.vty, 230, dt); });
+  if (paused) return;
+  if (S.pt === 5) { sCrowd(1); setTimeout(() => S && canto(), 300); S.fadeOn = false; $('fade').classList.remove('on'); } S.pt -= dt; let ok = 0;
+  S.P.forEach((p, i) => { if (5 - S.pt < (i % 11) * .1) { steer(p, 0, 0, dt); return; } const d = hyp(p.vtx - p.x, p.vty - p.y); if (d < 6) { ok++; p.x = p.vtx; p.y = p.vty; p.vx = p.vy = 0; p.dir = p.team ? Math.PI : 0; } else seek(p, p.vtx, p.vty, 185, dt); });
   move(dt); if (S.restart && S.restart.p) { const k = S.restart.p; b.x = S.restart.x + Math.cos(k.team ? Math.PI : 0) * OFF; }
   if (ok === S.P.length || S.pt <= 0) { for (const p of S.P) { p.x = p.vtx; p.y = p.vty; p.vx = p.vy = 0; p.dir = p.team ? Math.PI : 0; } S.ph = 'ko'; S.pt = 1.4; setMsg('Começa o 2º tempo!', 1.6, 'Os times trocaram de lado'); if (narrate) narrate('segundo'); }
   return; }
  if (S.ph === 'ht') { S.pt -= dt;
   if (S.vest) { // intervalo: todos andam devagar para o túnel do vestiário, no meio da lateral, e somem ao chegar
-   const vt = 7 - S.pt; b.o = null; b.vx *= .9; b.vy *= .9;
-   S.P.forEach((p, i) => { if (p.htOut) { p.vx = p.vy = 0; return; } if (vt < .6 + (i % 11) * .08) { steer(p, 0, 0, dt); return; } seek(p, W / 2 + (p.team ? 30 : -30) + ((i % 3) - 1) * 14, PR, 200, dt); if (p.y < PR + 30 && Math.abs(p.x - W / 2) < 110) p.htOut = true; });
+   const vt = 9 - S.pt; b.o = null; { const f = Math.exp(-1.6 * dt); b.vx *= f; b.vy *= f; b.x = cl(b.x + b.vx * dt, BR, W - BR); b.y = cl(b.y + b.vy * dt, BR, H - BR); if (b.h > 0 || b.vh > 0) { b.vh -= 950 * dt; b.h = Math.max(0, b.h + b.vh * dt); if (b.h === 0) b.vh = 0; } }
+   S.P.forEach((p, i) => { if (p.htOut) { p.vx = p.vy = 0; return; } if (vt < 1.4 + (i % 11) * .13 + p.team * .25) { steer(p, 0, 0, dt, 2.2); return; } seek(p, W / 2 + (p.team ? 30 : -30) + ((i % 3) - 1) * 14, PR, 95 + (i % 4) * 8, dt); if (p.y < PR + 30 && Math.abs(p.x - W / 2) < 110) p.htOut = true; });
+   if (S.pt < 1.3 && !S.fadeOn) { S.fadeOn = true; $('fade').classList.add('on'); }
   } else for (const p of S.P) steer(p, 0, 0, dt);
   move(dt); if (S.pt <= 0) { for (const p of S.P) { p.d.sta = Math.min(1, p.d.sta + .35); p.htOut = false; } const h = S.half, vest = S.vest; S.vest = false; kickoff(h === 3 ? 0 : 1); camSnap();
-   if (vest) { S.P.forEach((p, i) => { p.vtx = p.x; p.vty = p.y; p.x = W / 2 + (p.team ? 30 : -30) + ((i % 3) - 1) * 14; p.y = PR + 4; }); S.ph = 'volta'; S.pt = 5; if (!NET.on) setTimeout(() => { if (S && S.ph === 'volta') pauseGame(); }, 60); } else if (h === 2) { setMsg('Começa o 2º tempo!', 1.6, 'Os times trocaram de lado'); if (narrate) narrate('segundo'); } else setMsg(h === 3 ? 'Começa a prorrogação!' : '2º tempo da prorrogação!', 1.8, h === 4 ? 'Os times trocaram de lado' : ''); } return; }
+   if (vest) { S.P.forEach((p, i) => { p.vtx = p.x; p.vty = p.y; p.x = W / 2 + (p.team ? 30 : -30) + ((i % 3) - 1) * 14; p.y = PR + 4; }); S.ph = 'volta'; S.pt = 5; if (!NET.on) pauseGame(); } else if (h === 2) { setMsg('Começa o 2º tempo!', 1.6, 'Os times trocaram de lado'); if (narrate) narrate('segundo'); } else setMsg(h === 3 ? 'Começa a prorrogação!' : '2º tempo da prorrogação!', 1.8, h === 4 ? 'Os times trocaram de lado' : ''); } return; }
  if (S.ph === 'end' && S.soFim) { // fim da disputa: quem ganhou corre para comemorar junto
   const F = S.soFim, cx = S.penC ? S.penC.bx : W / 2; F.t += dt;
   if (!F.msg && F.t > 1.7) { F.msg = true; const nm = (TB[F.w ? S.op : S.me] || {}).n || ''; setMsg(F.w === 0 ? 'VOCÊS VENCERAM! 🏆' : 'Não foi dessa vez...', 3, nm + ' venceu nos pênaltis'); if (F.w === 0) { confetti(); sCrowd(1); } else sCrowd(.4); }
@@ -2888,9 +2896,9 @@ function update(dt, now) {
   S.add = cl(Math.round(1 + gols * .6 + (S.cards || 0) * .5 + Math.random() * 2 + (half === 2 ? 1 : 0)), 1, half > 2 ? 3 : 6); S.cards = 0;
   setMsg(`Acréscimo: +${S.add}`, 2.2); if (narrate) narrate('acresc', { N: S.add });
  }
- if (S.add != null && S.t >= hEnd + S.add * mSec) {
+ if (S.add != null && S.t >= hEnd + S.add * mSec && apitoOk(dt)) {
   const vaiProrr = half === 2 && S.prorr && needSO(); if (vaiProrr) S.prDisp = true;
-  if (half === 1 || half === 3 || vaiProrr) { S.ph = 'ht'; S.pt = vaiProrr ? 4.2 : half === 3 ? 2.6 : 7; S.vest = half === 1 && !vaiProrr; if (S.vest) setTimeout(() => { if (S && S.ph === 'ht') canto(); }, 1200); S.aim = null; S.half = half + 1; S.add = null; S.t = hEnd; S.golsHT = S.score[0] + S.score[1]; if (half === 1 && !vaiProrr) chuvaTalvez();
+  if (half === 1 || half === 3 || vaiProrr) { S.ph = 'ht'; S.pt = vaiProrr ? 4.2 : half === 3 ? 2.6 : 9; S.vest = half === 1 && !vaiProrr; if (S.vest && !NET.on) S.lento = .7; if (S.vest) setTimeout(() => { if (S && S.ph === 'ht') canto(); }, 1200); S.aim = null; S.half = half + 1; S.add = null; S.t = hEnd; S.golsHT = S.score[0] + S.score[1]; if (half === 1 && !vaiProrr) chuvaTalvez();
    if (vaiProrr) { setMsg('Prorrogação!', 4, 'Empate: mais dois tempos de 15 minutos'); speak('Vai ter prorrogação!'); } else if (half === 3) setMsg('Fim do 1º tempo da prorrogação', 2.4); else { setMsg('Intervalo!', 3.4); if (narrate) narrate('intervalo'); }
    sWhistle(2); hud(); return; }
   S.ph = 'end'; S.pt = 2.6; S.aim = null; setMsg('Fim de jogo!', 2.6); sWhistle(3); hud(); if (narrate) narrate(S.score[0] > S.score[1] ? 'fimVit' : S.score[0] < S.score[1] ? 'fimDer' : 'fimEmp'); return; }
@@ -3580,6 +3588,7 @@ function camTarget() {
  if (S.ph === 'replay') return camReplay();
  if (S.ph === 'hino' && camHino) return camHino();
  if (S.ckCam && ((S.ph === 'sp' && S.sp && S.sp.type === 'ck') || (S.cab && S.cab.team === 0))) { const K = S.ckCam; return { x: K.x - W / 2 - K.s * 430, y: 290, z: K.y - H / 2, lx: K.x - W / 2 + K.s * 60, lz: K.y - H / 2 }; }
+ if (S.ph === 'ht' && S.vest && !VF()) { let x = 0, n = 0; for (const p of S.P) if (!p.htOut) { x += p.x; n++; } x = (n ? x / n : W / 2) - W / 2; const u = cl((9 - S.pt) / 4, 0, 1); return { x: x * .6, y: 300 + 160 * u, z: 520 - 60 * u, lx: x * .6, lz: -120 - 140 * u }; }
  if (S.ph === 'volta') { let x = 0, y = 0; for (const p of S.P) { x += p.x; y += p.y; } x = x / S.P.length - W / 2; y = Math.min(y / S.P.length, H / 2) - H / 2; return { x, y: 300, z: y + 420, lx: x, lz: y - 40 }; }
  if (S.ph === 'end' && S.soFim && S.penC) { const u = Math.sign(S.penC.gx - S.penC.bx) || 1, cx = S.penC.bx - u * 110 - W / 2; return { x: cx, y: 175, z: 560, lx: cx, lz: -20 }; }
  const pc = penCam(); if (pc) return pc;

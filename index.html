@@ -673,6 +673,7 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
 .cjsel .tb.sel{box-shadow:inset 0 0 0 2px #ffd34d}.cjc b{text-align:center;line-height:1.1}
 #swz{position:absolute;right:0;top:64px;bottom:0;width:50%;pointer-events:auto;touch-action:none}
 body.duo #swz{display:none}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity 1.1s ease;z-index:4}#fade.on{opacity:1}
 /* escolinha */
 #escP{position:fixed;left:10px;top:64px;z-index:6;background:#0b1630dd;border:2px solid #ffffff40;border-radius:14px;padding:8px 12px;color:#fff;font:700 12px Nunito,Arial;pointer-events:none;max-width:250px}
 #escP b{display:block;font-size:14px;margin-bottom:3px}#escP p{margin:2px 0;opacity:.55}#escP p.at{opacity:1;color:#ffd84a}#escP p.ok{opacity:.9;color:#7dff9a}
@@ -697,7 +698,7 @@ body.duo #joyz::after{content:'JOGADOR 1';left:12px}body.duo #joyz2::after{conte
 <canvas id="c"></canvas><div id="vig"></div><canvas id="ov"></canvas>
 <div id="so" class="hidden"></div>
 <div id="msg" class="hidden"><div id="msgT"></div><div id="msgS"></div></div>
-<div id="decTag" class="hidden"></div><div id="escP" class="hidden"></div>
+<div id="fade"></div><div id="decTag" class="hidden"></div><div id="escP" class="hidden"></div>
 <div id="rpl" class="hidden"><b>⏪ REPLAY</b><span>toque para pular</span></div>
 <div id="card" class="hidden"><div class="cd2" id="cardC"></div><div><b id="cardT"></b><span id="cardS"></span></div></div>
 <div id="hud" class="hidden"><div class="board">
