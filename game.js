@@ -213,7 +213,7 @@ $('prorr').onclick = e => { const b = e.target.closest('button'); if (b) { opt.p
 $('clima').onclick = e => { const b = e.target.closest('button'); if (b) { opt.clima = b.dataset.c; saveOpt(); renderMenu(); } };
 $('dur').onclick = e => { const b = e.target.closest('button'); if (b) { opt.m = +b.dataset.m; saveOpt(); renderMenu(); } };
 for (const k of ['p1', 'p2']) {
- $('n_' + k).oninput = e => { opt[k].nm = e.target.value.trim().slice(0, 12); saveOpt(); };
+ $('n_' + k).oninput = e => { opt[k].nm = e.target.value.trim().slice(0, 22); saveOpt(); };
  $('f_' + k).onclick = () => abrirEditor(opt[k].look || lookPadrao('menu:' + k), k === 'p1' ? 'Seu craque (camisa 10)' : 'Parceiro (camisa 9)', L => { opt[k].look = L; delete opt[k].ph; saveOpt(); renderMenu(); });
 }
 $('mAmis').onclick = () => openPick('amis');
@@ -232,12 +232,13 @@ const temGrito = id => TB[id] && TB[id].g === 'm';
 let CJ = LS.get('ita-cj', null), CJD = null;
 const CJEST = [['art', '⚽', 'Artilheiro', 'chu', 'chuta mais forte e certeiro'], ['vel', '⚡', 'Velocista', 'vel', 'corre muito'], ['dri', '🪄', 'Driblador', 'dri', 'dribla todo mundo'], ['gar', '🎯', 'Garçom', 'pas', 'passa muito bem'], ['xer', '🧱', 'Xerife', 'def', 'rouba muitas bolas']];
 const CJATN = { vel: 'Velocidade', chu: 'Chute', pas: 'Passe', dri: 'Drible', def: 'Defesa' };
-function cjAt(role, pos, o, est) {
+function cjAt(role, pos, o, est, bon) {
  const a = k => cl(Math.round(o + k), 40, 99), lat = pos === 'Lateral', vol = pos === 'Volante', pon = pos === 'Ponta';
  const at = role === 'def' ? { vel: a(lat ? 4 : -2), chu: a(-14), pas: a(lat ? 0 : -3), dri: a(lat ? -2 : -8), def: a(lat ? 4 : 8) }
   : role === 'mid' ? { vel: a(2), chu: a(vol ? -6 : 4), pas: a(6), dri: a(vol ? -2 : 6), def: a(vol ? 4 : -10) }
   : { vel: a(pon ? 8 : 4), chu: a(pon ? 2 : 8), pas: a(0), dri: a(pon ? 8 : 5), def: a(-18) };
  const e = CJEST.find(x => x[0] === est); if (e) for (const k in at) at[k] = cl(at[k] + (k === e[3] ? 8 : k === 'def' && e[3] !== 'def' ? 0 : -2), 40, 99);
+ if (bon) for (const k in bon) if (at[k] != null) at[k] = cl(at[k] + bon[k], 40, 99);
  return at;
 }
 const cjRole = p => ['Zagueiro', 'Lateral'].includes(p) ? 'def' : ['Meia', 'Volante'].includes(p) ? 'mid' : 'fwd';
@@ -245,7 +246,7 @@ const CJPOS = [['Atacante', '⚽', 9], ['Ponta', '⚡', 7], ['Meia', '🎯', 10]
 const cjSalva = () => LS.set('ita-cj', CJ);
 function cjInjeta(r0) {
  if (!CJ || !CJ.time) return null; let i = r0.findIndex((d, k) => k < TIT && d.pos === CJ.pos); if (i < 0) i = r0.findIndex((d, k) => k < TIT && d.role !== 'gk'); if (i < 0) return null;
- const d = r0[i], o = CJ.ovr, at = cjAt(d.role, d.pos, o, CJ.estilo);
+ const d = r0[i], o = CJ.ovr, at = cjAt(d.role, d.pos, o, CJ.estilo, cjBonus()); d.boot = CJ.chut || null;
  const dup = r0.find((x, k) => k !== i && x.n === CJ.n); if (dup) dup.n = d.n;
  Object.assign(d, { nome: CJ.nome, lbl: CJ.nome, n: CJ.n, at, look: Object.assign({}, CJ.look), skin: CJ.look.pele, hair: CJ.look.cc, img: null, face: '', cj: true }); delete d.carta;
  return d.ri;
@@ -256,28 +257,46 @@ function cjFim(a, c, pk) {
  let nota = 6 + g * 1.3 + as * .9 + (ven ? .6 : emp ? 0 : -.5) + rnd(-.3, .4); nota = Math.round(cl(nota, 3, 10) * 2) / 2;
  const ganho = nota >= 8.5 ? 2 : nota >= 6.5 ? 1 : 0, ov0 = CJ.ovr; CJ.ovr = Math.min(96, CJ.ovr + ganho);
  Object.assign(CJ, { jogos: CJ.jogos + 1, gols: CJ.gols + g, ass: CJ.ass + as, jt: CJ.jt + 1, gt: CJ.gt + g, notas: (CJ.notas || []).concat(nota).slice(-30) });
+ const cx = (S && S.ctx) || {}, vSal = Math.round((cx.sel ? 220 : CJ.sal || salDe(CJ.time)) * (ven ? 1.5 : 1)); CJ.din = (CJ.din || 0) + vSal;
  let txt = `⭐ ${CJ.nome}: nota ${String(nota).replace('.', ',')}${g ? `, ${g} gol${g > 1 ? 's' : ''}` : ''}${as ? `, ${as} assistência${as > 1 ? 's' : ''}` : ''}. Força ${CJ.ovr}${CJ.ovr > ov0 ? ` (+${CJ.ovr - ov0})` : ''}.`;
  const meu = TB[CJ.time] ? TB[CJ.time].r : 70;
  if (nota >= 7 && (CJ.props || []).length < 3 && Math.random() < .5) {
-  const cand = TEAMS.filter(t => (t.g === 'c' || (CJ.ovr >= 78 && t.g === 'sa') || (CJ.ovr >= 82 && t.g === 'eu')) && t.id !== CJ.time && t.r > meu && t.r <= CJ.ovr + 10 && !(CJ.props || []).includes(t.id) && ligaDe(t.g).ids.includes(t.id));
+  const cand = TEAMS.filter(t => (t.g === 'c' || (CJ.ovr >= 78 && t.g === 'sa') || (CJ.ovr >= 80 && (t.g === 'eu' || t.g === 'ee'))) && t.id !== CJ.time && t.r > meu && t.r <= CJ.ovr + 10 && !(CJ.props || []).includes(t.id) && ligaKey(t.id) && ligaDe(ligaKey(t.id)).ids.includes(t.id));
   if (cand.length) { const t = cand[Math.random() * cand.length | 0]; CJ.props = (CJ.props || []).concat(t.id); txt += ` 📩 O ${t.n} quer contratar você!`; setTimeout(() => speak(`Notícia! O ${t.n} quer contratar ${CJ.nome}!`), 2500); }
  }
+ txt += ` 💰 +${fmtM(vSal)} 🪙 de salário.`;
  CJ.ouro = null;
- const LG = cjLiga(); if (LG) { for (const k in CJ.ligas) { const L = CJ.ligas[k]; ligaRodada(L, L === LG ? { id: CJ.time, a, c } : null); } const ps = ligaPos(LG, CJ.time); if (ps && LG.rod < LG.cal.length) txt += ` 📊 ${ps.pos}º lugar no ${LG.nome} (${ps.p} pontos), rodada ${LG.rod} de ${LG.cal.length}.`; }
+ if (cx.sel) { CJ.conv = null; CJ.selJ = (CJ.selJ || 0) + 1; CJ.selG = (CJ.selG || 0) + g; txt += ` 🌍 Jogo pela Seleção${g ? ': GOL do craque!' : '!'}`; if (g >= 3) conquista('hat'); cjSalva(); return ' ' + txt; }
+ if (cx.copa != null && CJ.copas && CJ.copas.L[cx.copa]) { const C = CJ.copas.L[cx.copa], fase = FASES[C.fase]; C.res.push([C.adv, a, c, pk ? pk.join('-') : '']);
+  if (ven) { C.rest = C.rest.filter(x => x !== C.adv).map(x => [x, TB[x].r + rnd(0, 10)]).sort((x, y) => y[1] - x[1]).map(x => x[0]); C.rest = C.rest.slice(0, Math.floor(C.rest.length / 2)); C.fase++; C.adv = null;
+   if (C.fase >= 4) { C.vivo = false; C.camp = true; CJ.tits = (CJ.tits || 0) + 1; CJ.campAgora = 1; txt += ` 🏆 CAMPEÃO DA ${C.nome.toUpperCase()}!`; trofeuAdd(C.nome, CJ.time, null, a, c, pk, CJ.nome); setTimeout(() => speak(`${TB[CJ.time].n} é campeão da ${C.nome}!`), 3200); }
+   else txt += ` ${C.ic} Passou na ${C.nome}! Próxima fase: ${FASES[C.fase]}.`; }
+  else { C.vivo = false; txt += ` ${C.ic} Eliminado da ${C.nome} ${FASE_NA[C.fase]}.`; }
+  if (g >= 3) conquista('hat'); cjSalva(); return ' ' + txt; }
+ const LG = cjLiga(); if (LG) { for (const k in CJ.ligas) { const L = CJ.ligas[k]; ligaRodada(L, L === LG ? { id: CJ.time, a, c } : null); }
+  { const R = cjRival(); if (R) { R.g += poisson(.5 + ((TB[R.time] || {}).r - 75) / 90); txt += ` 🥇 Artilharia: ${CJ.nome} ${CJ.gt} × ${R.g} ${R.nome}.`; } }
+  { const n = LG.cal.length, ult = (CJ.notas || []).slice(-4), md = ult.reduce((x, y) => x + y, 0) / Math.max(1, ult.length), sel = CJ.sel || 'bra';
+   if ([Math.round(n * .3), Math.round(n * .7)].includes(LG.rod) && md >= 7 && CJ.ovr >= 70 && TB[sel]) { const ops = TEAMS.filter(t => t.g === 's' && t.id !== sel); const ad = ops[(Math.random() * ops.length) | 0]; if (ad) { CJ.conv = { adv: ad.id, nova: true }; txt += ` 🌍 ${CJ.nome} foi CONVOCADO para a Seleção!`; setTimeout(() => speak(`Atenção! ${CJ.nome} foi convocado para a seleção!`), 3600); } } }
+  const ps = ligaPos(LG, CJ.time); if (ps && LG.rod < LG.cal.length) txt += ` 📊 ${ps.pos}º lugar ${naLiga(LG.nome)} (${ps.p} pontos), rodada ${LG.rod} de ${LG.cal.length}.`; }
  const fimT = LG ? LG.rod >= LG.cal.length : CJ.jt >= 10;
- if (fimT) { const rival = Math.max(4, Math.round((rnd(5, 9) + (CJ.ovr - 72) / 6) * (LG ? LG.cal.length / 10 : 1))), ganhou = CJ.gt >= rival, ps = LG ? ligaPos(LG, CJ.time) : null;
-  if (ps) { txt += ` 🏁 ${LG.nome}: ${ps.pos}º lugar com ${ps.p} pontos.`; if (ps.pos === 1) { CJ.tits = (CJ.tits || 0) + 1; CJ.campAgora = 1; txt += ` 🏆 ${TB[CJ.time].n} é CAMPEÃO!`; trofeuAdd(LG.nome, CJ.time, null, ps.p, 0, null, CJ.nome); setTimeout(() => speak(`${TB[CJ.time].n} é campeão do ${LG.nome}!`), 3200); } }
+ if (fimT) { const RV = CJ.rival && CJ.rival.temp === CJ.temp ? CJ.rival : null, rival = RV ? RV.g : Math.max(4, Math.round((rnd(5, 9) + (CJ.ovr - 72) / 6) * (LG ? LG.cal.length / 10 : 1))), ganhou = RV ? CJ.gt > RV.g || (CJ.gt === RV.g && CJ.gt > 0) : CJ.gt >= rival, ps = LG ? ligaPos(LG, CJ.time) : null;
+  CJ.qual = ps && ps.pos <= 4 ? CJ.time : null;
+  if (ps) { txt += ` 🏁 ${LG.nome}: ${ps.pos}º lugar com ${ps.p} pontos.`; if (ps.pos === 1) { CJ.tits = (CJ.tits || 0) + 1; CJ.campAgora = 1; txt += ` 🏆 ${TB[CJ.time].n} é CAMPEÃO!`; trofeuAdd(LG.nome, CJ.time, null, ps.p, 0, null, CJ.nome); setTimeout(() => speak(`${TB[CJ.time].n} é campeão ${/^Campeonato/.test(LG.nome) ? 'do' : 'da'} ${LG.nome}!`), 3200); } }
   CJ.hist = (CJ.hist || []).concat({ temp: CJ.temp, time: CJ.time, gols: CJ.gt, ouro: ganhou ? 1 : 0, pos: ps ? ps.pos : null, liga: LG ? LG.nome : '' }); CJ.ligas = {}; txt += ` 🎉 Fim da temporada ${CJ.temp}: ${CJ.gt} gols!`;
   if (ganhou) { CJ.bolas = (CJ.bolas || 0) + 1; CJ.ouro = { temp: CJ.temp, gols: CJ.gt }; txt += ` 🌟 ${CJ.nome} é o ARTILHEIRO e ganhou a BOLA DE OURO!`; trofeuAdd('Bola de Ouro', CJ.time, null, CJ.gt, 0, null, CJ.nome); }
-  else txt += ` O artilheiro fez ${rival} gols. Faltou pouco para a Bola de Ouro!`;
+  else txt += RV ? ` ${RV.nome} foi o artilheiro com ${RV.g} gols. Faltou pouco para a Bola de Ouro!` : ` O artilheiro fez ${rival} gols. Faltou pouco para a Bola de Ouro!`;
   CJ.temp++; CJ.jt = 0; CJ.gt = 0; }
  if (g >= 3) conquista('hat'); cjSalva(); return ' ' + txt;
 }
 function cjAdv() { const LG = cjLiga(); if (LG && LG.rod < LG.cal.length) { const pr = LG.cal[LG.rod].find(x => x.includes(CJ.time)); if (pr) return pr[0] === CJ.time ? pr[1] : pr[0]; } const meu = TB[CJ.time] ? TB[CJ.time].r : 75, L = TEAMS.filter(t => t.g === TB[CJ.time].g && t.id !== CJ.time && Math.abs(t.r - meu) <= 7); const P = L.length ? L : TEAMS.filter(t => t.g === 'c' && t.id !== CJ.time); return P[Math.random() * P.length | 0].id; }
 /* ---------- carreira: campeonato com classificação e várias carreiras ---------- */
-const LIGA_NOME = { c: 'Campeonato Brasileiro', sa: 'Liga Sul-Americana', eu: 'Liga Europeia' };
+const LIGA_NOME = { c: 'Campeonato Brasileiro', sa: 'Liga Sul-Americana', eu: 'Liga Europeia', esp: 'La Liga', ing: 'Premier League', fra: 'Ligue 1', ita: 'Série A Italiana', ale: 'Bundesliga' };
+const PAIS = {"ath":"esp","rso":"esp","sev":"esp","vcf":"esp","cel":"esp","osa":"esp","gir":"esp","ray":"esp","mll":"esp","get":"esp","ecb":"esp","ala":"esp","elc":"esp","lev":"esp","ovi":"esp","che":"ing","tot":"ing","nwc":"ing","bha":"ing","whu":"ing","cry":"ing","ful":"ing","wol":"ing","bou":"ing","bre":"ing","eve":"ing","nfo":"ing","lee":"ing","bur":"ing","sun":"ing","oma":"fra","oly":"fra","asm":"fra","ogc":"fra","srf":"fra","rcs":"fra","fcn":"fra","tfc":"fra","sbr":"fra","aja":"fra","sco":"fra","hac":"fra","fcl":"fra","fcm":"fra","pfc":"fra","juv":"ita","mil":"ita","ata":"ita","laz":"ita","fio":"ita","bfc":"ita","tor":"ita","udi":"ita","gen":"ita","sas":"ita","cag":"ita","lec":"ita","prm":"ita","hve":"ita","cre":"ita","pis":"ita","b04":"ale","sge":"ale","scf":"ale","wob":"ale","m05":"ale","bmg":"ale","svw":"ale","tsg":"ale","fcu":"ale","fca":"ale","hsv":"ale","koe":"ale","fch":"ale","stp":"ale","rma":"esp","bar":"esp","atm":"esp","bet":"esp","vil":"esp","mci":"ing","liv":"ing","ars":"ing","avl":"ing","mun":"ing","psg":"fra","lil":"fra","len":"fra","ine":"ita","rom":"ita","nap":"ita","com":"ita","bay":"ale","bvb":"ale","rbl":"ale","stu":"ale"};
+const naLiga = n => (/^Campeonato/.test(n || '') ? 'no ' : 'na ') + n;
+function ligaKey(id) { const t = TB[id]; if (!t) return null; if (t.g === 'c' || t.g === 'sa') return t.g; return PAIS[id] || (t.g === 'eu' ? 'eu' : null); }
+function ligaIdsDe(k) { const L = TEAMS.filter(t => k === 'c' || k === 'sa' ? t.g === k : k === 'eu' ? t.g === 'eu' && !PAIS[t.id] : PAIS[t.id] === k); return L.sort((a, b) => b.r - a.r).map(t => t.id).slice(0, 20); }
 function ligaNova(g, incluir) {
- let ids = TEAMS.filter(t => t.g === g).sort((a, b) => b.r - a.r).map(t => t.id).slice(0, 20);
+ let ids = ligaIdsDe(g);
  for (const x of incluir || []) if (TB[x] && TB[x].g === g && !ids.includes(x)) ids[ids.length - 1] = x;
  const n = ids.length % 2 ? ids.concat('_') : ids.slice(), cal = [], arr = n.slice();
  for (let r = 0; r < n.length - 1; r++) { const pr = []; for (let i = 0; i < n.length / 2; i++) { const a = arr[i], b = arr[n.length - 1 - i]; if (a !== '_' && b !== '_') pr.push((r + i) % 2 ? [b, a] : [a, b]); } cal.push(pr); arr.splice(1, 0, arr.pop()); }
@@ -295,7 +314,7 @@ function ligaDe(g, incluir) {
  const outra = Object.values(CJ.ligas).find(x => x !== L), rod = L ? L.rod : outra ? outra.rod : Math.min(CJ.jt || 0, 18);
  L = ligaNova(g, incluir); for (let r = 0; r < rod && r < L.cal.length; r++) ligaRodada(L, null); CJ.ligas[g] = L; return L;
 }
-const cjLiga = () => CJ && CJ.time && TB[CJ.time] ? ligaDe(TB[CJ.time].g, [CJ.time]) : null;
+const cjLiga = () => CJ && CJ.time && TB[CJ.time] && ligaKey(CJ.time) ? ligaDe(ligaKey(CJ.time), [CJ.time]) : null;
 function ligaPos(L, id) { const o = ordTab(L.tab), i = o.findIndex(x => x.id === id); return i < 0 ? null : { pos: i + 1, p: o[i].p }; }
 const cjsLe = () => LS.get('ita-cjs', []);
 const cjUid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
@@ -303,17 +322,101 @@ function cjGuarda() { if (!CJ || !CJ.time) return; CJ.uid = CJ.uid || cjUid(); c
 function cjOutrasHTML() { const L = cjsLe().filter(x => x.time && TB[x.time]); if (!L.length) return '';
  return `<span class="l">👥 Minhas outras carreiras</span>` + L.map(x => `<div class="cjpr cjout"><img src="${rostoURL(x.look, 48)}" alt=""><span><b>${esc(x.nome)}</b><small>${shield(TB[x.time], 'sm')} ${esc(TB[x.time].n)} · força ${x.ovr} · temporada ${x.temp}</small></span><button class="opb" data-a="troca" data-u="${x.uid}">Jogar</button><button class="opb" data-a="apaga" data-u="${x.uid}">${CJAPAGA === x.uid ? 'Apagar?' : '🗑️'}</button></div>`).join(''); }
 let CJAPAGA = null;
+
+/* ---------- carreira: copas, seleção, salário, loja e rival ---------- */
+const COPA_NAC = { c: 'Copa do Brasil', esp: 'Copa do Rei', ing: 'Copa da Inglaterra', fra: 'Copa da França', ita: 'Copa da Itália', ale: 'Copa da Alemanha' };
+const FASES = ['Oitavas de final', 'Quartas de final', 'Semifinal', 'Final'], FASE_NA = ['nas oitavas de final', 'nas quartas de final', 'na semifinal', 'na final'];
+const CJSEL = ['bra', 'arg', 'por', 'fra', 'esp', 'ing', 'ale', 'ita', 'uru'];
+function cjCopas() {
+ const LG = cjLiga(); if (!LG) return [];
+ if (CJ.copas && CJ.copas.temp === CJ.temp && CJ.copas.time === CJ.time) return CJ.copas.L;
+ const k = ligaKey(CJ.time), n = LG.cal.length, me = CJ.time, L = [], rods = fr => fr.map(x => Math.max(1, Math.round(x * n)));
+ const pega = ids => [me].concat(ids.filter(x => x !== me && TB[x]).sort((x, y) => TB[y].r - TB[x].r).slice(0, 15));
+ const rank = LG.ids.slice().sort((a, b) => TB[b].r - TB[a].r).indexOf(me), qual = CJ.qual === me || rank < 4;
+ if (COPA_NAC[k]) L.push({ nome: COPA_NAC[k], ic: '🏆', ids: pega(LG.ids), rods: rods([.16, .37, .58, .79]) });
+ if (qual && (k === 'c' || k === 'sa')) L.push({ nome: 'Libertadores', ic: '🌎', ids: pega(TEAMS.filter(t => t.g === 'c' || t.g === 'sa').map(t => t.id)), rods: rods([.26, .47, .68, .89]) });
+ else if (qual && k) L.push({ nome: 'Champions League', ic: '⭐', ids: pega(TEAMS.filter(t => t.g === 'eu' || t.g === 'ee').map(t => t.id)), rods: rods([.26, .47, .68, .89]) });
+ for (const C of L) Object.assign(C, { fase: 0, vivo: LG.rod <= C.rods[0], rest: C.ids.slice(1), adv: null, res: [] });
+ CJ.copas = { temp: CJ.temp, time: CJ.time, L: L.filter(C => C.vivo) }; cjSalva(); return CJ.copas.L;
+}
+function copaSorteia(C) { const o = C.rest.filter(x => TB[x]).sort((a, b) => TB[a].r - TB[b].r); if (!o.length) return null; const i = C.fase >= 2 ? o.length - 1 - (Math.random() * Math.min(2, o.length) | 0) : Math.random() * o.length | 0; return o[Math.max(0, i)]; }
+function cjProx() {
+ const LG = cjLiga(), sel = CJ.sel || 'bra';
+ if (CJ.conv && TB[CJ.conv.adv] && TB[sel]) return { tipo: 'sel', me: sel, adv: CJ.conv.adv, rot: `🌍 Seleção: ${TB[sel].n} x ${TB[CJ.conv.adv].n}` };
+ if (LG) { const L = cjCopas(); for (let i = 0; i < L.length; i++) { const C = L[i]; if (C.vivo && C.fase < 4 && LG.rod >= C.rods[C.fase]) { if (!C.adv) { C.adv = copaSorteia(C); cjSalva(); } if (C.adv) return { tipo: 'copa', ci: i, me: CJ.time, adv: C.adv, rot: `${C.ic} ${C.nome} · ${FASES[C.fase]}` }; } } }
+ return { tipo: 'liga', me: CJ.time, adv: CJ.adv, rot: LG ? `📊 ${LG.nome} · rodada ${Math.min(LG.rod + 1, LG.cal.length)} de ${LG.cal.length}` : '' };
+}
+const salDe = id => Math.round(((TB[id] || {}).r || 70) * 2.2 + (CJ ? CJ.ovr : 64));
+const RIVAIS = ['Rafa Torres', 'Leo Monteiro', 'Davi Rocha', 'Enzo Prado', 'Theo Vargas', 'Lucas Ferraz', 'Bento Lima', 'Caio Duarte', 'Nico Salgado', 'Gael Fontes'];
+function cjRival() {
+ const LG = cjLiga(); if (!LG) return null;
+ if (!CJ.rival || CJ.rival.temp !== CJ.temp || !TB[CJ.rival.time]) { const op = LG.ids.filter(x => x !== CJ.time).sort((a, b) => TB[b].r - TB[a].r).slice(0, 5); CJ.rival = { temp: CJ.temp, nome: RIVAIS[(Math.random() * RIVAIS.length) | 0], time: op[(Math.random() * op.length) | 0] || LG.ids[0], g: Math.min(CJ.gt || 0, Math.round(LG.rod * .5)) }; cjSalva(); }
+ return CJ.rival;
+}
+// loja do craque: o salário compra itens que melhoram o jogador (e umas coisas divertidas)
+const CJLOJA = [
+ ['chv', '👟', 'Chuteira Relâmpago', '+4 Velocidade', 600, { vel: 4 }], ['chc', '👟', 'Chuteira Canhão', '+4 Chute', 600, { chu: 4 }], ['chd', '🥇', 'Chuteira de Ouro', '+2 em tudo', 2500, { vel: 2, chu: 2, pas: 2, dri: 2, def: 2 }],
+ ['bol', '⚽', 'Bola de treino', '+4 Drible', 450, { dri: 4 }], ['col', '🎽', 'Colete de passe', '+4 Passe', 450, { pas: 4 }], ['can', '🦵', 'Caneleira de aço', '+4 Defesa', 400, { def: 4 }],
+ ['per', '🏋️', 'Personal trainer', '+1 de força (até 3 vezes)', 900, null]];
+const CJCORES = [['#111111', 'Preta', 0], ['#e53935', 'Vermelha', 150], ['#1e63ff', 'Azul', 150], ['#ff4fa3', 'Rosa', 150], ['#7dff3a', 'Verde-limão', 150], ['#f4f4f4', 'Branca', 150], ['#ffcc33', 'Dourada', 400]];
+const CJCOISAS = [['fone', '🎧', 'Fone de ouvido', 300], ['cao', '🐶', 'Cachorrinho', 500], ['vid', '🎮', 'Videogame', 700], ['rel', '⌚', 'Relógio', 1200], ['car', '🏎️', 'Carro esportivo', 3000], ['pis', '🏊', 'Piscina', 5000], ['cas', '🏡', 'Mansão', 8000], ['jet', '🛩️', 'Jatinho', 20000]];
+function cjBonus() { const B = {}; for (const it of CJLOJA) if ((CJ.itens || []).includes(it[0]) && it[5]) for (const k in it[5]) B[k] = (B[k] || 0) + it[5][k]; return B; }
+function cjLojaHTML() {
+ const din = CJ.din || 0, tem = k => (CJ.itens || []).includes(k), cores = CJ.cores || ['#111111'];
+ const bt = (k, ic, n, d, pr, dono) => `<button class="cjit${dono ? ' tem' : ''}" data-a="compra" data-it="${k}"><i>${ic}</i><b>${n}</b><small>${d}</small><span>${dono ? '✓ Seu' : `${fmtM(pr)} 🪙`}</span></button>`;
+ return `<span class="l">🛍️ Loja do craque · 💰 ${fmtM(din)} 🪙 <small class="hint">(o salário cai aqui a cada jogo)</small></span>
+  <div class="cjloja">${CJLOJA.map(([k, ic, n, d, pr]) => bt(k, ic, n, k === 'per' ? `${d} · ${CJ.pt || 0}/3` : d, pr, k === 'per' ? (CJ.pt || 0) >= 3 : tem(k))).join('')}</div>
+  <span class="l">👟 Cor da chuteira</span><div class="tabs cjcor">${CJCORES.map(([c, n, pr]) => `<button class="${(CJ.chut || '#111111') === c ? 'sel' : ''}" data-a="chut" data-c="${c}"><i style="background:${c}"></i>${n}${cores.includes(c) ? '' : ` · ${pr} 🪙`}</button>`).join('')}</div>
+  <span class="l">🎁 Coisas do craque</span><div class="cjloja">${CJCOISAS.map(([k, ic, n, pr]) => bt(k, ic, n, '', pr, tem(k))).join('')}</div>`;
+}
+function cjCompra(k) {
+ const din = CJ.din || 0, it = CJLOJA.find(x => x[0] === k) || CJCOISAS.find(x => x[0] === k); if (!it) return;
+ const pr = it[4] != null && CJLOJA.includes(it) ? it[4] : it[3], per = k === 'per';
+ if (per ? (CJ.pt || 0) >= 3 : (CJ.itens || []).includes(k)) return;
+ if (din < pr) { speak(`Falta dinheiro! Precisa de ${pr} moedas.`); setMsgMenu(`Faltam ${fmtM(pr - din)} 🪙`); return; }
+ CJ.din = din - pr; if (per) { CJ.pt = (CJ.pt || 0) + 1; CJ.ovr = Math.min(96, CJ.ovr + 1); } else CJ.itens = (CJ.itens || []).concat(k);
+ cjSalva(); speak(`Comprou ${it[2]}!`); openCj();
+}
+function setMsgMenu(t) { const el = document.querySelector('#cjB .cjloja'); if (el) { const m = document.createElement('p'); m.className = 'hint cjaviso'; m.textContent = t; el.before(m); setTimeout(() => m.remove(), 2200); } }
+/* ---------- contrato: o craque assina com o dedo ---------- */
+let CTR = null;
+function ctrAbre(id, fim) {
+ const t = TB[id], sal = salDe(id); CTR = { fim, id, sal, tinta: 0, auto: false };
+ $('ctrTx').innerHTML = `<div class="ctrC">${shield(t)}<b>${esc(t.n)}</b></div><p>O <b>${esc(t.n)}</b> contrata <b>${esc(CJ.nome)}</b>, ${esc(CJ.pos)}, camisa <b>${CJ.n}</b>.</p><p>💰 Salário: <b>${fmtM(sal)} 🪙 por jogo</b> (e +50% quando o time ganha)</p><p>📅 Contrato de 2 temporadas</p>`;
+ const cv = $('ctrCv'), g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height); ctrLinha();
+ $('ctrOk').disabled = true; $('ctrSelo').classList.remove('on'); $('ctr').classList.remove('hidden'); speak(`Contrato com o ${t.n}! Assine com o dedo na linha.`);
+}
+function ctrLimpa() { const cv = $('ctrCv'); cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); ctrLinha(); if (CTR) { CTR.tinta = 0; CTR.feito = false; } $('ctrOk').disabled = true; }
+function ctrLinha() { const g = $('ctrCv').getContext('2d'); g.strokeStyle = '#8a7a5a'; g.lineWidth = 2; g.setLineDash([8, 6]); g.beginPath(); g.moveTo(20, 84); g.lineTo(500, 84); g.stroke(); g.setLineDash([]); g.fillStyle = '#8a7a5a'; g.font = '700 13px Nunito,Arial'; g.fillText('✕ assinatura do jogador', 22, 99); }
+{ const cv = $('ctrCv'), g = cv.getContext('2d'); let ult = null;
+ const pt = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; };
+ cv.onpointerdown = e => { if (!CTR || CTR.auto) return; if (CTR.feito) ctrLimpa(); cv.setPointerCapture(e.pointerId); ult = pt(e); };
+ cv.onpointermove = e => { if (!ult || !CTR) return; const q = pt(e); g.strokeStyle = '#1b2a8f'; g.lineWidth = 3.2; g.lineCap = 'round'; g.beginPath(); g.moveTo(ult[0], ult[1]); g.lineTo(q[0], q[1]); g.stroke(); CTR.tinta += hyp(q[0] - ult[0], q[1] - ult[1]); ult = q; if (CTR.tinta > 70) $('ctrOk').disabled = false; };
+ cv.onpointerup = cv.onpointercancel = () => { ult = null; };
+}
+$('ctrApaga').onclick = () => { if (CTR && !CTR.auto) { audio(); ctrLimpa(); } };
+$('ctrAuto').onclick = () => { if (!CTR || CTR.auto) return; audio(); ctrLimpa(); CTR.auto = true; const cv = $('ctrCv'), g = cv.getContext('2d'), nm = CJ.nome, t0 = performance.now();
+ const passo = now => { if (!CTR) return; const u = Math.min(1, (now - t0) / 1500); g.clearRect(0, 0, cv.width, 82); g.save(); g.beginPath(); g.rect(0, 0, 30 + u * 480, 82); g.clip(); g.fillStyle = '#1b2a8f'; let fs = 48; g.font = `italic ${fs}px "Segoe Script","Brush Script MT",cursive`; while (g.measureText(nm).width > 460 && fs > 20) { fs -= 3; g.font = `italic ${fs}px "Segoe Script","Brush Script MT",cursive`; } g.fillText(nm, 30, 72); g.restore(); if (u < 1) requestAnimationFrame(passo); else { $('ctrOk').disabled = false; CTR.auto = false; CTR.feito = true; } };
+ requestAnimationFrame(passo); };
+$('ctrOk').onclick = () => { if (!CTR) return; audio(); const C = CTR; CJ.sal = C.sal; cjSalva(); $('ctrSelo').classList.add('on'); $('ctrOk').disabled = true; speak('Contrato assinado!'); try { tone && tone(880, .12); } catch (e) {} setTimeout(() => { CTR = null; $('ctr').classList.add('hidden'); C.fim(); }, 1500); };
 function openCj() {
  audio(); if (CJ && CJ.time && !TB[CJ.time]) CJ.time = null;
  if (!CJ || !CJ.time) { if (!CJD) CJD = CJ ? Object.assign({}, CJ) : { nome: '', n: 9, pos: 'Atacante', look: lookSorteio() }; cjCriaRender(); screen('cj'); return; }
  CJD = null; if (!CJ.adv || !TB[CJ.adv] || cjLiga()) { const ad = cjAdv(); if (ad !== CJ.adv) { CJ.adv = ad; cjSalva(); } }
+ if (CJ.conv && CJ.conv.nova && TB[CJ.sel || 'bra']) { CJ.conv.nova = false; cjSalva(); const sl = CJ.sel || 'bra'; cjApresenta(sl, `Convocado! ${CJ.nome} vai defender a seleção! ${TB[sl].n}!`, `convocado para a Seleção: ${TB[sl].n}`, '🌍 CONVOCADO! 🌍'); return; }
+ const PX = cjProx(), RV = cjRival(), CP = cjCopas();
  const LGc = cjLiga(), t = TB[CJ.time], ns = CJ.notas || [], med = ns.length ? (ns.reduce((x, y) => x + y, 0) / ns.length).toFixed(1).replace('.', ',') : '–';
  $('cjB').innerHTML = `<div class="cjl"><div class="cjc" style="--c1:${t.c1};--c2:${t.c2}"><span class="cjo">${CJ.ovr}</span><span class="cjp">${esc(CJ.pos)}</span><img src="${rostoURL(CJ.look, 120)}" alt=""><b>${esc(CJ.nome)}</b><small>${shield(t)} ${esc(t.n)} · ${CJ.n}</small></div>
-  <button class="go" data-a="jogar">Jogar: ${esc(t.a)} x ${esc(TB[CJ.adv].a)} ▶</button>${LGc ? `<small class="cjrod">${esc(LGc.nome)} · rodada ${Math.min(LGc.rod + 1, LGc.cal.length)} de ${LGc.cal.length}${(() => { const ps = ligaPos(LGc, CJ.time); return ps && LGc.rod ? ` · você está em ${ps.pos}º` : ''; })()}</small>` : ''}</div>
-  <div class="cjr"><div class="cjst"><div><b>${CJ.temp}</b><small>Temporada</small></div><div><b>${LGc ? LGc.rod + '/' + LGc.cal.length : CJ.jt + '/10'}</b><small>${LGc ? 'Rodada' : 'Jogos'}</small></div><div><b>${CJ.gols}</b><small>Gols</small></div><div><b>${CJ.ass}</b><small>Assist.</small></div><div><b>${med}</b><small>Nota média</small></div></div>
-  <span class="l">📩 Propostas</span>${(CJ.props || []).length ? CJ.props.filter(id => TB[id]).map(id => `<div class="cjpr">${shield(TB[id])}<span><b>${esc(TB[id].n)}</b><small>Força do time ${TB[id].r}${(() => { const L = ligaDe(TB[id].g, [id]), ps = L && ligaPos(L, id); return ps && L.rod ? ` · ${ps.pos}º no ${esc(L.nome)} (${ps.p} pts)` : L ? ` · joga o ${esc(L.nome)}` : ''; })()}</small></span><button class="opb" data-a="aceita" data-id="${id}">Aceitar</button><button class="opb" data-a="recusa" data-id="${id}">Não</button></div>`).join('') : '<p class="hint">Jogue bem (nota 7 ou mais) para os times maiores quererem você!</p>'}
+  <button class="go" data-a="jogar">Jogar: ${esc(TB[PX.me].a)} x ${esc(TB[PX.adv].a)} ▶</button><small class="cjrod">${esc(PX.rot)}${LGc && PX.tipo === 'liga' ? (() => { const ps = ligaPos(LGc, CJ.time); return ps && LGc.rod ? ` · você está em ${ps.pos}º` : ''; })() : ''}</small></div>
+  <div class="cjr"><div class="cjst"><div><b>${CJ.temp}</b><small>Temporada</small></div><div><b>${LGc ? LGc.rod + '/' + LGc.cal.length : CJ.jt + '/10'}</b><small>${LGc ? 'Rodada' : 'Jogos'}</small></div><div><b>${CJ.gols}</b><small>Gols</small></div><div><b>${CJ.ass}</b><small>Assist.</small></div><div><b>${med}</b><small>Nota média</small></div><div><b>${fmtM(CJ.din || 0)}</b><small>💰 Moedas</small></div></div>
+  ${RV ? `<div class="cjart"><span>🥇 Artilharia</span><b>${esc(CJ.nome)} ${CJ.gt}</b><i><u style="width:${Math.round(100 * CJ.gt / Math.max(1, CJ.gt + RV.g))}%"></u></i><b>${RV.g} ${esc(RV.nome)}</b><small>${shield(TB[RV.time], 'sm')}</small></div>` : ''}
+  ${CP.length ? `<div class="cjcopas">${CP.map(C => `<div class="${C.camp ? 'camp' : !C.vivo ? 'fora' : ''}">${C.ic} <b>${esc(C.nome)}</b><small>${C.camp ? '🏆 Campeão!' : !C.vivo ? '❌ Eliminado' : FASES[C.fase] + (LGc ? ` · rodada ${C.rods[C.fase]}` : '')}</small></div>`).join('')}</div>` : ''}
+  ${CJ.selJ ? `<p class="hint">🌍 Seleção ${esc((TB[CJ.sel || 'bra'] || {}).n || '')}: ${CJ.selJ} jogo(s), ${CJ.selG || 0} gol(s)</p>` : ''}
+  <span class="l">📩 Propostas</span>${(CJ.props || []).length ? CJ.props.filter(id => TB[id]).map(id => `<div class="cjpr">${shield(TB[id])}<span><b>${esc(TB[id].n)}</b><small>Força do time ${TB[id].r}${(() => { const L = ligaKey(id) && ligaDe(ligaKey(id), [id]), ps = L && ligaPos(L, id); return ps && L.rod ? ` · ${ps.pos}º ${esc(naLiga(L.nome))} (${ps.p} pts)` : L ? ` · joga ${/^Campeonato/.test(L.nome) ? 'o' : 'a'} ${esc(L.nome)}` : ''; })()}</small></span><button class="opb" data-a="aceita" data-id="${id}">Aceitar</button><button class="opb" data-a="recusa" data-id="${id}">Não</button></div>`).join('') : '<p class="hint">Jogue bem (nota 7 ou mais) para os times maiores quererem você!</p>'}
   ${LGc ? `<span class="l">📊 ${esc(LGc.nome)}</span>${tabelaHTML({ my: CJ.time }, { tabs: { '': LGc.tab } }, '', (i, n) => i === 0 ? 'g4' : i < 4 ? 'g6' : i >= n - 4 ? 'z4' : '')}<p class="hint">Verde: campeão · Verde claro: os 4 primeiros · Vermelho: os 4 últimos</p>` : ''}
-  ${(CJ.hist || []).length ? `<span class="l">📜 Temporadas</span>${CJ.hist.slice().reverse().map(h => `<div class="ajg">Temporada ${h.temp}: ${TB[h.time] ? esc(TB[h.time].n) : '?'} · <b>${h.gols} gols</b>${h.pos ? ` · ${h.pos === 1 ? '🏆 campeão' : h.pos + 'º lugar'}${h.liga ? ' no ' + esc(h.liga) : ''}` : ''}${h.ouro ? ' 🌟 Bola de Ouro' : ''}</div>`).join('')}` : ''}
+  ${(CJ.hist || []).length ? `<span class="l">📜 Temporadas</span>${CJ.hist.slice().reverse().map(h => `<div class="ajg">Temporada ${h.temp}: ${TB[h.time] ? esc(TB[h.time].n) : '?'} · <b>${h.gols} gols</b>${h.pos ? ` · ${h.pos === 1 ? '🏆 campeão' : h.pos + 'º lugar'}${h.liga ? ' ' + esc(naLiga(h.liga)) : ''}` : ''}${h.ouro ? ' 🌟 Bola de Ouro' : ''}</div>`).join('')}` : ''}
+  <span class="l">🎉 Comemoração de gol</span><div class="tabs cjpos">${CELJ().map(([k, ic, n]) => `<button class="${CJ.cel === k ? 'sel' : ''}" data-a="cel" data-c="${k}">${ic} ${n}</button>`).join('')}</div>
+  ${cjLojaHTML()}${(CJ.itens || []).some(k => CJCOISAS.find(x => x[0] === k)) ? `<div class="cjcoisas">${CJCOISAS.filter(x => CJ.itens.includes(x[0])).map(x => `<span title="${x[2]}">${x[1]}</span>`).join('')}</div>` : ''}
   ${cjOutrasHTML()}<button class="opb cjzera" data-a="zera">➕ Começar outra carreira</button></div>`;
  screen('cj');
 }
@@ -321,10 +424,12 @@ function cjCriaRender() {
  const D = CJD, top = TEAMS.filter(t => t.g === 'c').sort((x, y) => x.r - y.r).slice(0, 4);
  $('cjB').innerHTML = `<div class="cjl"><div class="cjc" style="--c1:#1d4dff;--c2:#0b1f66"><span class="cjo">64</span><span class="cjp">${esc(D.pos)}${D.estilo ? ' · ' + esc(CJEST.find(x => x[0] === D.estilo)[2]) : ''}</span><img src="${rostoURL(D.look, 120)}" alt=""><b>${esc(D.nome || 'Seu craque')}</b><small>Camisa ${D.n}</small></div>
   <button class="opb" data-a="rosto">🎨 Montar o rosto</button></div>
-  <div class="cjr"><label class="crl">Nome do jogador <input id="cjN" maxlength="14" placeholder="Ex.: Craque" value="${esc(D.nome)}"></label>
+  <div class="cjr"><label class="crl">Nome do jogador <input id="cjN" maxlength="22" placeholder="Ex.: Craque" value="${esc(D.nome)}"></label>
   <span class="l">Posição</span><div class="tabs cjpos">${CJPOS.map(([p, ic, n]) => `<button class="${p === D.pos ? 'sel' : ''}" data-a="pos" data-p="${p}" data-n="${n}">${ic} ${p}</button>`).join('')}</div>
   <span class="l">Estilo de jogo</span><div class="tabs cjpos cjest">${CJEST.map(([k, ic, n, , t]) => `<button class="${k === D.estilo ? 'sel' : ''}" data-a="est" data-e="${k}" title="${t}">${ic} ${n}</button>`).join('')}</div>
   <div class="cjats">${(() => { const at = cjAt(cjRole(D.pos), D.pos, 64, D.estilo), e = CJEST.find(x => x[0] === D.estilo); return Object.keys(CJATN).map(k => `<div class="${e && e[3] === k ? 'up' : ''}"><small>${CJATN[k]}</small><i><b style="width:${Math.round((at[k] - 40) / 59 * 100)}%"></b></i><span>${at[k]}</span></div>`).join(''); })()}</div>
+  <span class="l">Sua seleção</span><div class="tabs cjpos cjsel">${CJSEL.filter(id => TB[id]).map(id => `<button class="${(D.sel || 'bra') === id ? 'sel' : ''}" data-a="sel" data-s="${id}">${esc(TB[id].n)}</button>`).join('')}</div>
+  <span class="l">Comemoração de gol</span><div class="tabs cjpos">${CELJ().map(([k, ic, n]) => `<button class="${(D.cel || 'danca') === k ? 'sel' : ''}" data-a="cel" data-c="${k}">${ic} ${n}</button>`).join('')}</div>
   <span class="l">Número da camisa</span><div class="tabs cjnum"><button data-a="nmenos">−</button><button class="sel cjnbig">${D.n}</button><button data-a="nmais">+</button>${[1, 7, 9, 10, 11, 17, 19, 22, 30, 77, 99].map(n => `<button class="${n === D.n ? 'sel' : ''}" data-a="num" data-n="${n}">${n}</button>`).join('')}</div>
   <span class="l">Escolha o primeiro clube (todo craque começa pequeno!)</span><div class="cjtm">${top.map(t => `<button class="tb" data-a="clube" data-id="${t.id}">${shield(t)}<span>${esc(t.n)}</span></button>`).join('')}</div>${cjOutrasHTML()}</div>`;
 }
@@ -335,16 +440,21 @@ $('cjB').onclick = e => {
  if (CJD) { if (a === 'pos') { CJD.pos = b.dataset.p; CJD.n = +b.dataset.n; cjCriaRender(); }
   else if (a === 'num') { CJD.n = +b.dataset.n; cjCriaRender(); }
   else if (a === 'nmais' || a === 'nmenos') { CJD.n = (CJD.n + (a === 'nmais' ? 1 : 98)) % 99 || 99; cjCriaRender(); }
+  else if (a === 'sel') { CJD.sel = b.dataset.s; cjCriaRender(); }
+  else if (a === 'cel') { CJD.cel = b.dataset.c; cjCriaRender(); }
   else if (a === 'est') { CJD.estilo = CJD.estilo === b.dataset.e ? null : b.dataset.e; const e = CJEST.find(x => x[0] === CJD.estilo); if (e) speak(`${e[2]}: ${e[4]}!`); cjCriaRender(); }
   else if (a === 'rosto') abrirEditor(CJD.look, 'Rosto do seu craque', L => { CJD.look = L; cjCriaRender(); });
-  else if (a === 'clube') { CJ = { nome: CJD.nome.trim() || 'Craque', n: CJD.n, pos: CJD.pos, estilo: CJD.estilo || null, look: CJD.look, ovr: 64, time: b.dataset.id, jogos: 0, gols: 0, ass: 0, temp: 1, jt: 0, gt: 0, notas: [], props: [], hist: [] }; CJ.uid = cjUid(); CJD = null; cjSalva(); cjApresenta(CJ.time, `Bem-vindo, ${CJ.nome}! Sua carreira começa no ${TB[CJ.time].n}!`, `o novo craque do ${TB[CJ.time].n}`); }
+  else if (a === 'clube') { CJ = { nome: CJD.nome.trim() || 'Craque', n: CJD.n, pos: CJD.pos, estilo: CJD.estilo || null, sel: CJD.sel || 'bra', cel: CJD.cel || 'danca', din: 300, look: CJD.look, ovr: 64, time: b.dataset.id, jogos: 0, gols: 0, ass: 0, temp: 1, jt: 0, gt: 0, notas: [], props: [], hist: [] }; CJ.uid = cjUid(); CJD = null; cjSalva(); ctrAbre(CJ.time, () => cjApresenta(CJ.time, `Bem-vindo, ${CJ.nome}! Sua carreira começa no ${TB[CJ.time].n}!`, `o novo craque do ${TB[CJ.time].n}`)); }
   return; }
- if (a === 'jogar') { const adv = CJ.adv; CJ.adv = null; cjSalva(); startMatch(CJ.time, adv, { mode: 'cj' }); }
- else if (a === 'aceita') { const id = b.dataset.id; CJ.time = id; CJ.props = []; CJ.adv = null; cjLiga(); cjSalva(); cjApresenta(id, `Contratado! O ${TB[id].n} apresenta o seu novo craque: ${CJ.nome}!`, `contratado pelo ${TB[id].n}`); }
+ if (a === 'jogar') { const P = cjProx(); if (!P.adv || !TB[P.adv]) return; if (P.tipo === 'liga') { CJ.adv = null; cjSalva(); } startMatch(P.me, P.adv, { mode: 'cj', copa: P.tipo === 'copa' ? P.ci : null, sel: P.tipo === 'sel' ? 1 : 0 }); }
+ else if (a === 'compra') { audio(); cjCompra(b.dataset.it); }
+ else if (a === 'chut') { audio(); const c = b.dataset.c, it = CJCORES.find(x => x[0] === c); CJ.cores = CJ.cores || ['#111111']; if (!CJ.cores.includes(c)) { if ((CJ.din || 0) < it[2]) { speak('Falta dinheiro para essa chuteira!'); return; } CJ.din -= it[2]; CJ.cores.push(c); speak(`Chuteira ${it[1]}!`); } CJ.chut = c; cjSalva(); openCj(); }
+ else if (a === 'cel') { audio(); CJ.cel = b.dataset.c; cjSalva(); const c = CELS.find(x => x[0] === CJ.cel); if (c) speak(`Comemoração: ${c[2]}!`); openCj(); }
+ else if (a === 'aceita') { const id = b.dataset.id; audio(); ctrAbre(id, () => { const lk0 = ligaKey(CJ.time); CJ.time = id; CJ.props = []; CJ.adv = null; CJ.copas = null; if (ligaKey(id) !== lk0) CJ.rival = null; cjLiga(); cjSalva(); cjApresenta(id, `Contratado! O ${TB[id].n} apresenta o seu novo craque: ${CJ.nome}!`, `contratado pelo ${TB[id].n}`); }); }
  else if (a === 'recusa') { CJ.props = CJ.props.filter(x => x !== b.dataset.id); cjSalva(); openCj(); }
  else if (a === 'zera') { cjGuarda(); CJ = null; LS.set('ita-cj', null); CJD = null; openCj(); speak('Vamos criar um novo craque! A outra carreira fica guardada.'); }
 };
-$('cjB').oninput = e => { if (e.target.id === 'cjN' && CJD) { CJD.nome = e.target.value.slice(0, 14); const bb = $('cjB').querySelector('.cjc b'); if (bb) bb.textContent = CJD.nome || 'Seu craque'; } };
+$('cjB').oninput = e => { if (e.target.id === 'cjN' && CJD) { CJD.nome = e.target.value.slice(0, 22); const bb = $('cjB').querySelector('.cjc b'); if (bb) bb.textContent = CJD.nome || 'Seu craque'; } };
 $('cjBack').onclick = () => openComp(); $('cjTrof').onclick = () => openTrof('cj');
 function recordes(a, c, me, op, ctx, pk) {
  if (NET.guest || ['pen', 'treino', 'duelo'].includes(ctx.mode) || !TB[me] || !TB[op]) return '';
@@ -1631,7 +1741,7 @@ function clockTxt() {
 }
 function kickoff(side) {
  if (S) { S.offs = null; S.varOff = null; S.varPen = null; S.varFalta = null; S.quase = null; S.varRev = null; }
- S.vl = null; S.vr = false; for (const p of S.P) { p.x = p.hx; p.y = p.hy; p.vx = p.vy = 0; p.dir = p.team ? Math.PI : 0; p.kc = p.sc = p.stun = p.lunge = p.prot = p.recv = p.jy = p.slide = p.fall = p.burst = p.enc = 0; p.dv = null; }
+ S.vl = null; S.vr = false; for (const p of S.P) { p.x = p.hx; p.y = p.hy; p.vx = p.vy = 0; p.dir = p.team ? Math.PI : 0; p.kc = p.sc = p.stun = p.lunge = p.prot = p.recv = p.cav = p.hj = p.jy = p.slide = p.fall = p.burst = p.enc = 0; p.dv = null; }
  const meio = t => S.P.filter(p => p.team === t && p.role !== 'gk').sort((a, c) => hyp(a.hx - W / 2, a.hy - H / 2) - hyp(c.hx - W / 2, c.hy - H / 2))[0], b = S.b, k = meio(side);
  Object.assign(b, { x: W / 2, y: H / 2, vx: 0, vy: 0, h: 0, vh: 0, want: null, last: null, o: k, net: false }); S.rec = [];
  k.x = W / 2 - OFF * (side ? -1 : 1); k.y = H / 2; k.prot = 99;
@@ -1702,6 +1812,25 @@ function shotCurl(p, my, auto) {
  b.spin = -out * dir * cl(1.7 * sp * off / (dist * dist), .25, 1.3); b.tipo = 'efe';
  if (!auto) setMsg('Efeito!', .7); if (talvez) setTimeout(() => talvez(auto ? .45 : .9, 'efeito'), 450);
 }
+// goleiro na cavadinha: recua para o gol e salta para trás com os braços para cima.
+// Enganado (stun): salta atrasado e cai de costas. Atento: salta na hora e pode espalmar.
+function cavGk(gk, gx) {
+ const b = S.b, tk = b.vx ? cl((gk.x - b.x) / b.vx, .05, 1.6) : .5, eng = gk.stun > 0, tl = eng ? tk + .05 : Math.max(.05, tk - .3);
+ gk.cav = { t: 0, tl, gx, eng, pulou: false }; gk.stun = Math.max(gk.stun || 0, tl + 1); gk.dv = null; gk.sv = null;
+}
+function cavTick(p, dt) {
+ const c = p.cav, b = S.b; c.t += dt; const atras = c.gx > W / 2 ? 1 : -1;
+ if (!c.pulou) {
+  const alvo = c.gx - atras * 12, dx = alvo - p.x; if (Math.abs(dx) > 2) p.x += Math.sign(dx) * Math.min(Math.abs(dx), (c.eng ? 80 : 190) * dt);
+  p.y += cl(b.y - p.y, -70 * dt, 70 * dt); p.vx = p.vy = 0; p.dir = Math.atan2(b.y - p.y, b.x - p.x);
+  if (c.t >= c.tl) { c.pulou = true; p.hj = { t: 0, T: .62, J: c.eng ? 13 : 22 }; if (sSwoosh) sSwoosh(); }
+ } else {
+  if (Math.abs(c.gx - p.x) > 6) p.x += atras * 45 * dt;
+  if (!c.eng && !c.toc && p.hj && p.hj.t > .16 && p.hj.t < .48 && !b.o && Math.abs(b.x - p.x) < 34 && Math.abs(b.y - p.y) < 42 && b.h < 66 + (p.jy || 0) + 12) {
+   c.toc = true; b.vx *= .3; b.vy = rnd(-1, 1) * 60; b.vh = 380; b.h = Math.max(b.h, BAR - 6); b.tipo = null; setMsg('Espalmou!', 1, 'O goleiro pulou e tirou a cavadinha'); sCrowd(.6); }
+  if (!p.hj) { p.cav = null; p.stun = 0; if (c.eng) p.fall = Math.max(p.fall || 0, .8); }
+ }
+}
 // CAVADINHA: bola por cima do goleiro; se ele saiu do gol, fica no contrapé
 function shotChip(p) {
  const b = S.b, gx = goalX(p), gk = S.P.find(q => q.role === 'gk' && q.team !== p.team), ty = H / 2 + rnd(-1, 1) * GW * .2, d = hyp(gx - b.x, ty - b.y);
@@ -1710,6 +1839,7 @@ function shotChip(p) {
  kick(p, gx, ty, bv, bh); b.tipo = 'cav';
  const saiu = gk && !gk.hands && Math.abs(gk.x - gx) > 55 && hyp(gk.x - b.x, gk.y - b.y) < 260;
  if (saiu && Math.random() < .62 + p.d.at.chu / 400) gk.stun = Math.max(gk.stun || 0, .75 + p.d.at.chu / 400);
+ if (gk && !gk.hands) cavGk(gk, gx);
  setMsg('Cavadinha!', .9); if (narrate) narrate('cavadinha');
 }
 function skill(p, k, mx, my) {
@@ -1756,7 +1886,7 @@ function doRelease(p, r, mx, my, m, pen) {
     if (false) { const ty = H / 2 + rnd(-1, 1) * GW * .2, d = hyp(gx - b.x, ty - b.y), dk = hyp(gk.x - b.x, gk.y - b.y) + 25;
      // escolhe velocidade e altura para passar por cima do goleiro e cair abaixo do travessão
      let bv = 300, bh = 420; for (let v = 600; v >= 280; v -= 20) { const tg = d * 1.12 / v, vh = (38 + 475 * tg * tg) / tg, tk = dk * 1.05 / v, hk = vh * tk - 475 * tk * tk; bv = v; bh = vh; if (hk >= 82) break; }
-     kick(p, gx, ty, bv, bh); if (Math.random() < .62 + p.d.at.chu / 400) gk.stun = Math.max(gk.stun || 0, .75 + p.d.at.chu / 400); setMsg('Cavadinha!', .9); if (narrate) narrate('cavadinha'); return; }
+     kick(p, gx, ty, bv, bh); if (Math.random() < .62 + p.d.at.chu / 400) gk.stun = Math.max(gk.stun || 0, .75 + p.d.at.chu / 400); cavGk(gk, gx); setMsg('Cavadinha!', .9); if (narrate) narrate('cavadinha'); return; }
     const ty = Math.abs(my) > .3 ? H / 2 + cl(my, -1, 1) * GW * .38 : farCorner(p), dist = Math.abs(gx - b.x);
     // colocado com efeito: mira por fora da trave e a bola curva para dentro
     if (dist > 160) { shotCurl(p, my, true); }
@@ -1928,7 +2058,7 @@ function foul(fl, vi, slide, behind, peloVar) {
  if (col) S.cards = (S.cards || 0) + 1;
  if (col && col !== 'yellow') fl.d.red = true;
  S.sp = { type: (errouArea ? refIn : inBox) ? 'pen' : 'fk', team: vt, x, y, off: col && col !== 'yellow' ? fl : null };
- S.varRev = errouArea ? { kind: inBox ? 'dentroArea' : 'foraArea', team: vt, x, y, vl: [vt === 0 ? W - BXD : BXD, x, y], foco: [x, y], fr: recRef() } : rev ? Object.assign(rev, { x, y, foco: [x, y], fr: recRef() }) : null;
+ S.varRev = errouArea ? { kind: inBox ? 'dentroArea' : 'foraArea', team: vt, x, y, vl: [vt === 0 ? W - BXD : BXD, x, y], foco: [x, y], fr: recRef(), fl, vi } : rev ? Object.assign(rev, { x, y, foco: [x, y], fr: recRef(), vi }) : null;
  S.ph = 'foul'; S.pt = col ? 2.6 : 1.6; S.aim = null;
  S.ref.cardT = col ? 2.4 : 0; S.ref.col = col === 'yellow' ? '#ffd400' : '#e3001b';
  const penJ = S.sp.type === 'pen'; setMsg(penJ ? 'PÊNALTI!' : 'Falta!', S.pt, penJ ? (peloVar ? '📺 O VAR mostrou a falta' : '') : vt === 0 ? 'Falta a seu favor' : 'Falta contra você');
@@ -2000,7 +2130,7 @@ function posGol() {
  const fk = S.rFk; S.rFk = null;
  if (S.treino) { if (fk && S.rec && S.rec.length > 30) { S.treino.rpl = true; startReplay({ fk, sp: .35 }); } else treinoProx(); return; }
  const gz = S.golaco; S.golaco = false;
- if (S.rec && S.rec.length > 30) { if (!fk && gz) { albumSalva(S.ultQuem); startReplay({ sp: .26, gol: 1 }); speak('Que golaço! Olha de novo, em câmera lenta!'); } else startReplay(fk ? { fk, sp: .35 } : undefined); } else kickoff(S.lastGoal === 0 ? 1 : 0);
+ if (S.rec && S.rec.length > 30) { const cr0 = S.cabRec, ci0 = cr0 && S.b.tipo === 'cab' && !fk ? S.rec.indexOf(cr0.ref) : -1; if (ci0 > 0) { if (gz) albumSalva(S.ultQuem); S.cabRec = null; startReplay({ cab: { fr: ci0, x: cr0.x, y: cr0.y, gx: cr0.gx }, sp: .42 }); speak('Gol de cabeça! Olha o cabeceio!'); } else if (!fk && gz) { albumSalva(S.ultQuem); startReplay({ sp: .26, gol: 1 }); speak('Que golaço! Olha de novo, em câmera lenta!'); } else { const cr = S.cabRec, ci = cr && S.b.tipo === 'cab' && !fk ? S.rec.indexOf(cr.ref) : -1; if (ci > 0) startReplay({ cab: { fr: ci, x: cr.x, y: cr.y, gx: cr.gx }, sp: .42 }); else startReplay(fk ? { fk, sp: .35 } : undefined); } S.cabRec = null; } else kickoff(S.lastGoal === 0 ? 1 : 0);
 }
 /* ================= treino de falta e pênalti: 10 cobranças, alternando ================= */
 function treinoProx() {
@@ -2115,7 +2245,7 @@ function penKick(p, ly, pw) {
  const erro = GW * (.05 * (1.3 - c / 100) + (pw > .85 ? (pw - .85) * 1.1 : 0)) * (S.parGk != null || S.parNao ? 1.8 : 1);
  kick(p, gx, H / 2 + ly * GW * .44 + rnd(-1, 1) * erro, sp, vh);
 }
-function needSO() { if (S.pk) return false; const c = S.ctx; if (c.mode === 'tor') { if (!c.decisivo) return false; const g = c.agg || [0, 0]; return S.score[0] + g[0] === S.score[1] + g[1]; } return S.score[0] === S.score[1] && (c.mode === 'online' || c.mode === 'amis' || c.mode === 'pen' || c.mode === 'copaest'); }
+function needSO() { if (S.pk) return false; const c = S.ctx; if (c.mode === 'tor') { if (!c.decisivo) return false; const g = c.agg || [0, 0]; return S.score[0] + g[0] === S.score[1] + g[1]; } return S.score[0] === S.score[1] && (c.mode === 'online' || c.mode === 'amis' || c.mode === 'pen' || c.mode === 'copaest' || (c.mode === 'cj' && c.copa != null)); }
 /* ================= escolher o batedor de pênalti ================= */
 let PKB = null;
 const pkbPode = () => S && !NET.on && !S.coach && !S.treino && S.ctx && !['album', 'apres'].includes(S.ctx.mode);
@@ -2198,17 +2328,23 @@ function ckCross(tk, x, y) {
  if (run) { S.cab = { p: run, x, y, t: tg + .5, team: tk.team, forte: false }; if (tk.team === 0 && !S.coach) S.ctrl = run; }
  setMsg('Cruzou!', .7);
 }
+const CABH = 41; // altura da bola quando bate na testa (pés no chão)
 function cabTick(dt) {
  const C = S.cab, p = C.p, b = S.b; C.t -= dt;
  if (C.t < -.3 || b.o || (S.ph !== 'play' && S.ph !== 'sp')) { S.cab = null; return; }
- { const dx = C.x - p.x, dy = C.y - p.y, dd = hyp(dx, dy), st = Math.min(dd, 300 * dt); if (dd > 1) { p.x += dx / dd * st; p.y += dy / dd * st; } p.vx = p.vy = 0; } p.dir = Math.atan2(b.y - p.y, b.x - p.x);
- if (hyp(b.x - p.x, b.y - p.y) > 50 || b.h < 6 || b.h > 85) return;
- S.cab = null; p.hd = .45;
+ if (!p.hj) { const dx = C.x - p.x, dy = C.y - p.y, dd = hyp(dx, dy), st = Math.min(dd, 300 * dt); if (dd > 1) { p.x += dx / dd * st; p.y += dy / dd * st; } } p.vx = p.vy = 0; p.dir = Math.atan2(b.y - p.y, b.x - p.x);
+ const dB = hyp(b.x - p.x, b.y - p.y), vB = hyp(b.vx, b.vy) || 1;
+ // sobe na hora certa: o ponto mais alto do pulo coincide com a chegada da bola
+ if (!p.hj && b.h > 4) { const ta = dB / vB; if (ta < .34) { const hA = b.h + b.vh * ta - 475 * ta * ta; p.hj = { t: 0, T: .7, J: cl(hA - CABH, 12, 30) }; } }
+ const hc = CABH + (p.jy || 0);
+ if (dB > (p.hj ? 26 : 18) || b.h < 6 || b.h > 85 || (p.hj && Math.abs(b.h - hc) > 26)) return;
+ S.cab = null; if (!p.hj) p.hj = { t: .3, T: .7, J: cl(b.h - CABH, 12, 30) };
+ { const a = p.dir; b.x = p.x + Math.cos(a) * 5; b.y = p.y + Math.sin(a) * 5; b.h = CABH + (p.jy || 0); p.nod = .3; } // a bola encosta na testa
  const def = S.P.filter(q => q.team !== p.team && q.role !== 'gk').sort((q, r) => hyp(q.x - b.x, q.y - b.y) - hyp(r.x - b.x, r.y - b.y))[0];
  if (def && hyp(def.x - b.x, def.y - b.y) < 70 && Math.random() < (p.team === 0 ? .3 * S.D.ai : .3)) { def.hd = .45; b.h = Math.max(b.h, 30); kick(def, W / 2, b.y + rnd(-200, 200), 520, 260); setMsg('Afastou!', .8); return; }
  const gk = S.P.find(q => q.role === 'gk' && q.team !== p.team), gx = goalX(p), sd = gk ? (gk.y > H / 2 ? -1 : 1) : (Math.random() < .5 ? -1 : 1), f = C.forte;
  const noGk = gk && Math.random() < (f ? .3 : .45) * (p.team === 0 ? S.D.gk : 1), ty = noGk ? gk.y + rnd(-14, 14) : H / 2 + sd * GW * rnd(.12, .42) + rnd(-1, 1) * GW * (f ? .1 : .22);
- b.h = Math.max(b.h, 34); kick(p, gx, ty, f ? 650 : 520, f ? -30 : 60); b.tipo = 'cab';
+ b.h = Math.max(b.h, 34); kick(p, gx, ty, f ? 650 : 520, f ? -30 : 60); b.tipo = 'cab'; S.cabRec = { ref: recRef(), x: b.x, y: b.y, gx };
  setMsg(f ? 'Cabeçada forte!' : 'Cabeçada!', .8); sCrowd(.5);
 }
 function spAI(tk) {
@@ -2360,7 +2496,7 @@ function goal(side) {
  celPick(side);
  if (side === 0) {
   const sp0 = sc && sc.team === 0 && sc.role !== 'gk' ? sc : S.P.filter(p => p.team === 0 && p.role !== 'gk').sort((p, q) => hyp(p.x - b.x, p.y - b.y) - hyp(q.x - b.x, q.y - b.y))[0];
-  if (sp0) S.cel = { p: sp0, t: 0, k: celFav(), a: Math.random() < .5 ? 1 : -1, par: S.abr && S.abr !== sp0 ? S.abr : null };
+  if (sp0) S.cel = { p: sp0, t: 0, k: S.ctx && S.ctx.mode === 'cj' && sp0.d && sp0.d.cj && CJ && CJ.cel ? CJ.cel : celFav(), a: Math.random() < .5 ? 1 : -1, par: S.abr && S.abr !== sp0 ? S.abr : null };
   rec.g++; setTimeout(() => { if (S && run) cantoNome(0); }, 3800); telaoGol(sc && sc.team === 0 && nomeD(sc.d) ? nomeD(sc.d) : TB[S.me].n); if (SD.fogos || S.classico || (S.ctx && S.ctx.final)) fogosCeu(7, coresKit(S.k[0])); if (SD.sinal || S.classico) sinalizadores(coresKit(S.k[0]), 14); torcidaGol(); const who = sc && sc.team === 0 && nomeD(sc.d) ? nomeD(sc.d) : TB[S.me].n;
   S.ultQuem = who; S.fotoT = performance.now() + 420; S.fotoQuem = who; setMsg('GOOOOL!', 3, `do ${who}!`); confetti(); if (narrate) narrate('golNosso', { P: sc && sc.team === 0 ? nomeP(sc) : TB[S.me].n }); else speak(`Gol do ${who}!`); sCrowd(1);
   if (S.ctx.mode === 'cj' && CJ && sc && sc.d && sc.d.cj) setTimeout(() => { if (S && (S.ph === 'goal' || S.ph === 'replay')) speak(`Gooool do ${CJ.nome}! Camisa ${CJ.n}, o craque do ${TB[S.me].n}!`); }, 1500);
@@ -2431,21 +2567,22 @@ function doSub(team, p, d) {
  if (p.m) { pRoot.remove(p.m.g); disposeTree(p.m.g); } p.m = playerMesh(p); pRoot.add(p.m.g);
 }
 /* ================= replay do gol ================= */
-const RHZ = 30, RMAX = 330, RGOL = 105, RSPD = .5;
+const RHZ = 30, RMAX = 330, RGOL = 135, RSPD = .5;
 function recFrame(dt) {
  S.recT = (S.recT || 0) + dt; if (S.recT < 1 / RHZ) return; S.recT = 0;
  const b = S.b, r = S.ref, R = S.rec || (S.rec = []);
- R.push({ b: [b.x, b.y, b.h, b.vx, b.vy], r: [r.x, r.y, r.dir, r.vx, r.vy], p: S.P.map(p => [p, p.x, p.y, p.dir, p.vx, p.vy, p.slide, p.fall, p.ka, p.burst, p.lunge, p.jy, p.dv ? [p.dv.t, p.dv.dur, p.dv.y, p.dv.side, !!p.dv.fx] : 0, p.enc || 0, p.hands ? 1 : 0, p.stun > 0 ? p.stun : 0]) });
+ R.push({ b: [b.x, b.y, b.h, b.vx, b.vy], r: [r.x, r.y, r.dir, r.vx, r.vy], p: S.P.map(p => [p, p.x, p.y, p.dir, p.vx, p.vy, p.slide, p.fall, p.ka, p.burst, p.lunge, p.jy, p.dv ? [p.dv.t, p.dv.dur, p.dv.y, p.dv.side, !!p.dv.fx] : 0, p.enc || 0, p.hands ? 1 : 0, p.stun > 0 ? p.stun : 0, p.sv ? [p.sv.k, p.sv.t, p.sv.at, p.sv.fx ? 1 : 0, p.sv.pal ? 1 : 0] : 0, p.ped > 0 ? p.ped : 0, p.pedS || 0, p.cav ? [p.cav.t, p.cav.pulou ? 1 : 0] : 0, p.ru || 0, p.ruS || 0, p.ruV || 0]) });
  if (R.length > RMAX) R.shift();
 }
 function rplTxt(vr) { const el = $('rpl'); if (el.dataset.vr === String(!!vr)) return; el.dataset.vr = String(!!vr); el.innerHTML = vr ? '<b>📺 VAR</b><span>revendo o lance</span>' : '<b>⏪ REPLAY</b><span>toque para pular</span>'; }
 function startReplay(o) {
  o = o || {}; const F = o.f || S.rec;
- S.ph = 'replay'; S.rp = { fk: o.fk || null, f: F, t: (o.v ? o.i0 : Math.max(0, F.length - RGOL)) / RHZ, end: o.i1 != null ? o.i1 : F.length - 1, v: o.v || null, fr: o.fr, frT: 0, sp: o.sp || RSPD, gx: o.gx, gol: o.gol || 0 }; S.vr = !!o.v; S.vl = null;
+ S.ph = 'replay'; S.rp = { fk: o.fk || null, f: F, t: (o.v ? o.i0 : o.cab ? Math.max(0, Math.min(F.length - RGOL, o.cab.fr - 55)) : Math.max(0, F.length - RGOL)) / RHZ, cab: o.cab || null, passe: 1, end: o.i1 != null ? o.i1 : F.length - 1, v: o.v || null, fr: o.fr, frT: 0, sp: o.sp || RSPD, gx: o.gx, gol: o.gol || 0 }; S.vr = !!o.v; S.vl = null;
  S.rec = []; S.cf = []; S.aim = null; S.ref.cardT = 0;
  show(['msg', 'card'], false); rplTxt(S.vr); if (o.gol) { const el = $('rpl'); el.dataset.vr = 'g'; el.innerHTML = '<b>⭐ GOLAÇO</b><span>câmera lenta · toque para pular</span>'; } show(['rpl'], true); document.body.classList.add('replay'); if (talvez && !o.v) talvez(.6, 'replay'); replayStep(0); camSnap();
 }
 function endReplay() {
+ for (const p of S.P) { if (p.cav && p.cav.rp) p.cav = null; p.ru = 0; p.ruV = 0; }
  const v = S.rp && S.rp.v; S.rp = null; S.vr = false; S.vl = null; show(['rpl'], false); document.body.classList.remove('replay');
  if (v) { varDecide(v); return; }
  if (S.treino) { camSnap(); treinoProx(); return; }
@@ -2456,16 +2593,17 @@ function replayStep(dt) {
  const rp = S.rp, F = rp.f;
  if (rp.t > 1e8) { endReplay(); return; }
  /* VAR: congela no momento do lance e mostra a linha / a falta */
- if (rp.fr != null && rp.t * RHZ >= rp.fr && rp.frT < 2.2) { if (rp.frT === 0) { rp.t = rp.fr / RHZ; const v = rp.v; rp.foco = v.foco || (v.kind === 'pen' ? [v.v.x, v.v.y] : v.pos); if (v.vl) S.vl = v.vl;
+ if (rp.fr != null && rp.t * RHZ >= rp.fr && rp.frT < (rp.ang2 ? 1.6 : 2.2)) { if (rp.frT === 0) { rp.t = rp.fr / RHZ; const v = rp.v; rp.foco = v.foco || (v.kind === 'pen' ? [v.v.x, v.v.y] : v.pos); if (v.vl) S.vl = v.vl;
   const MV = { anula: ['Olha a linha!', 'O atacante estava na frente do penúltimo defensor'], valida: ['Olha a linha!', 'O atacante estava atrás do penúltimo defensor'], anulaFalta: ['Olha a falta!', 'Teve falta no começo da jogada'], pen: v.v && v.v.mao ? ['Mão na bola! ✋', 'O braço do defensor bloqueou a bola'] : ['Olha a falta!', 'Ele foi derrubado dentro da área'], foraArea: ['Olha a linha da área!', 'A falta foi fora da área'], dentroArea: ['Olha a linha da área!', 'A falta foi dentro da área'], vermelho: ['Último homem!', 'Ele impediu um gol claro'], amarelo: ['Olha o lance', 'Foi só uma falta comum'] }[v.kind];
-  if (MV) setMsg(MV[0], 2.1, MV[1]); } rp.frT += dt; for (const p of S.P) { p.vx = p.vy = 0; } S.b.vx = S.b.vy = 0; return; }
- S.vl = null; rp.t += dt * rp.sp; const fi = rp.t * RHZ;
- if (fi >= rp.end) { if (rp.fr != null && rp.frT === 0) { rp.t = rp.fr / RHZ; return; } endReplay(); return; }
+  if (MV) setMsg(rp.ang2 ? '📺 Outro ângulo' : MV[0], 2.1, MV[1]); } rp.frT += dt;
+  if (rp.frT >= 2.2 && !rp.ang2 && varGente(rp.v) && !S.vl) { rp.ang2 = true; rp.frT = 0; rp.t = Math.max(0, rp.fr - 40) / RHZ; return; } for (const p of S.P) { p.vx = p.vy = 0; } S.b.vx = S.b.vy = 0; return; }
+ S.vl = null; { const f0 = rp.t * RHZ, perto = (rp.fr != null && Math.abs(f0 - rp.fr) < 30) || (rp.cab && Math.abs(f0 - rp.cab.fr) < 28); rp.t += dt * rp.sp * (perto ? .5 : 1); } const fi = rp.t * RHZ;
+ if (fi >= rp.end) { if (rp.fr != null && rp.frT === 0) { rp.t = rp.fr / RHZ; return; } if (rp.cab && rp.passe !== 2) { rp.passe = 2; rp.t = Math.max(0, rp.cab.fr - 36) / RHZ; rp.end = Math.min(F.length - 1, rp.cab.fr + 30); setMsg('🗣️ Olha o cabeceio!', 2, 'De trás do gol'); return; } endReplay(); return; }
  const i = Math.floor(fi), u = fi - i, A = F[i], B = F[i + 1], L = (x, y) => x + (y - x) * u, b = S.b, r = S.ref;
  b.o = null; b.x = L(A.b[0], B.b[0]); b.y = L(A.b[1], B.b[1]); b.h = L(A.b[2], B.b[2]); b.vx = A.b[3] * rp.sp; b.vy = A.b[4] * rp.sp;
  r.x = L(A.r[0], B.r[0]); r.y = L(A.r[1], B.r[1]); r.dir = A.r[2]; r.vx = A.r[3] * rp.sp; r.vy = A.r[4] * rp.sp;
  A.p.forEach((e, k) => { const p = e[0], n = B.p[k] && B.p[k][0] === p ? B.p[k] : e;
-  p.x = L(e[1], n[1]); p.y = L(e[2], n[2]); p.dir = e[3]; p.vx = e[4] * rp.sp; p.vy = e[5] * rp.sp; p.slide = e[6]; p.fall = e[7]; p.ka = e[8]; p.burst = e[9]; p.lunge = e[10]; p.jy = e[11]; p.dv = e[12] ? { t: L(e[12][0], n[12] ? n[12][0] : e[12][0]), dur: e[12][1], y: e[12][2], side: e[12][3], fx: e[12][4] } : null; p.enc = e[13] || 0; p.hands = !!e[14]; p.stun = e[15] || 0; });
+  p.x = L(e[1], n[1]); p.y = L(e[2], n[2]); p.dir = e[3]; p.vx = e[4] * rp.sp; p.vy = e[5] * rp.sp; p.slide = e[6]; p.fall = e[7]; p.ka = e[8]; p.burst = e[9]; p.lunge = e[10]; p.jy = e[11]; p.dv = e[12] ? { t: L(e[12][0], n[12] ? n[12][0] : e[12][0]), dur: e[12][1], y: e[12][2], side: e[12][3], fx: e[12][4] } : null; p.enc = e[13] || 0; p.hands = !!e[14]; p.stun = e[15] || 0; p.sv = e[16] ? { k: e[16][0], t: L(e[16][1], n[16] ? n[16][1] : e[16][1]), at: e[16][2], fx: !!e[16][3], pal: !!e[16][4] } : null; p.ped = e[17] || 0; p.pedS = e[18] || 0; p.cav = e[19] ? { t: e[19][0], pulou: !!e[19][1], rp: 1 } : null; p.ru = n[20] != null ? L(e[20] || 0, n[20] || 0) : e[20] || 0; p.ruS = e[21] || 0; p.ruV = e[22] || 0; });
 }
 addEventListener('pointerdown', () => { if (S && S.ph === 'replay' && S.rp && !paused) S.rp.t = 1e9; }, true);
 addEventListener('keydown', e => { if (S && S.ph === 'replay' && S.rp && !paused && e.code !== 'KeyP') S.rp.t = 1e9; }, true);
@@ -2481,7 +2619,7 @@ function update(dt, now) {
  if (S.dive) { S.dive.t -= dt; if (S.dive.t <= 0) S.dive = null; }
  for (const f of S.cf) { f.x += f.vx * dt; f.y += f.vy * dt; f.r += f.vr * dt; f.l -= dt; } S.cf = S.cf.filter(f => f.l > 0);
  for (const p of S.P) {
-  if (p.ka > 0) p.ka -= dt; if (p.fall > 0) p.fall -= dt; if (p.burst > 0) p.burst -= dt; if (p.bc > 0) p.bc -= dt; if (p.hd > 0) { p.hd -= dt; p.jy = Math.sin(Math.max(0, p.hd) / .45 * Math.PI) * 16; if (p.hd <= 0) p.jy = 0; } if (p.ped > 0) { p.ped -= dt; if (p.ped <= 0) { p.ped = 0; p.dir += p.pedS * .95; p.burst = .5; } }
+  if (p.ka > 0) p.ka -= dt; if (p.fall > 0) p.fall -= dt; if (p.burst > 0) p.burst -= dt; if (p.bc > 0) p.bc -= dt; if (p.hd > 0) { p.hd -= dt; p.jy = Math.sin(Math.max(0, p.hd) / .45 * Math.PI) * 16; if (p.hd <= 0) p.jy = 0; } if (p.hj) { p.hj.t += dt; const u = Math.min(1, p.hj.t / p.hj.T); p.jy = p.hj.J * Math.sin(Math.PI * u); if (u >= 1) { p.hj = null; p.jy = 0; } } if (p.nod > 0) p.nod -= dt; if (p.cav && !p.cav.rp) cavTick(p, dt); if (p.ped > 0) { p.ped -= dt; if (p.ped <= 0) { p.ped = 0; p.dir += p.pedS * .95; p.burst = .5; } }
   if (p.slide > 0) { p.slide -= dt; if (p.slide <= 0) { p.fall = .45; p.vx = p.vy = 0; } }
   if (p.dv) { p.dv.t -= dt; if (p.dv.t < -.45) p.dv = null; }
   if (p.sv) { p.sv.t += dt; if ((!p.hands && p.sv.t > p.sv.at + .9) || (S.ph === 'play' && p.sv.t > p.sv.at + 1.6)) p.sv = null; }
@@ -2562,7 +2700,7 @@ function update(dt, now) {
    sWhistle(2); hud(); return; }
   S.ph = 'end'; S.pt = 2.6; S.aim = null; setMsg('Fim de jogo!', 2.6); sWhistle(3); hud(); if (narrate) narrate(S.score[0] > S.score[1] ? 'fimVit' : S.score[0] < S.score[1] ? 'fimDer' : 'fimEmp'); return; }
  if (S.varPen) { S.varPen.t -= dt; if (S.varPen.t <= 0) { const v = S.varPen; S.varPen = null; startVar({ kind: 'pen', v }); return; } }
- for (const p of S.P) { p.kc -= dt; p.sc -= dt; p.stun -= dt; p.prot -= dt; p.lc -= dt; p.recv -= dt; p.jy = 0; if (p.lunge > 0) p.lunge -= dt; if (p.enc > 0) p.enc -= dt; }
+ for (const p of S.P) { p.kc -= dt; p.sc -= dt; p.stun -= dt; p.prot -= dt; p.lc -= dt; p.recv -= dt; if (!p.hj && !(p.hd > 0)) p.jy = 0; if (p.lunge > 0) p.lunge -= dt; if (p.enc > 0) p.enc -= dt; }
  if (b.want && (b.o || b.want.recv <= 0)) b.want = null;
  if (b.o && b.o.team === 0) { if (b.o.role !== 'gk') S.ctrl = b.o; }
  else if (!(b.want && b.want.team === 0)) { S.swT -= dt; if (S.swT <= 0) { const n = nearest(0), df = defTroca(0, S.ctrl); if (n && n !== S.ctrl && (busy(S.ctrl) || dB(n) + df[0] < dB(S.ctrl))) { S.ctrl = n; S.swT = df[1]; } } }
@@ -3100,7 +3238,7 @@ function shirtTex(c1, c2, pat, numCol, n) {
  }
  return tex(c);
 }
-function labelSprite(txt) { const [c, g] = cnv(256, 64); g.font = '900 36px Nunito,Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 8; g.strokeStyle = 'rgba(0,0,0,.75)'; g.strokeText(txt, 128, 34); g.fillStyle = '#fff'; g.fillText(txt, 128, 34); const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex(c), depthWrite: false })); s.scale.set(64, 16, 1); return s; }
+function labelSprite(txt) { const [c, g] = cnv(256, 64); let fs = 36; g.font = '900 36px Nunito,Arial'; while (g.measureText(txt).width > 236 && fs > 15) { fs -= 2; g.font = `900 ${fs}px Nunito,Arial`; } g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 8; g.strokeStyle = 'rgba(0,0,0,.75)'; g.strokeText(txt, 128, 34); g.fillStyle = '#fff'; g.fillText(txt, 128, 34); const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex(c), depthWrite: false })); s.scale.set(64, 16, 1); return s; }
 function faceSprite(img, skin) { const [c, g] = cnv(128, 128); g.beginPath(); g.arc(64, 64, 60, 0, 7); g.closePath(); g.fillStyle = skin; g.fill(); g.save(); g.clip(); g.drawImage(img, 4, 4, 120, 120); g.restore(); g.lineWidth = 6; g.strokeStyle = '#fff'; g.stroke(); const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex(c) })); s.scale.set(21, 21, 1); return s; }
 const loadImg = src => new Promise(r => { if (!src) return r(null); const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
 function disposeTree(o) { o.traverse(m => { if (m.material) { const ms = Array.isArray(m.material) ? m.material : [m.material]; ms.forEach(x => { if (x.map) x.map.dispose(); x.dispose(); }); } }); }
@@ -3164,7 +3302,7 @@ function mkBody(o) {
 }
 function playerMesh(p) {
  const k = S.k[p.team], d = p.d, gk = p.role === 'gk';
- return mkBody({ tex: gk ? shirtTex(k.gk, '#111', 's', '#111111', d.n) : shirtTex(k.c1, k.c2, k.p, k.t, d.n), shorts: gk ? '#151515' : k.sh, sock: gk ? '#151515' : k.c1, sleeve: gk ? k.gk : k.c1, collar: gk ? '#111' : (cdist(k.c2, k.c1) > 60 ? k.c2 : '#ffffff'), glove: gk ? '#f4f4f4' : null, skin: d.skin, alt: altura(d), hair: d.hair, look: d.look, lbl: d.lbl, seed: d.n, cap: d.cap, capC: capCor(k.c1) });
+ return mkBody({ tex: gk ? shirtTex(k.gk, '#111', 's', '#111111', d.n) : shirtTex(k.c1, k.c2, k.p, k.t, d.n), shorts: gk ? '#151515' : k.sh, sock: gk ? '#151515' : k.c1, sleeve: gk ? k.gk : k.c1, collar: gk ? '#111' : (cdist(k.c2, k.c1) > 60 ? k.c2 : '#ffffff'), glove: gk ? '#f4f4f4' : null, boot: d.boot || undefined, skin: d.skin, alt: altura(d), hair: d.hair, look: d.look, lbl: d.lbl, seed: d.n, cap: d.cap, capC: capCor(k.c1) });
 }
 // altura de cada jogador (1,70 m a 1,95 m): sempre a mesma para o mesmo jogador; goleiros e zagueiros tendem a ser mais altos
 function altura(d) { if (d.look && d.look.alt) return cl(d.look.alt / 181, .92, 1.12); let h = 7; for (const ch of String(d.nome || '') + '#' + d.n + (d.pos || '')) h = Math.imul(h ^ ch.charCodeAt(0), 0x5bd1e995) >>> 0; h ^= h >>> 15; h = Math.imul(h, 0x27d4eb2d) >>> 0; h = (h ^ h >>> 13) >>> 0; const r = h / 4294967296, ps = String(d.pos || ''), b = d.role === 'gk' ? .05 : /^ZAG|Zagueiro/.test(ps) ? .03 : /^(PE|PD|MEI)$|Ponta|Meia/.test(ps) ? -.015 : 0; return cl(.94 + r * .11 + b, .94, 1.08); }
@@ -3284,7 +3422,7 @@ function cerRoster(id) {
 function cerBody(id, d) {
  const k = S && id === S.me ? S.k[0] : S && id === S.op ? S.k[1] : kitFor(id);
  if (d.role === 'gk' && k.gk) return mkBody({ tex: shirtTex(k.gk, '#111', 's', '#111111', d.n), shorts: '#151515', sock: '#151515', sleeve: k.gk, collar: '#111', skin: d.skin, alt: altura(d), hair: d.hair, look: d.look, lbl: d.lbl, seed: d.n, cap: d.cap, capC: capCor(k.gk) });
- return mkBody({ tex: shirtTex(k.c1, k.c2, k.p, k.t, d.n), shorts: k.sh, sock: k.c1, sleeve: k.c1, collar: cdist(k.c2, k.c1) > 60 ? k.c2 : '#ffffff', skin: d.skin, alt: altura(d), hair: d.hair, look: d.look, lbl: d.lbl, seed: d.n, cap: d.cap, capC: capCor(k.c1) });
+ return mkBody({ tex: shirtTex(k.c1, k.c2, k.p, k.t, d.n), shorts: k.sh, sock: k.c1, sleeve: k.c1, collar: cdist(k.c2, k.c1) > 60 ? k.c2 : '#ffffff', boot: d.boot || undefined, skin: d.skin, alt: altura(d), hair: d.hair, look: d.look, lbl: d.lbl, seed: d.n, cap: d.cap, capC: capCor(k.c1) });
 }
 function numTex(n, col) { const [c, g] = cnv(256, 128); g.fillStyle = col; g.fillRect(0, 0, 256, 128); g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(0, 100, 256, 28); g.font = '900 96px Nunito,Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(0,0,0,.25)'; g.fillText(n, 132, 62); g.fillStyle = '#fff'; g.fillText(n, 128, 58); return new THREE.CanvasTexture(c); }
 function emojiSprite(e) { const [c, g] = cnv(128, 128); g.font = '96px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e, 64, 70); const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthWrite: false })); s.scale.set(13, 13, 1); return s; }
@@ -3464,9 +3602,9 @@ function apresentaCarta(c) {
  const R0 = mkRoster(TB[id]), d0 = R0[c.ri] || R0[9], d = Object.assign({}, d0, { nome: c.nome, lbl: c.nome, n: c.n, look: Object.assign({}, c.look), skin: c.look.pele, hair: c.look.cc, img: null, face: '', cap: false });
  setTimeout(() => apresenta({ id, d, nome: c.nome, sub: `novo reforço do ${TB[id].n}`, fala: `Chegou o reforço! Bem-vindo ao ${TB[id].n}, ${c.nome}!`, est: mt ? 'e_' + mt.id : null, volta: () => openMer() }), 600);
 }
-function cjApresenta(id, fala, sub) {
+function cjApresenta(id, fala, sub, titulo) {
  const r0 = applyElen(TB[id], mkRoster(TB[id])); cjInjeta(r0); const d = r0.find(x => x.cj);
- if (!d) { openCj(); return; } apresenta({ id, d, nome: CJ.nome, sub, fala, volta: () => openCj() });
+ if (!d) { openCj(); return; } apresenta({ id, d, nome: CJ.nome, sub, fala, titulo, volta: () => openCj() });
 }
 function startPremio(info, fim) {
  const T = THREE; S.ph = 'cer'; S.cf = S.cf || [];
@@ -3506,7 +3644,7 @@ function premTick(dt, now) {
   const w = Math.sin(now * 14); PA[0].rotation.x = PA[1].rotation.x = -1.35; PA[0].rotation.z = -.25 - w * .22; PA[1].rotation.z = .25 + w * .22; if (PA[0].elbow) PA[0].elbow.rotation.x = PA[1].elbow.rotation.x = -.5; }
  if (C.apres) B.rotation.y = 0; else B.rotation.y += dt * (t > 4.2 && C.ouro ? 2.5 : t > 4.2 ? 0 : .6);
  if (t > 3.3 && !C.fala) { C.fala = 1; const I = C.info;
-  $('cerT').innerHTML = C.apres ? '🎉 BEM-VINDO! 🎉' : C.ouro ? '🌟 BOLA DE OURO 🌟' : '⚽ BOLA DO JOGO ⚽'; $('cerS').innerHTML = `${TB[I.id] ? shield(TB[I.id]) : ''}<span>${esc(I.nome)} — ${esc(I.sub)}</span>`;
+  $('cerT').innerHTML = C.apres ? (C.info.titulo || '🎉 BEM-VINDO! 🎉') : C.ouro ? '🌟 BOLA DE OURO 🌟' : '⚽ BOLA DO JOGO ⚽'; $('cerS').innerHTML = `${TB[I.id] ? shield(TB[I.id]) : ''}<span>${esc(I.nome)} — ${esc(I.sub)}</span>`;
   const el = $('cerT'); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); speak(I.fala); confetti(); sCrowd(1); palmasLongas(2.2, .09); }
  if (C.ouro && t > (C.apres ? 3.3 : 4.2)) { C.fog -= dt; if (C.fog <= 0) { fogos(C.root, C.fx); if (C.apres && Math.random() < .5) fogos(C.root, C.fx); C.fog = C.apres ? rnd(.15, .35) : rnd(.3, .6); } }
  if (C.apres && t > 4.4 && !C.canto) { C.canto = 1; cantoApres(C.info.nome); }
@@ -3538,7 +3676,20 @@ function bolaDeOuro(T) {
  const nome = jogNome(id, i)[0] || nomeD(d), gl = v[0] === 1 ? '1 gol' : `${v[0]} gols`, as = v[1] === 1 ? '1 assistência' : `${v[1]} assistências`;
  return { tipo: 'ouro', id, d, nome, sub: `${gl} e ${as}`, fala: `A Bola de Ouro do campeonato vai para ${nome}! Fez ${gl} e deu ${as}.` };
 }
+function varGente(v) { if (!v) return null; const fl = v.fl || (v.v && v.v.fl), vi = v.vi || (v.v && v.v.vi); return fl || vi ? { fl, vi } : null; }
 function camReplay() {
+ { const rp = S.rp, v = rp && rp.v, G = v && !S.vl && ['vermelho', 'amarelo', 'foraArea', 'dentroArea', 'pen', 'anulaFalta'].includes(v.kind) ? varGente(v) : null;
+  if (G) { // VAR de falta: câmera baixa e perto, seguindo os dois jogadores do lance; no 2º ângulo, por trás de quem sofreu
+   const a = G.fl || G.vi, c = G.vi || G.fl, mx = (a.x + c.x) / 2 - W / 2, mz = (a.y + c.y) / 2 - H / 2, sep = hyp(a.x - c.x, a.y - c.y), D = 150 + Math.min(120, sep * .8);
+   if (rp.ang2) return { x: mx + 40, y: 92, z: mz - D - 20, lx: mx, lz: mz };
+   return { x: mx - 30, y: 98, z: mz + D + 20, lx: mx, lz: mz };
+  }
+  if (rp && rp.cab && !v) { // gol de cabeça: de lado, na altura do cabeceio; na 2ª vez, de trás do gol
+   const C = rp.cab, hx = C.x - W / 2, hz = C.y - H / 2, gq = C.gx - W / 2, sg = Math.sign(gq) || 1, b = S.b, bx = b.x - W / 2, bz = b.y - H / 2, lx = bx * .6 + hx * .4, lz = bz * .6 + hz * .4;
+   if (rp.passe === 2) return { x: gq + sg * 150, y: 92, z: hz * .5, lx: hx, lz: hz };
+   return { x: hx - sg * 60, y: 135, z: hz + 300, lx, lz };
+  }
+ }
  const rp = S.rp, v = rp && rp.v;
  // VAR de falta/cartão: a câmera fica no lance desde o começo, mais perto, para ver a entrada
  if (v && !S.vl && ['vermelho', 'amarelo', 'foraArea', 'dentroArea', 'pen'].includes(v.kind)) { const f = v.foco || (v.kind === 'pen' ? [v.v.x, v.v.y] : v.pos || [S.b.x, S.b.y]); return { x: f[0] - W / 2 - 60, y: 190, z: f[1] - H / 2 + 260, lx: f[0] - W / 2, lz: f[1] - H / 2 }; }
@@ -3573,7 +3724,12 @@ function mascSync(now) {
  const el = $('mascHud'), k2 = hud < 0 ? '' : ids[hud];
  if (el.dataset.k !== k2) { el.dataset.k = k2; if (k2) { const t = TB[k2]; el.querySelector('img').src = mascURL(t, 200); el.querySelector('b').textContent = mascNomeDe(t.masc.e, t.masc.n); } el.classList.toggle('on', !!k2); }
 }
+let VRING = null;
 function vlSync() {
+ { const rp = S.rp, G = S.ph === 'replay' && rp && rp.v ? varGente(rp.v) : null;
+  if (!VRING) { const T = THREE; VRING = ['#ff3b3b', '#ffd23a'].map(c => { const m = new T.Mesh(new T.RingGeometry(13, 17, 32), new T.MeshBasicMaterial({ color: c, transparent: true, opacity: .95, depthWrite: false, side: T.DoubleSide })); m.rotation.x = -Math.PI / 2; m.position.y = 1.8; m.renderOrder = 6; m.visible = false; scene.add(m); return m; }); }
+  [G && G.fl, G && G.vi].forEach((p, i) => { const m = VRING[i]; m.visible = !!p; if (p) { m.position.x = p.x - W / 2; m.position.z = p.y - H / 2; m.scale.setScalar(1 + .12 * Math.sin(performance.now() / 160)); } });
+ }
  if (!VLN) { const T = THREE; VLN = ['#ff2d2d', '#2d8bff'].map(c => { const m = new T.Mesh(new T.PlaneGeometry(5, H + 10), new T.MeshBasicMaterial({ color: c, transparent: true, opacity: .92, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.y = 1.6; m.renderOrder = 5; m.visible = false; scene.add(m); return m; }); }
  const v = S.vl; VLN.forEach((m, i) => { m.visible = !!v; if (v) m.position.x = v[i] - W / 2; });
 }
@@ -3644,6 +3800,11 @@ function disputaPose(m, p, dt, now) {
  if (p.slide > 0) { if (p._an !== 'sl') { p._an = 'sl'; p._t = 0; } }
  else if (p.fall > 0) { if (p._an === 'sl') { p._an = 'lev'; p._t = 0; p._f0 = p.fall; } else if (p._an !== 'lev' && p._an !== 'qd') { p._an = 'qd'; p._t = 0; p._f0 = p.fall; } }
  else p._an = null;
+ if (!p._an && (p.jy || 0) > 1.2 && m.arms && m.arms[0]) { // pulo do cabeceio: braços sobem para dar impulso, cabeça vai para trás na subida e bate para a frente na descida
+  const e = Math.min(1, p.jy / 9), sobe = p.jy >= (p._jy0 || 0), A = m.arms; p._jy0 = p.jy;
+  A[0].rotation.x = A[1].rotation.x = -1.5 * e; A[0].rotation.z = -.35 * e; A[1].rotation.z = .35 * e; if (A[0].elbow) A[0].elbow.rotation.x = A[1].elbow.rotation.x = -.9 * e;
+  if (m.body.head) m.body.head.rotation.x = (sobe ? -.38 : .42) * e; m.body.rotation.x = (sobe ? -.12 : .18) * e;
+ } else p._jy0 = 0;
  p._t = (p._t || 0) + dt; const t = p._t;
  if (p._an === 'sl') { // carrinho: desce em 0,12 s e desliza sentado no quadril
   const e = ease(t / .12), lado = (p.d.n || 0) % 2 ? 1 : -1;
@@ -3668,6 +3829,11 @@ function disputaPose(m, p, dt, now) {
   const u = 1 - p.lunge / .28, e = Math.sin(Math.min(1, u * 1.25) * Math.PI / 2);
   quadril(m, .35, -.2, 0, G + 20.5, 4, e);
   pernas(m, .45, 1.0, -1.3, .08, e); bracos(m, -.4, -.8, -.4, .35, .75, -.4, e);
+ } else if (p.cav) { // goleiro na cavadinha: recua de costas e salta com os braços esticados para cima
+  const A = m.arms, c = p.cav, e = c.pulou ? 1 : Math.min(1, c.t / .25) * .55;
+  A[0].rotation.x = A[1].rotation.x = -2.85 * e; A[0].rotation.z = -.22 * e; A[1].rotation.z = .22 * e; if (A[0].elbow) A[0].elbow.rotation.x = A[1].elbow.rotation.x = -.15 * e;
+  m.body.rotation.x = c.pulou ? -.32 : -.12; if (m.body.head) m.body.head.rotation.x = -.5 * e;
+  if (c.pulou && m.legs) { m.legs[0].rotation.x = .35; m.legs[1].rotation.x = -.15; if (m.legs[0].knee) { m.legs[0].knee.rotation.x = .9; m.legs[1].knee.rotation.x = .4; } }
  } else if (p.stun > 0) { // perdeu a bola: cambaleia com os braços abertos
   const w = Math.min(1, p.stun * 2.5);
   m.body.rotation.z += Math.sin(now * 16) * .16 * w; m.body.rotation.x -= .18 * w;
@@ -4386,7 +4552,7 @@ window.ita = { estFoto(d, pos, look, sul) { if (!R) init3D(); const T = THREE; i
   const ch = new T.Mesh(new T.PlaneGeometry(200, 200), new T.MeshStandardMaterial({ color: '#2f8a3a' })); ch.rotation.x = -Math.PI / 2; ch.position.y = -3.3; FOTO.sc.add(ch); FOTO.sc.add(m.g);
   FOTO.r.render(FOTO.sc, c); const u = FOTO.c.toDataURL(); FOTO.sc.remove(m.g); FOTO.sc.remove(ch);
   FOTO.r.setSize(192, 192, false); c.aspect = 1; c.fov = 17; c.position.copy(sv); c.lookAt(0, 44.6, 0); c.updateProjectionMatrix(); return u;
- }, rosto: (L, px) => rostoURL(L, px), get lendas() { return lendas(); }, falta(a, b, s, bh) { foul(a, b, s, bh); }, gol(t) { goal(t); }, fim() { finishMatch(); }, get cena() { return scene; }, get masc() { return MASCM; }, klog: KLOG, passa(a, b) { passTo(a, b); }, fimTorneio(top) { startCer({ top, nome: 'Teste' }, () => {}); }, premio(tipo, id, i) { const d = cerRoster(id).find(q => q.ri === i) || applyElen(TB[id], mkRoster(TB[id]))[i]; startPremio({ tipo, id, d, nome: nomeD(d) || 'Craque', sub: 'teste', fala: 'teste' }, () => {}); }, prop: L => proporcao(L), faltaDireta(x, y, t) { S.sp = { type: 'fk', team: t || 0, x, y, off: null }; S.ph = 'foul'; S.pt = .1; }, fkChute(yG, pw) { const tk = S.sp && S.sp.taker; if (tk && S.b.o === tk) fkKick(tk, yG, pw); }, chuteGk(h, sp) { const g = S.P.find(q => q.role === 'gk' && q.team === 1), p = S.P.find(q => q.team === 0 && q.role !== 'gk'); if (!g || !p) return; const b = S.b; g.x = W - 45; g.y = H / 2; g.vx = g.vy = 0; g.dv = g.sv = null; p.x = W - 330; p.y = H / 2 + 6; b.o = p; b.x = p.x + 10; b.y = p.y; const t = 270 / (sp || 650); kick(p, W, H / 2 + 4, sp || 650, h < 3 ? 0 : (h + 475 * t * t) / t); return { sv: g.sv }; }, gk1: () => { const g = S.P.find(q => q.role === 'gk' && q.team === 1); return g && { sv: g.sv && g.sv.k, hands: !!g.hands, bo: S.b.o === g }; }, penChute(ly, pw) { const tk = S.sp && S.sp.taker; if (tk && S.b.o === tk) { penKick(tk, ly, pw); spEnd(); } }, gkMeio(v) { S.gkSel = 0; S.forcaMeio = v; }, forca(l) { CORPO.forca = l; }, modelo: L => (corpoPrep(), modeloDe(L).nome), get dbg() { return { cam, R, scene }; }, luz(m) { LIGHT.mode = ""; setLight(m); }, get voz() { return VOZ; }, narra(k, v) { narrate(k, v); }, canto: t => cantoNome(t), step(t) { for (let i = 0; i < t / .017; i++) if (S) update(.017, performance.now()); return clockTxt(); },
+ }, rosto: (L, px) => rostoURL(L, px), get lendas() { return lendas(); }, falta(a, b, s, bh) { foul(a, b, s, bh); }, gol(t) { goal(t); }, fim() { finishMatch(); }, cava() { if (S && S.b.o) shotChip(S.b.o); }, cruza(x, y) { if (S && S.sp && S.sp.taker) { S.ph = 'play'; ckCross(S.sp.taker, x, y); S.sp = null; } }, get cena() { return scene; }, get masc() { return MASCM; }, klog: KLOG, passa(a, b) { passTo(a, b); }, fimTorneio(top) { startCer({ top, nome: 'Teste' }, () => {}); }, premio(tipo, id, i) { const d = cerRoster(id).find(q => q.ri === i) || applyElen(TB[id], mkRoster(TB[id]))[i]; startPremio({ tipo, id, d, nome: nomeD(d) || 'Craque', sub: 'teste', fala: 'teste' }, () => {}); }, prop: L => proporcao(L), faltaDireta(x, y, t) { S.sp = { type: 'fk', team: t || 0, x, y, off: null }; S.ph = 'foul'; S.pt = .1; }, fkChute(yG, pw) { const tk = S.sp && S.sp.taker; if (tk && S.b.o === tk) fkKick(tk, yG, pw); }, chuteGk(h, sp) { const g = S.P.find(q => q.role === 'gk' && q.team === 1), p = S.P.find(q => q.team === 0 && q.role !== 'gk'); if (!g || !p) return; const b = S.b; g.x = W - 45; g.y = H / 2; g.vx = g.vy = 0; g.dv = g.sv = null; p.x = W - 330; p.y = H / 2 + 6; b.o = p; b.x = p.x + 10; b.y = p.y; const t = 270 / (sp || 650); kick(p, W, H / 2 + 4, sp || 650, h < 3 ? 0 : (h + 475 * t * t) / t); return { sv: g.sv }; }, gk1: () => { const g = S.P.find(q => q.role === 'gk' && q.team === 1); return g && { sv: g.sv && g.sv.k, hands: !!g.hands, bo: S.b.o === g }; }, penChute(ly, pw) { const tk = S.sp && S.sp.taker; if (tk && S.b.o === tk) { penKick(tk, ly, pw); spEnd(); } }, gkMeio(v) { S.gkSel = 0; S.forcaMeio = v; }, forca(l) { CORPO.forca = l; }, modelo: L => (corpoPrep(), modeloDe(L).nome), get dbg() { return { cam, R, scene }; }, luz(m) { LIGHT.mode = ""; setLight(m); }, get voz() { return VOZ; }, narra(k, v) { narrate(k, v); }, canto: t => cantoNome(t), step(t) { for (let i = 0; i < t / .017; i++) if (S) update(.017, performance.now()); return clockTxt(); },
  // testes: um quadro completo (simulação + rede + desenho) sem depender do requestAnimationFrame
  frame(dt) { const ts = (last || performance.now()) + dt * 1000; loop.call(null, ts, true); } };
 // o app Android só aplica atualização baixada quando o menu está na tela
@@ -4666,7 +4832,7 @@ function renderEqp() {
  $('eqList').innerHTML = e.ord.map((pi, slot) => `<div class="eqr${slot === TIT ? ' rz' : ''}${EQ.sel === slot ? ' sel' : ''}">
   <button class="sw" data-s="${slot}" aria-label="Trocar posição">⇅</button><button class="rf" data-r="${pi}" aria-label="Mudar o visual"><img src="${rostoURL(lookDe(id, pi))}" alt=""></button><span class="slot">${SLOT[slot]}<small>${ROSTER[pi][0]}</small></span>
   <input class="num" type="number" min="1" max="99" inputmode="numeric" data-i="${pi}" value="${e.num[pi]}" style="background:${k.c1};color:${k.t}">
-  <input class="nm" maxlength="16" placeholder="${esc((elOf(id) || [])[pi] ? elOf(id)[pi][0] : 'Nome')}" data-i="${pi}" value="${esc(e.nm[pi])}"><button class="cap${e.cap === pi ? ' on' : ''}" data-c="${pi}" aria-label="Escolher capitão">C</button></div>`).join('');
+  <input class="nm" maxlength="22" placeholder="${esc((elOf(id) || [])[pi] ? elOf(id)[pi][0] : 'Nome')}" data-i="${pi}" value="${esc(e.nm[pi])}"><button class="cap${e.cap === pi ? ' on' : ''}" data-c="${pi}" aria-label="Escolher capitão">C</button></div>`).join('');
 }
 function openEqp() { audio(); const l = LS.get('ita-last', 'fla'); EQ = { id: TB[l] ? l : 'fla', sel: null, tab: 'esc' }; $('eqPick').classList.add('hidden'); renderEqp(); screen('eqp'); }
 $('mEqp').onclick = openEqp;
@@ -4686,7 +4852,7 @@ $('eqList').onclick = ev => {
 };
 $('eqList').onchange = ev => {
  const el = ev.target, i = +el.dataset.i, e = eqData(EQ.id); if (isNaN(i)) return;
- if (el.classList.contains('nm')) e.nm[i] = el.value.trim().slice(0, 12);
+ if (el.classList.contains('nm')) e.nm[i] = el.value.trim().slice(0, 22);
  else { const n = cl(Math.round(+el.value || e.num[i]), 1, 99), j = e.num.indexOf(n); if (j >= 0 && j !== i) e.num[j] = e.num[i]; e.num[i] = n; }
  saveElen(); renderEqp();
 };

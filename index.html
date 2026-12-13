@@ -641,6 +641,20 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
 .cjats{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:2px 0 4px}.cjats div{background:#ffffff10;border-radius:8px;padding:3px 5px;font-size:11px}.cjats div.up{background:#2f7d3a66;box-shadow:inset 0 0 0 1px #7dff8e}
 .cjats small{display:block;opacity:.8}.cjats i{display:block;height:5px;background:#ffffff22;border-radius:3px;overflow:hidden;margin:2px 0}.cjats i b{display:block;height:100%;background:#ffd34d}.cjats span{font-weight:900}
 .cjnbig{min-width:46px;font-size:17px!important}
+
+#ctr{position:fixed;inset:0;z-index:72;background:#000b;display:flex;align-items:center;justify-content:center;padding:8px}
+.ctrP{position:relative;width:min(560px,100%);max-height:100%;overflow:auto;background:linear-gradient(#fbf5e4,#efe3c2);color:#3b2f1a;border-radius:10px;padding:6px 14px;box-shadow:0 8px 30px #000c;font-family:Georgia,serif}
+.ctrP h2{margin:0 0 2px;text-align:center;font-size:16px;letter-spacing:1px}.ctrP p{margin:1px 0;font-size:12.5px}.ctrC{display:flex;align-items:center;gap:8px;justify-content:center;font-size:16px}
+#ctrCv{display:block;width:100%;height:auto;background:#fffdf5;border-radius:6px;touch-action:none;margin-top:4px}.ctrD{display:block;text-align:center;font-family:Nunito,sans-serif;opacity:.8}
+.ctrB{display:flex;gap:8px;justify-content:center;margin-top:6px}.ctrB button:disabled{opacity:.45}
+#ctrSelo{position:absolute;right:16px;top:40%;transform:rotate(-14deg) scale(2.4);opacity:0;color:#c62828;border:4px solid #c62828;border-radius:8px;padding:4px 10px;font:900 24px Nunito,sans-serif;pointer-events:none}
+#ctrSelo.on{animation:selo .45s ease-out forwards}@keyframes selo{to{opacity:.9;transform:rotate(-14deg) scale(1)}}
+.cjart{display:flex;align-items:center;gap:6px;background:#ffffff10;border-radius:10px;padding:5px 8px;margin:4px 0;font-size:12.5px}.cjart i{flex:1;height:8px;background:#ff5a5a55;border-radius:4px;overflow:hidden}.cjart i u{display:block;height:100%;background:#ffd34d}
+.cjcopas{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}.cjcopas div{background:#ffffff10;border-radius:10px;padding:4px 8px;font-size:12.5px}.cjcopas small{display:block;opacity:.8}.cjcopas .camp{background:#d4a01755}.cjcopas .fora{opacity:.55}
+.cjloja{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:5px;margin:3px 0 6px}.cjit{border:0;border-radius:10px;background:#ffffff12;color:#fff;padding:5px;font-family:Nunito,sans-serif;display:flex;flex-direction:column;align-items:center}
+.cjit i{font-style:normal;font-size:22px}.cjit b{font-size:12px;text-align:center}.cjit small{font-size:10.5px;opacity:.8;text-align:center}.cjit span{font-size:11.5px;color:#ffe27a;font-weight:800}.cjit.tem{background:#2f7d3a66}
+.cjcor button i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:4px;vertical-align:-1px;box-shadow:0 0 0 1px #fff8}.cjcoisas{font-size:26px;letter-spacing:4px;text-align:center}
+.cjsel .tb.sel{box-shadow:inset 0 0 0 2px #ffd34d}.cjc b{text-align:center;line-height:1.1}
 </style>
 </head>
 <body>
@@ -667,6 +681,7 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
  <button id="treX" class="opb">Voltar</button></div></div>
 <div id="coachBar"><button data-e="👏">👏</button><button data-e="🔥">🔥</button><button data-e="💪">💪</button><button data-e="⚽">⚽</button><button data-e="😱">😱</button><button data-e="🙌">🙌</button><button data-e="😤">😤</button><button data-e="❤️">❤️</button></div><div id="coachPop"></div>
 <div id="pkb" class="hidden"><div class="pkbw"><div class="pkbh"><b id="pkbT"></b><small id="pkbS"></small></div><div class="pkbg" id="pkbG"></div><div class="pkbb"><button id="pkbAuto" class="opb">🤖 Automático</button><button id="pkbOk" class="pzx ok">Pronto</button></div></div></div>
+<div id="ctr" class="hidden"><div class="ctrP"><h2>📜 CONTRATO PROFISSIONAL</h2><div id="ctrTx"></div><canvas id="ctrCv" width="520" height="104"></canvas><small class="ctrD">✍️ Assine com o dedo na linha (ou toque em "Assinar sozinho")</small><div class="ctrB"><button id="ctrApaga" class="opb">🧽 Apagar</button><button id="ctrAuto" class="opb">✍️ Assinar sozinho</button><button id="ctrOk" class="pzx ok" disabled>Assinar ✓</button></div><div id="ctrSelo">ASSINADO!</div></div></div>
 <div id="cer" class="hidden"><div id="cerT"></div><div id="cerS"></div><button id="cerSkip">Continuar ▶</button></div>
 <button class="ib hidden" id="bPause" aria-label="Pausar">⏸</button>
 <button class="ib hidden" id="bMute" aria-label="Som">🔊</button>
@@ -750,8 +765,8 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
  <div class="top"><button class="back" id="opBack" aria-label="Voltar">←</button><h2>⚙️ Opções da partida</h2><button class="go" id="opOk">Pronto</button></div>
  <div class="opw">
  <div class="pcs hidden">
-   <div class="pc"><button class="face" id="f_p1" aria-label="Visual do camisa 10"></button><div><label for="n_p1">Camisa 10</label><input id="n_p1" maxlength="12" placeholder="Seu nome" autocomplete="off"></div></div>
-   <div class="pc"><button class="face" id="f_p2" aria-label="Visual do camisa 9"></button><div><label for="n_p2">Camisa 9</label><input id="n_p2" maxlength="12" placeholder="Parceiro" autocomplete="off"></div></div>
+   <div class="pc"><button class="face" id="f_p1" aria-label="Visual do camisa 10"></button><div><label for="n_p1">Camisa 10</label><input id="n_p1" maxlength="22" placeholder="Seu nome" autocomplete="off"></div></div>
+   <div class="pc"><button class="face" id="f_p2" aria-label="Visual do camisa 9"></button><div><label for="n_p2">Camisa 9</label><input id="n_p2" maxlength="22" placeholder="Parceiro" autocomplete="off"></div></div>
   </div>
   <span class="l">Dificuldade</span>
   <div class="row" id="diff"></div>
