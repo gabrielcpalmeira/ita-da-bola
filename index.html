@@ -671,13 +671,33 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
 .cjit i{font-style:normal;font-size:22px}.cjit b{font-size:12px;text-align:center}.cjit small{font-size:10.5px;opacity:.8;text-align:center}.cjit span{font-size:11.5px;color:#ffe27a;font-weight:800}.cjit.tem{background:#2f7d3a66}
 .cjcor button i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:4px;vertical-align:-1px;box-shadow:0 0 0 1px #fff8}.cjcoisas{font-size:26px;letter-spacing:4px;text-align:center}
 .cjsel .tb.sel{box-shadow:inset 0 0 0 2px #ffd34d}.cjc b{text-align:center;line-height:1.1}
+#swz{position:absolute;right:0;top:64px;bottom:0;width:50%;pointer-events:auto;touch-action:none}
+body.duo #swz{display:none}
+/* escolinha */
+#escP{position:fixed;left:10px;top:64px;z-index:6;background:#0b1630dd;border:2px solid #ffffff40;border-radius:14px;padding:8px 12px;color:#fff;font:700 12px Nunito,Arial;pointer-events:none;max-width:250px}
+#escP b{display:block;font-size:14px;margin-bottom:3px}#escP p{margin:2px 0;opacity:.55}#escP p.at{opacity:1;color:#ffd84a}#escP p.ok{opacity:.9;color:#7dff9a}
+body:not(.playing) #escP{display:none}
+/* pai x filho */
+#joyz2,.d2{display:none}
+body.duo #joyz2{display:block;position:absolute;right:0;top:64px;bottom:0;width:26%;pointer-events:auto}
+body.duo #joyz{width:26%}
+body.duo .d2{display:grid}
+body.duo #b1,body.duo #b4,body.duo #sk{display:none!important}
+body.duo #b2{right:auto;left:calc(27% + 84px);bottom:96px}
+body.duo #b3{right:auto;left:27%;bottom:22px}
+body.duo #d2a{right:calc(27% + 84px);bottom:96px}
+body.duo #d2b{right:27%;bottom:22px}
+#joy2{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:#ffffff22;border:3px solid #ff8a8a90;display:none}
+#knob2{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:#ffd0d0e0;box-shadow:0 2px 8px #0006}
+body.duo #joyz::after,body.duo #joyz2::after{position:absolute;bottom:8px;font:900 12px Nunito,Arial;color:#fff;opacity:.75;text-shadow:0 1px 2px #000}
+body.duo #joyz::after{content:'JOGADOR 1';left:12px}body.duo #joyz2::after{content:'JOGADOR 2';right:12px}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas><div id="vig"></div><canvas id="ov"></canvas>
 <div id="so" class="hidden"></div>
 <div id="msg" class="hidden"><div id="msgT"></div><div id="msgS"></div></div>
-<div id="decTag" class="hidden"></div>
+<div id="decTag" class="hidden"></div><div id="escP" class="hidden"></div>
 <div id="rpl" class="hidden"><b>⏪ REPLAY</b><span>toque para pular</span></div>
 <div id="card" class="hidden"><div class="cd2" id="cardC"></div><div><b id="cardT"></b><span id="cardS"></span></div></div>
 <div id="hud" class="hidden"><div class="board">
@@ -711,6 +731,10 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
  <div class="btn b2" id="b2"></div>
  <div class="btn b3" id="b3"></div>
  <div class="btn b4" id="b4"></div>
+ <div id="swz"></div>
+ <div id="joyz2"><div id="joy2"><div id="knob2"></div></div></div>
+ <div class="btn b2 d2" id="d2a"></div>
+ <div class="btn b3 d2" id="d2b"></div>
  <div id="sk"><div class="btn sk s1" id="s1"><span><i>🌀</i>EFEITO</span></div><div class="btn sk s2" id="s2"><span><i>🪂</i>CAVADINHA</span></div><div class="btn sk s3" id="s3"><span><i>🎩</i>CHAPÉU</span></div></div>
 </div>
 
@@ -736,6 +760,7 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
   <button class="mode pri" id="mAmis"><span class="ic">⚽</span><span><b>Jogar</b><small>Escolha dois times e jogue</small></span></button>
   <button class="mode" id="mComp"><span class="ic">🏆</span><span><b>Competições</b><small id="mCompS"></small></span></button>
   <button class="mode" id="mPen"><span class="ic">🥅</span><span><b>Pênaltis</b><small>Disputa de pênaltis direto</small></span></button>
+  <button class="mode" id="mEsc"><span class="ic">🏫</span><span><b>Escolinha</b><small>Aprenda as jogadas novas</small></span></button>
   <button class="mode" id="mOnl"><span class="ic">🌐</span><span><b>Online</b><small>Jogue com um amigo</small></span></button>
  </div>
 </div></div>
@@ -795,6 +820,8 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
   <div class="row" id="est"></div>
   <span class="l">Bola</span>
   <div class="row" id="bolas"></div>
+  <span class="l">Jeito de jogar (molejo)</span>
+  <div class="row" id="molE"></div>
   <span class="l">Estilo das camisas</span>
   <div class="row" id="camE"></div>
   <span class="l">Clima</span>
@@ -951,7 +978,7 @@ h2{text-transform:uppercase;letter-spacing:1px;font-size:26px}
  <div class="endt"><span id="eEmo">🏆</span><b id="eT">VOCÊ VENCEU!</b></div>
  <div class="pzh" id="eS"></div>
  <div class="pze" id="eEst"></div>
- <div class="endm"><button class="ouvir" id="eOuvir" aria-label="Ouvir">🔊 Ouvir</button><p class="sub" id="eM"></p><div class="ecoin" id="eCoin"></div><div class="eextra hidden" id="eExtra"><button id="eJor">📰 Jornal</button><button id="eRep">🎤 Entrevista</button></div></div>
+ <div class="endm"><button class="ouvir" id="eOuvir" aria-label="Ouvir">🔊 Ouvir</button><p class="sub" id="eM"></p><div class="ecoin" id="eCoin"></div><div class="eextra hidden" id="eExtra"><button id="eJor">📰 Jornal</button><button id="eRep">🎤 Entrevista</button></div><button class="ouvir hidden" id="eHl">🎬 Melhores momentos</button></div>
  <div class="pzb"><button class="pzx" id="eMenu">Menu</button><button class="pzx ok" id="eGo">Continuar</button></div>
 </div></div>
 
