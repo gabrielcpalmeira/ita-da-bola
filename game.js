@@ -65,6 +65,8 @@ TEAMS.sort((a, b) => a.n.localeCompare(b.n, 'pt')); // ordem alfabética na esco
 const TB = {}; TEAMS.forEach(t => TB[t.id] = t);
 // "Meus times": times criados no jogo (escudo, cores, força). Os jogadores ficam no editor "Meu time".
 let MEUS = (() => { try { return JSON.parse(localStorage.getItem('ita-meus')) || []; } catch (e) { return []; } })();
+// uma vez só: o Tubarões FC (azul) ganha a camisa Tubarão desenhada pelo craque da casa
+try { if (!localStorage.getItem('ita-mig-tub')) { let mud = false; for (const t of MEUS) { const c = /^#([0-9a-f]{6})$/i.exec(t.c1 || ''), n = c ? parseInt(c[1], 16) : 0, r = n >> 16, gg = (n >> 8) & 255, bb = n & 255; if (/tubar/i.test(t.n || '') && (t.p || 's') === 's' && bb > r + 60 && bb > gg) { t.p = 'tub'; t.c2 = '#22e3ff'; t.t = '#111111'; mud = true; } } if (mud) localStorage.setItem('ita-meus', JSON.stringify(MEUS)); localStorage.setItem('ita-mig-tub', '1'); } } catch (e) {}
 function regMeus() {
  for (let i = TEAMS.length - 1; i >= 0; i--) if (TEAMS[i].g === 'm') { delete TB[TEAMS[i].id]; TEAMS.splice(i, 1); }
  for (const t of MEUS) { const o = Object.assign({}, t, { g: 'm' }); TEAMS.push(o); TB[o.id] = o; }
