@@ -236,6 +236,10 @@ const MASCS = [['🦁', 'Leão', 'Leãozinho'], ['🐯', 'Tigre', 'Tigrão'], ['
 const gritoDe = t => (t && t.grito) || ('Vai, ' + (t ? t.n : 'time') + '!');
 const temGrito = id => TB[id] && TB[id].g === 'm';
 let CJ = LS.get('ita-cj', null), CJD = null;
+const CJ_APOS = 36;
+const cjIdade = () => CJ ? (CJ.idade || 16 + (CJ.temp || 1)) : 17;
+// rosto do craque com a idade: barba aos 30, cabelo grisalho aos 33 (só na cópia; o rosto escolhido fica guardado)
+function cjLook() { const L = Object.assign({}, CJ.look || {}), i = cjIdade(); if (i >= 30 && (!L.barba || L.barba === 'nada')) L.barba = i >= 33 ? 'cheia' : 'cavanhaque'; if (i >= 33 && L.cab !== 'careca') L.cc = '#a7a7a7'; return L; }
 const CJEST = [['art', '⚽', 'Artilheiro', 'chu', 'chuta mais forte e certeiro'], ['vel', '⚡', 'Velocista', 'vel', 'corre muito'], ['dri', '🪄', 'Driblador', 'dri', 'dribla todo mundo'], ['gar', '🎯', 'Garçom', 'pas', 'passa muito bem'], ['xer', '🧱', 'Xerife', 'def', 'rouba muitas bolas']];
 const CJATN = { vel: 'Velocidade', chu: 'Chute', pas: 'Passe', dri: 'Drible', def: 'Defesa' };
 function cjAt(role, pos, o, est, bon) {
@@ -254,7 +258,7 @@ function cjInjeta(r0) {
  if (!CJ || !CJ.time) return null; let i = r0.findIndex((d, k) => k < TIT && d.pos === CJ.pos); if (i < 0) i = r0.findIndex((d, k) => k < TIT && d.role !== 'gk'); if (i < 0) return null;
  const d = r0[i], o = CJ.ovr, at = cjAt(d.role, d.pos, o, CJ.estilo, cjBonus()), fol = CJ.fol == null ? 100 : CJ.fol; if (fol < 50) { const m = Math.round((50 - fol) / 6); for (const k in at) at[k] = cl(at[k] - (k === 'vel' ? m + 2 : m), 40, 99); } d.boot = CJ.chut || null;
  const dup = r0.find((x, k) => k !== i && x.n === CJ.n); if (dup) dup.n = d.n;
- Object.assign(d, { nome: CJ.nome, lbl: CJ.nome, n: CJ.n, at, look: Object.assign({}, CJ.look), skin: CJ.look.pele, hair: CJ.look.cc, img: null, face: '', cj: true }); delete d.carta;
+ Object.assign(d, { nome: CJ.nome, lbl: CJ.nome, n: CJ.n, at, look: cjLook(), skin: CJ.look.pele, hair: cjLook().cc, img: null, face: '', cj: true }); delete d.carta;
  return d.ri;
 }
 function cjNoticia(txt) { CJ.news = [{ txt, temp: CJ.temp, d: Date.now() }].concat(CJ.news || []).slice(0, 8); }
@@ -314,14 +318,16 @@ function cjFim(a, c, pk, X) {
   CJ.hist = (CJ.hist || []).concat({ temp: CJ.temp, time: CJ.time, gols: CJ.gt, ouro: ganhou ? 1 : 0, pos: ps ? ps.pos : null, liga: LG ? LG.nome : '' }); CJ.ligas = {}; txt += ` 🎉 Fim da temporada ${CJ.temp}: ${CJ.gt} gols!`;
   if (ganhou) { CJ.bolas = (CJ.bolas || 0) + 1; CJ.ouro = { temp: CJ.temp, gols: CJ.gt }; cjNoticia(`${CJ.nome} ganha a Bola de Ouro com ${CJ.gt} gols!`); cjAlbumTitulo(X, `🌟 Bola de Ouro (${CJ.gt} gols)`); txt += ` 🌟 ${CJ.nome} é o ARTILHEIRO e ganhou a BOLA DE OURO!`; trofeuAdd('Bola de Ouro', CJ.time, null, CJ.gt, 0, null, CJ.nome); }
   else txt += RV ? ` ${RV.nome} foi o artilheiro com ${RV.g} gols. Faltou pouco para a Bola de Ouro!` : ` O artilheiro fez ${rival} gols. Faltou pouco para a Bola de Ouro!`;
-  CJ.temp++; CJ.jt = 0; CJ.gt = 0; CJ.fol = 100; CJ.les = 0; }
+  CJ.idade = cjIdade() + 1; CJ.temp++; CJ.jt = 0; CJ.gt = 0; CJ.fol = 100; CJ.les = 0;
+  if (CJ.idade >= CJ_APOS) { CJ.fim = 1; txt += ` 👋 Aos ${CJ.idade} anos, ${CJ.nome} pendurou as chuteiras! Que carreira: ${CJ.gols || 0} gols em ${CJ.jogos || 0} jogos!`; cjNoticia(`Adeus, lenda! ${CJ.nome} se despede do futebol com ${CJ.gols || 0} gols`); cjAlbAdd(rostoURL(cjLook(), 120), `👋 Despedida aos ${CJ.idade} anos · ${CJ.gols || 0} gols`); trofeuAdd('Lenda do clube', CJ.time, null, CJ.gols || 0, 0, null, CJ.nome); setTimeout(() => { speak(`Obrigado, ${CJ.nome}! Depois de ${CJ.gols || 0} gols, o craque se despede do futebol. A torcida aplaude de pé!`); try { sCrowd && sCrowd(1); } catch (e) {} }, 3600); }
+  else { cjNoticia(`Parabéns! ${CJ.nome} faz ${CJ.idade} anos e começa a temporada ${CJ.temp}`); txt += ` 🎂 ${CJ.nome} agora tem ${CJ.idade} anos!`; } }
  if (g >= 3) conquista('hat'); cjSalva(); return ' ' + txt;
 }
 /* álbum da carreira: fotos dos gols do craque e dos títulos (miniaturas, guardadas à parte) */
 const cjAlbLe = () => (CJ && CJ.uid ? (LS.get('ita-cjalb', {})[CJ.uid] || []) : []);
 function cjAlbAdd(u, leg) { if (!u || !CJ) return; CJ.uid = CJ.uid || cjUid(); const A = LS.get('ita-cjalb', {}), L = A[CJ.uid] || []; L.unshift({ u, leg, temp: CJ.temp, d: Date.now() }); A[CJ.uid] = L.slice(0, 12); const vivos = new Set([CJ.uid, ...cjsLe().map(x => x.uid)]); for (const k in A) if (!vivos.has(k)) delete A[k]; try { LS.set('ita-cjalb', A); } catch (e) {} }
 function cjAlbum(X, g) { const F = (X.fotos || []).slice(0, 2); for (const f of F) cjAlbAdd(f, `⚽ Gol contra o ${TB[X.op] ? TB[X.op].n : 'adversário'} · temporada ${CJ.temp}`); }
-function cjAlbumTitulo(X, leg) { if (X.foto) fotoMini(X.foto).then(m => cjAlbAdd(m || rostoURL(CJ.look, 120), leg)); else cjAlbAdd(rostoURL(CJ.look, 120), leg); }
+function cjAlbumTitulo(X, leg) { if (X.foto) fotoMini(X.foto).then(m => cjAlbAdd(m || rostoURL(cjLook(), 120), leg)); else cjAlbAdd(rostoURL(cjLook(), 120), leg); }
 function fotoMini(src) { return new Promise(r => { const i = new Image(); i.onload = () => { const c = document.createElement('canvas'); c.width = 256; c.height = Math.round(256 * i.height / i.width); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); try { r(c.toDataURL('image/jpeg', .6)); } catch (e) { r(null); } }; i.onerror = () => r(null); i.src = src; }); }
 /* descansar (ou ficar fora por lesão): o time joga sem o craque e o resultado é simulado */
 let CJMSG = '';
@@ -451,7 +457,7 @@ function openCj() {
  if (CJ.conv && CJ.conv.nova && TB[CJ.sel || 'bra']) { CJ.conv.nova = false; cjSalva(); const sl = CJ.sel || 'bra'; cjApresenta(sl, `Convocado! ${CJ.nome} vai defender a seleção! ${TB[sl].n}!`, `convocado para a Seleção: ${TB[sl].n}`, '🌍 CONVOCADO! 🌍'); return; }
  const PX = cjProx(), RV = cjRival(), CP = cjCopas();
  const LGc = cjLiga(), t = TB[CJ.time], ns = CJ.notas || [], med = ns.length ? (ns.reduce((x, y) => x + y, 0) / ns.length).toFixed(1).replace('.', ',') : '–';
- const props = (CJ.props || []).filter(id => TB[id]), ab = CJTAB, tabB = (k, ic, n, badge) => `<button class="${ab === k ? 'sel' : ''}" data-a="tab" data-t="${k}">${ic} ${n}${badge ? `<em>${badge}</em>` : ''}</button>`;
+ const props = CJ.fim ? [] : (CJ.props || []).filter(id => TB[id]), ab = CJTAB, tabB = (k, ic, n, badge) => `<button class="${ab === k ? 'sel' : ''}" data-a="tab" data-t="${k}">${ic} ${n}${badge ? `<em>${badge}</em>` : ''}</button>`;
  const posLiga = LGc && PX.tipo === 'liga' ? (() => { const ps = ligaPos(LGc, CJ.time); return ps && LGc.rod ? `${ps.pos}º lugar` : ''; })() : '';
  let corpo = '';
  if (ab === 'tmp') corpo = `${CJMSG ? `<p class="cjmsg">${esc(CJMSG)}</p>` : ''}<div class="cjst"><div><b>${CJ.temp}</b><small>Temporada</small></div><div><b>${LGc ? LGc.rod + '/' + LGc.cal.length : CJ.jt + '/10'}</b><small>${LGc ? 'Rodada' : 'Jogos'}</small></div><div><b>${CJ.gt || 0}</b><small>⚽ Gols</small></div><div><b>${CJ.ass}</b><small>🎯 Assist.</small></div><div><b>${med}</b><small>⭐ Nota média</small></div></div>
@@ -459,7 +465,7 @@ function openCj() {
   ${CP.length ? `<span class="l">🏆 Copas</span><div class="cjcopas">${CP.map(C => `<div class="${C.camp ? 'camp' : !C.vivo ? 'fora' : ''}">${C.ic} <b>${esc(C.nome)}</b><small>${C.camp ? '🏆 Campeão!' : !C.vivo ? '❌ Eliminado' : FASES[C.fase] + (LGc ? ` · rodada ${C.rods[C.fase]}` : '')}</small></div>`).join('')}</div>` : ''}
   ${CJ.selJ ? `<div class="cjart"><span>🌍 Seleção ${esc((TB[CJ.sel || 'bra'] || {}).n || '')}</span><b>${CJ.selJ} jogo(s) · ${CJ.selG || 0} gol(s)</b></div>` : ''}
   ${(CJ.news || []).length ? `<span class="l">📰 Notícias</span><div class="cjnews">${CJ.news.slice(0, 4).map((n, i) => `<div class="${i ? '' : 'nova'}">${esc(n.txt)}</div>`).join('')}</div>` : ''}
-  <span class="l">📩 Propostas${props.length ? ` (${props.length})` : ''}</span>${props.length ? props.map(id => `<div class="cjpr">${shield(TB[id])}<span><b>${esc(TB[id].n)}</b><small>Força do time ${TB[id].r} · salário ${fmtM(salDe(id))} 🪙${(() => { const L = ligaKey(id) && ligaDe(ligaKey(id), [id]), ps = L && ligaPos(L, id); return ps && L.rod ? ` · ${ps.pos}º ${esc(naLiga(L.nome))}` : L ? ` · joga ${/^Campeonato/.test(L.nome) ? 'o' : 'a'} ${esc(L.nome)}` : ''; })()}</small></span><button class="opb" data-a="aceita" data-id="${id}">✍️ Aceitar</button><button class="opb" data-a="recusa" data-id="${id}">Não</button></div>`).join('') : '<p class="hint">Jogue bem (nota 7 ou mais) para os times maiores quererem você!</p>'}`;
+  <span class="l">📩 Propostas${props.length ? ` (${props.length})` : ''}</span>${props.length ? props.map(id => `<div class="cjpr">${shield(TB[id])}<span><b>${esc(TB[id].n)}</b><small>Força do time ${TB[id].r} · salário ${fmtM(salDe(id))} 🪙${(() => { const L = ligaKey(id) && ligaDe(ligaKey(id), [id]), ps = L && ligaPos(L, id); return ps && L.rod ? ` · ${ps.pos}º ${esc(naLiga(L.nome))}` : L ? ` · joga ${/^Campeonato/.test(L.nome) ? 'o' : 'a'} ${esc(L.nome)}` : ''; })()}</small></span><button class="opb" data-a="aceita" data-id="${id}">✍️ Aceitar</button><button class="opb" data-a="recusa" data-id="${id}">Não</button></div>`).join('') : (CJ.fim ? '<p class="hint">👋 Aposentado: agora é só lembrar dos golaços na aba História!</p>' : '<p class="hint">Jogue bem (nota 7 ou mais) para os times maiores quererem você!</p>')}`;
  else if (ab === 'tab') corpo = LGc ? `${tabelaHTML({ my: CJ.time }, { tabs: { '': LGc.tab } }, '', (i, n) => i === 0 ? 'g4' : i < 4 ? 'g6' : i >= n - 4 ? 'z4' : '')}<p class="hint">Verde: campeão · Verde claro: os 4 primeiros · Vermelho: os 4 últimos</p>` : '<p class="hint">Este time ainda não joga uma liga com tabela.</p>';
  else if (ab === 'loja') corpo = `${cjLojaHTML()}${(CJ.itens || []).some(k => CJCOISAS.find(x => x[0] === k)) ? `<div class="cjcoisas">${CJCOISAS.filter(x => CJ.itens.includes(x[0])).map(x => `<span title="${x[2]}">${x[1]}</span>`).join('')}</div>` : ''}
   <span class="l">🎉 Comemoração de gol</span><div class="tabs cjpos">${CELJ().map(([k, ic, n]) => `<button class="${CJ.cel === k ? 'sel' : ''}" data-a="cel" data-c="${k}">${ic} ${n}</button>`).join('')}</div>`;
@@ -467,8 +473,8 @@ function openCj() {
   <div class="cjtot"><div><b>${CJ.jogos || 0}</b><small>Jogos na carreira</small></div><div><b>${CJ.gols || 0}</b><small>Gols na carreira</small></div><div><b>${(CJ.hist || []).filter(h => h.pos === 1).length}</b><small>Ligas ganhas</small></div><div><b>${(CJ.hist || []).filter(h => h.ouro).length}</b><small>Bolas de Ouro</small></div></div>
   ${(() => { const A = cjAlbLe(); return `<span class="l">📸 Álbum do craque</span>${A.length ? `<div class="cjalb">${A.map((f, i) => `<button class="cjft" data-a="foto" data-i="${i}"><img src="${f.u}" alt=""><small>${esc(f.leg)}</small></button>`).join('')}</div>` : '<p class="hint">Cada gol do craque e cada título viram uma foto aqui!</p>'}`; })()}
   ${cjOutrasHTML()}<button class="opb cjzera" data-a="zera">➕ Começar outra carreira</button>`;
- $('cjB').innerHTML = `<div class="cjl"><div class="cjc cjch" style="--c1:${t.c1};--c2:${t.c2}"><img src="${rostoURL(CJ.look, 120)}" alt=""><div class="cji"><div class="cjtop"><span class="cjo2">${CJ.ovr}</span><span class="cjp2">${esc(CJ.pos)}</span><span class="cjm2">${fmtM(CJ.din || 0)} 🪙</span></div><b>${esc(CJ.nome)}</b><small>${shield(t)} ${esc(t.n)} · ${CJ.n}</small>${(() => { const f = CJ.fol == null ? 100 : CJ.fol; return `<div class="cjfol${f < 35 || CJ.les > 0 ? ' baixo' : ''}"><span>${CJ.les > 0 ? '🩹 Lesão' : '🔋 Fôlego'}</span><i><u style="width:${f}%"></u></i><b>${f}%</b></div>`; })()}</div></div>
-  <div class="cjprox"><small>Próximo jogo</small><div class="cjvs">${shield(TB[PX.me])}<b>x</b>${shield(TB[PX.adv])}</div><small class="cjrod">${esc(PX.rot)}${posLiga ? ' · você está em ' + posLiga : ''}</small>${cjDec(PX) ? `<span class="cjdec">🏆 ${esc(cjDec(PX))}</span>` : ''}${CJ.les > 0 ? `<button class="go cjles" data-a="desc">🩹 Recuperar da lesão (pula o jogo)</button>` : `<button class="go" data-a="jogar">▶ JOGAR</button><div class="cjbts"><button class="opb" data-a="treina"${CJ.trR === CJ.jogos ? ' disabled' : ''}>🏋️ ${CJ.trR === CJ.jogos ? 'Já treinou' : 'Treinar'}</button><button class="opb" data-a="desc">😴 Descansar</button></div>`}</div></div>
+ $('cjB').innerHTML = `<div class="cjl"><div class="cjc cjch" style="--c1:${t.c1};--c2:${t.c2}"><img src="${rostoURL(cjLook(), 120)}" alt=""><div class="cji"><div class="cjtop"><span class="cjo2">${CJ.ovr}</span><span class="cjp2">${esc(CJ.pos)}</span><span class="cjm2">${fmtM(CJ.din || 0)} 🪙</span></div><b>${esc(CJ.nome)} <em class="cjid">· ${cjIdade()} anos</em></b><small>${shield(t)} ${esc(t.n)} · ${CJ.n}</small>${(() => { const f = CJ.fol == null ? 100 : CJ.fol; return `<div class="cjfol${f < 35 || CJ.les > 0 ? ' baixo' : ''}"><span>${CJ.les > 0 ? '🩹 Lesão' : '🔋 Fôlego'}</span><i><u style="width:${f}%"></u></i><b>${f}%</b></div>`; })()}</div></div>
+  ${CJ.fim ? `<div class="cjprox cjadeus"><span class="cjdec">👋 Lenda do clube</span><b>${esc(CJ.nome)} pendurou as chuteiras aos ${cjIdade()} anos</b><small>${CJ.jogos || 0} jogos · ${CJ.gols || 0} gols · ${(CJ.hist || []).length} temporadas</small><button class="go" data-a="zera">➕ Novo craque</button><button class="opb" data-a="tab" data-t="hist">📜 Ver a história</button></div>` : `<div class="cjprox"><small>Próximo jogo</small><div class="cjvs">${shield(TB[PX.me])}<b>x</b>${shield(TB[PX.adv])}</div><small class="cjrod">${esc(PX.rot)}${posLiga ? ' · você está em ' + posLiga : ''}</small>${cjDec(PX) ? `<span class="cjdec">🏆 ${esc(cjDec(PX))}</span>` : ''}${CJ.les > 0 ? `<button class="go cjles" data-a="desc">🩹 Recuperar da lesão (pula o jogo)</button>` : `<button class="go" data-a="jogar">▶ JOGAR</button><div class="cjbts"><button class="opb" data-a="treina"${CJ.trR === CJ.jogos ? ' disabled' : ''}>🏋️ ${CJ.trR === CJ.jogos ? 'Já treinou' : 'Treinar'}</button><button class="opb" data-a="desc">😴 Descansar</button></div>`}</div>`}</div>
   <div class="cjr"><div class="tabs cjtabs">${tabB('tmp', '🏠', 'Temporada', props.length)}${tabB('tab', '📊', 'Tabela')}${tabB('loja', '🛍️', 'Loja')}${tabB('hist', '📜', 'História')}</div>${corpo}</div>`;
  screen('cj');
 }
@@ -496,9 +502,10 @@ $('cjB').onclick = e => {
   else if (a === 'cel') { CJD.cel = b.dataset.c; cjCriaRender(); }
   else if (a === 'est') { CJD.estilo = CJD.estilo === b.dataset.e ? null : b.dataset.e; const e = CJEST.find(x => x[0] === CJD.estilo); if (e) speak(`${e[2]}: ${e[4]}!`); cjCriaRender(); }
   else if (a === 'rosto') abrirEditor(CJD.look, 'Rosto do seu craque', L => { CJD.look = L; cjCriaRender(); });
-  else if (a === 'clube') { CJ = { nome: CJD.nome.trim() || 'Craque', n: CJD.n, pos: CJD.pos, estilo: CJD.estilo || null, sel: CJD.sel || 'bra', cel: CJD.cel || 'danca', din: 300, look: CJD.look, ovr: 64, time: b.dataset.id, jogos: 0, gols: 0, ass: 0, temp: 1, jt: 0, gt: 0, notas: [], props: [], hist: [] }; CJ.uid = cjUid(); CJD = null; cjSalva(); ctrAbre(CJ.time, () => cjApresenta(CJ.time, `Bem-vindo, ${CJ.nome}! Sua carreira começa no ${TB[CJ.time].n}!`, `o novo craque do ${TB[CJ.time].n}`)); }
+  else if (a === 'clube') { CJ = { nome: CJD.nome.trim() || 'Craque', n: CJD.n, pos: CJD.pos, estilo: CJD.estilo || null, sel: CJD.sel || 'bra', cel: CJD.cel || 'danca', din: 300, look: CJD.look, ovr: 64, idade: 17, time: b.dataset.id, jogos: 0, gols: 0, ass: 0, temp: 1, jt: 0, gt: 0, notas: [], props: [], hist: [] }; CJ.uid = cjUid(); CJD = null; cjSalva(); ctrAbre(CJ.time, () => cjApresenta(CJ.time, `Bem-vindo, ${CJ.nome}! Sua carreira começa no ${TB[CJ.time].n}!`, `o novo craque do ${TB[CJ.time].n}`)); }
   return; }
  if (a === 'tab') { audio(); CJTAB = b.dataset.t; CJMSG = ''; openCj(); $('cjB').scrollTop = 0; return; }
+ if (CJ && CJ.fim && ['jogar', 'treina', 'desc', 'aceita', 'recusa'].includes(a)) return;
  if (a === 'jogar') { CJMSG = ''; const P = cjProx(); if (!P.adv || !TB[P.adv]) return; if (P.tipo === 'liga') { CJ.adv = null; cjSalva(); } const dec = cjDec(P); startMatch(P.me, P.adv, Object.assign({ mode: 'cj', copa: P.tipo === 'copa' ? P.ci : null, sel: P.tipo === 'sel' ? 1 : 0 }, dec ? { final: dec } : {})); }
  else if (a === 'desc') { audio(); cjDescansa(); }
  else if (a === 'treina') { audio(); if (CJ.trR === CJ.jogos) return; CJMSG = ''; const P = cjProx(); startMatch(CJ.time, TB[P.adv] ? P.adv : cjAdv(), { mode: 'treino', cj: 1 }); }
@@ -736,6 +743,8 @@ $('trG').onclick = e => { const b = e.target.closest('.trf'); if (!b) return; co
 $('trRec').onclick = e => { const b = e.target.closest('.trr'); if (!b) return; const RC = recTexto(); speak(b.dataset.r === 'todos' ? 'Seus recordes! ' + RC.map(r => r[4]).join(' ') : RC[+b.dataset.r][4]); };
 $('trAlb').onclick = e => { const b = e.target.closest('.alb'); if (!b) return; const g = LS.get('ita-album', [])[+b.dataset.i]; if (g && TB[g.me] && TB[g.op]) { audio(); startMatch(g.me, g.op, { mode: 'album', alb: g }); } };
 $('trBack').onclick = () => { if (TRDE === 'conq') $('mConq').click(); else if (TRDE === 'comp') openComp(); else if (TRDE === 'cj') openCj(); else goMenu(); };
+// mascote genérico para times sem mascote próprio: bicho do escudo, se houver; senão um bicho sorteado pelo id
+function mascAuto(t) { const e = MASCS.find(m => m[0] === t.ic); if (e) return { e: e[0], n: '', auto: 1 }; return { e: MASCS[Math.abs(hstr(String(t.id || t.n || "x"))) % MASCS.length][0], n: '', auto: 1 }; }
 const mascNomeDe = (e, n) => n || (MASCS.find(m => m[0] === e) || MASCS[0])[2];
 const MASC_C = {};
 function mascCanvas(t, px) {
@@ -1764,7 +1773,7 @@ async function startMatch(me, op, ctx) {
  if (!window.THREE) { screen('end'); $('eT').textContent = 'Ops!'; $('eM').textContent = 'Não consegui carregar os gráficos 3D.'; return; }
  const onl = ctx.mode === 'online', e1 = onl ? ctx.e1 || null : undefined;
  const k0 = kitFor(me); let k1 = kitFor(op, e1); if (cdist(k1.c1, k0.c1) < 150 || cdist(k1.sh, k0.sh) + cdist(k1.c1, k0.c1) < 200) k1 = awayKit(TB[op], k0); else k1.gk = '#b6ff3d';
- for (const [k, id] of [[k0, me], [k1, op]]) { const t = TB[id] || {}; k.esc = { a: t.a, ic: t.ic, fm: t.fm, c1: t.c1 || k.c1, c2: t.c2 || k.c2, p: t.p }; }
+ for (const [k, id] of [[k0, me], [k1, op]]) { const t = TB[id] || {}; k.esc = { a: t.a, ic: t.ic, fm: t.fm, c1: t.c1 || k.c1, c2: t.c2 || k.c2, p: t.p }; if (TB[id] && !TB[id].masc) TB[id].masc = mascAuto(TB[id]); }
  const r0 = applyElen(TB[me], mkRoster(TB[me])), r1 = applyElen(TB[op], mkRoster(TB[op]), e1); const cjRi = ctx.mode === 'cj' ? cjInjeta(r0) : null;
  /* os nomes da antiga opção de 2 jogadores (camisas 10 e 9) não vão mais para os times: cada time usa o próprio elenco */
  S = { st: { fin: [0, 0], alv: [0, 0], pos: [0, 0], pas: [0, 0], pac: [0, 0], fal: [0, 0], imp: [0, 0] }, ctx, me, op, k: [k0, k1], D: onl ? DIFF_ON : diffAtual(), t: 0, dur: opt.m * 60, score: [0, 0], P: [...mkTeam(r0, 0, formOf(me)), ...mkTeam(r1, 1, formOf(op))], bench: [r0.slice(TIT), r1.slice(TIT)], subs: [5, 5], sent: [0, 0],
@@ -2576,8 +2585,8 @@ function goal(side) {
  if (side === 0) {
   const sp0 = sc && sc.team === 0 && sc.role !== 'gk' ? sc : S.P.filter(p => p.team === 0 && p.role !== 'gk').sort((p, q) => hyp(p.x - b.x, p.y - b.y) - hyp(q.x - b.x, q.y - b.y))[0];
   if (sp0) S.cel = { p: sp0, t: 0, k: S.ctx && S.ctx.mode === 'cj' && sp0.d && sp0.d.cj && CJ && CJ.cel ? CJ.cel : celFav(), a: Math.random() < .5 ? 1 : -1, par: S.abr && S.abr !== sp0 ? S.abr : null };
-  rec.g++; setTimeout(() => { if (S && run) cantoNome(0); }, 3800); telaoGol(sc && sc.team === 0 && nomeD(sc.d) ? nomeD(sc.d) : TB[S.me].n); if (SD.fogos || S.classico || (S.ctx && S.ctx.final)) fogosCeu(7, coresKit(S.k[0])); if (SD.sinal || S.classico) sinalizadores(coresKit(S.k[0]), 14); torcidaGol(); const who = sc && sc.team === 0 && nomeD(sc.d) ? nomeD(sc.d) : TB[S.me].n;
-  S.ultQuem = who; S.fotoT = performance.now() + 420; S.fotoQuem = who; S.fotoCj = !!(S.ctx && S.ctx.mode === 'cj' && sc && sc.team === 0 && sc.d && sc.d.cj); setMsg('GOOOOL!', 3, `do ${who}!`); confetti(); if (narrate) narrate('golNosso', { P: sc && sc.team === 0 ? nomeP(sc) : TB[S.me].n }); else speak(`Gol do ${who}!`); sCrowd(1);
+  rec.g++; setTimeout(() => { if (S && run) cantoNome(0, S.cjCanta && CJ ? CJ.nome : 0); }, 3800); telaoGol(sc && sc.team === 0 && nomeD(sc.d) ? nomeD(sc.d) : TB[S.me].n); if (SD.fogos || S.classico || (S.ctx && S.ctx.final)) fogosCeu(7, coresKit(S.k[0])); if (SD.sinal || S.classico) sinalizadores(coresKit(S.k[0]), 14); torcidaGol(); const who = sc && sc.team === 0 && nomeD(sc.d) ? nomeD(sc.d) : TB[S.me].n;
+  S.ultQuem = who; S.fotoT = performance.now() + 420; S.fotoQuem = who; S.fotoCj = !!(S.ctx && S.ctx.mode === 'cj' && sc && sc.team === 0 && sc.d && sc.d.cj); S.cjCanta = S.fotoCj && (S.cjGm = (S.cjGm || 0) + 1) >= 2; setMsg('GOOOOL!', 3, `do ${who}!`); confetti(); if (narrate) narrate('golNosso', { P: sc && sc.team === 0 ? nomeP(sc) : TB[S.me].n }); else speak(`Gol do ${who}!`); sCrowd(1);
   if (S.ctx.mode === 'cj' && CJ && sc && sc.d && sc.d.cj) setTimeout(() => { if (S && (S.ph === 'goal' || S.ph === 'replay')) speak(`Gooool do ${CJ.nome}! Camisa ${CJ.n}, o craque do ${TB[S.me].n}!`); }, 1500);
   try { navigator.vibrate && navigator.vibrate([80, 60, 180]); } catch (e) {}
  } else {
@@ -4621,9 +4630,10 @@ const CANTOS_NOME = [
  // "NOME! (palma palma palma)" chamada e resposta (4x)
  (sl, bt, t, ch) => { for (let r = 0; r < 4; r++) { const t0 = t + r * 4 * bt; sl.forEach((x, i) => ch(r % 2 ? 67 : 72, t0 + i * .5 * bt, .5, x.v, x.c)); for (const k of [2, 2.5, 3]) palmas(t0 + k * bt, .09); } return 16; }
 ];
-function cantoNome(team) {
- netEv('cn', team);
- if (!AC || muted || !S) return; somInit(); const nm = TB[team === 1 ? S.op : S.me].n.split(' ')[0], sl = silabas(nm), bt = 60 / 132, t = AC.currentTime + .1, vol = team === 1 ? .06 : .1;
+function cantoNome(team, nome) {
+ if (!nome) netEv('cn', team);
+ if (nome && S) setMsg(`📣 A torcida canta: ${String(nome).split(' ')[0].toUpperCase()}!`, 3.2);
+ if (!AC || muted || !S) return; somInit(); const nm = nome ? String(nome).split(' ')[0] : TB[team === 1 ? S.op : S.me].n.split(' ')[0], sl = silabas(nm), bt = 60 / 132, t = AC.currentTime + .1, vol = team === 1 ? .06 : .1;
  const ch = (n, at, d, v, c) => { if (c) consoante(at, vol * .5); coro(n, at, d * bt * .92, vol, v); };
  const tot = CANTOS_NOME[Math.random() * CANTOS_NOME.length | 0](sl, bt, t, ch);
  for (let i = 0; i < tot; i++) batida(t + i * bt, i % 2 ? 'caixa' : 'bumbo', .12);
@@ -4639,7 +4649,7 @@ setInterval(() => {
    if (fimJogo && dif === -1 && !S.acred) { S.acred = true; cantoAcredito(); proxCanto = now + rnd(16000, 22000); return; }
    if (dif >= 2 && Math.random() < .3) { comecaOla(); proxCanto = now + rnd(11000, 16000); return; }
    const r2 = Math.random(); if (r2 < .14) { cantoOle(0); proxCanto = now + rnd(14000, 20000) - bat * 3000; return; } if (r2 < .24) { cantoRaca(); proxCanto = now + rnd(13000, 19000) - bat * 3000; return; } if (r2 < .3 && dif >= 0) { comecaOla(); proxCanto = now + rnd(12000, 17000); return; }
-   const r = Math.random(); if (r < .55) cantoNome(0); else if (r < .7) cantoNome(1); else (Math.random() < .5 ? canto : batucada)(); proxCanto = now + rnd(13000, 21000) - bat * 3000; }
+   const r = Math.random(); if (S.cjGm && CJ && r < .3) cantoNome(0, CJ.nome); else if (r < .55) cantoNome(0); else if (r < .7) cantoNome(1); else (Math.random() < .5 ? canto : batucada)(); proxCanto = now + rnd(13000, 21000) - bat * 3000; }
  const falta = (S.half === 2 && S.add != null ? S.dur + S.add * S.dur / 90 : 1e9) - S.t; if (falta < 30 && falta > 28.5 && !S.avisou30) { S.avisou30 = true; narrate('trinta'); }
 }, 500);
 
