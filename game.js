@@ -1992,7 +1992,7 @@ function dribble(p, kind) {
    if (p.team === 0 && p === S.ctrl && !NET.guest) { conquista('chapeu'); if (CNT('drib') >= 10) conquista('dribles10'); } setMsg('Chapéu!', .9); if (p.team === 0) { hlMark('drible'); escEv('chapeu'); } sCrowd(.45); if (narrate) narrate('chapeu'); return;
   }
   // elástico: puxa para um lado e sai pelo outro
-  const sd = Math.random() < .5 ? -1 : 1; p.ped = .5; p.pedS = sd; if (p.team === 0 && p === S.ctrl && !NET.guest) { conquista('elastico'); if (CNT('drib') >= 10) conquista('dribles10'); } if (foe) foe.stun = Math.max(foe.stun, .85); setMsg('Elástico!', .8); if (p.team === 0) { hlMark('drible'); escEv('elastico'); } sCrowd(.3); if (talvez) talvez(.8, 'elastico'); return;
+  const sd = Math.random() < .5 ? -1 : 1; p.ped = .3; p.pedS = sd; if (p.team === 0 && p === S.ctrl && !NET.guest) { conquista('elastico'); if (CNT('drib') >= 10) conquista('dribles10'); } if (foe) foe.stun = Math.max(foe.stun, .85); setMsg('Elástico!', .8); if (p.team === 0) { hlMark('drible'); escEv('elastico'); } sCrowd(.3); if (talvez) talvez(.8, 'elastico'); return;
  }
  p.burst = .45;
 }
@@ -2098,7 +2098,7 @@ function human(p, dt) {
    if (d < 52 && p.lc <= 0) { const a = Math.atan2(o.y - p.y, o.x - p.x); p.lunge = .28; p.lc = 1; p.vx = Math.cos(a) * 370; p.vy = Math.sin(a) * 370; p.dir = a; }
   } else if (HOLD.P && !b.o && p.role !== 'gk') { seek(p, b.x + b.vx * .2, b.y + b.vy * .2, spd(p, 200) * 1.13, dt); p.spr = p.d.sta > .12; }
   else if (!b.o && b.want === p && p.recv > 0) { const v = spd(p, 200) * 1.08, [tx, ty] = meetBall(p, v); p.spr = p.d.sta > .12; seek(p, tx, ty, v, dt); S.idle = 0; }
-  else if (m > .12) { p.spr = corre && p.d.sta > .12; const vira = own ? Math.cos(Math.atan2(my, mx) - p.dir) : 1, s = spd(p, 200) * (own ? .9 : 1) * Math.min(1, m) * (p.spr ? 1.13 : 1) * (p.burst > 0 ? 1.35 : 1) * (p.ped > 0 ? .35 : 1) * (vira < -.2 ? .55 : vira < .4 ? .8 : 1) ** MOLK().br; const ac = hyp(p.vx, p.vy) > s ? 10 : (own ? 5 + p.d.at.dri / 40 : 6.5 + p.d.at.vel / 50) * MOLK().ac; steer(p, mx / m * s, my / m * s, dt, ac); S.idle = 0;
+  else if (m > .12) { p.spr = corre && p.d.sta > .12; const vira = own ? Math.cos(Math.atan2(my, mx) - p.dir) : 1, s = spd(p, 200) * (own ? .9 : 1) * Math.min(1, m) * (p.spr ? 1.13 : 1) * (p.burst > 0 ? 1.35 : 1) * (p.ped > .15 ? .8 : 1) * (vira < -.2 ? .55 : vira < .4 ? .8 : 1) ** MOLK().br; const ac = hyp(p.vx, p.vy) > s ? 10 : (own ? 5 + p.d.at.dri / 40 : 6.5 + p.d.at.vel / 50) * MOLK().ac; steer(p, mx / m * s, my / m * s, dt, ac); S.idle = 0;
    const tlOk = !S.esc || (ESC_P[S.esc.i] || [])[0] === 'tl'; if (tlOk && own && p.sprA && !p.corria && m > .6 && p.kc <= 0 && S.ph === 'play' && !S.sp) toqueLongo(p);
    p.sbT = own && p.spr && hyp(p.vx, p.vy) > 170 && S.ph === 'play' ? (p.sbT || 0) + dt : Math.min(0, p.sbT || 0) + (own ? 0 : dt); if (tlOk && p.sbT > .9 && own && p.kc <= 0 && !S.sp) toqueLongo(p);
    if (own && vira < -.2 && hyp(p.vx, p.vy) > 90 && !(p.corteCd > performance.now())) { p.corteCd = performance.now() + 2500; if (talvez) talvez(.4, 'corte'); if (p.team === 0) escEv('corte'); } }
@@ -2891,7 +2891,7 @@ function update(dt, now) { if (S && S.slCd > 0) S.slCd -= dt;
  if (S.dive) { S.dive.t -= dt; if (S.dive.t <= 0) S.dive = null; }
  for (const f of S.cf) { f.x += f.vx * dt; f.y += f.vy * dt; f.r += f.vr * dt; f.l -= dt; } S.cf = S.cf.filter(f => f.l > 0);
  for (const p of S.P) {
-  if (p.ka > 0) p.ka -= dt; if (p.fall > 0) p.fall -= dt; if (p.burst > 0) p.burst -= dt; if (p.bc > 0) p.bc -= dt; if (p.hd > 0) { p.hd -= dt; p.jy = Math.sin(Math.max(0, p.hd) / .45 * Math.PI) * 16; if (p.hd <= 0) p.jy = 0; } if (p.hj) { p.hj.t += dt; const u = Math.min(1, p.hj.t / p.hj.T); p.jy = p.hj.J * Math.sin(Math.PI * u); if (u >= 1) { p.hj = null; p.jy = 0; } } if (p.nod > 0) p.nod -= dt; if (p.cav && !p.cav.rp) cavTick(p, dt); if (p.ped > 0) { p.ped -= dt; if (p.ped <= 0) { p.ped = 0; p.dir += p.pedS * .95; p.burst = .5; } }
+  if (p.ka > 0) p.ka -= dt; if (p.fall > 0) p.fall -= dt; if (p.burst > 0) p.burst -= dt; if (p.bc > 0) p.bc -= dt; if (p.hd > 0) { p.hd -= dt; p.jy = Math.sin(Math.max(0, p.hd) / .45 * Math.PI) * 16; if (p.hd <= 0) p.jy = 0; } if (p.hj) { p.hj.t += dt; const u = Math.min(1, p.hj.t / p.hj.T); p.jy = p.hj.J * Math.sin(Math.PI * u); if (u >= 1) { p.hj = null; p.jy = 0; } } if (p.nod > 0) p.nod -= dt; if (p.cav && !p.cav.rp) cavTick(p, dt); if (p.ped > 0) { const pa = p.ped; p.ped -= dt; if (pa > .15 && p.ped <= .15) { /* elástico: no meio do gesto sai de verdade para o outro lado, com arrancada */ p.dir += p.pedS * .95; const sp = Math.max(hyp(p.vx, p.vy), 240); p.vx = Math.cos(p.dir) * sp; p.vy = Math.sin(p.dir) * sp; p.burst = .5; } if (p.ped <= 0) p.ped = 0; }
   if (p.slide > 0) { p.slide -= dt; if (p.slide <= 0) { p.fall = .45; p.vx = p.vy = 0; } }
   if (p.dv) { p.dv.t -= dt; if (p.dv.t < -.45) p.dv = null; }
   if (p.sv) { p.sv.t += dt; if ((!p.hands && p.sv.t > p.sv.at + .9) || (S.ph === 'play' && p.sv.t > p.sv.at + 1.6)) p.sv = null; }
@@ -4212,7 +4212,7 @@ function sync(dt, now) {
   if (p.ka > 0) kickPose(m, p.ka);
   if (p.bic > 0 && S.ph !== 'replay') { const u = 1 - p.bic / .8; m.body.rotation.x = -Math.sin(Math.min(1, u * 1.8) * Math.PI / 2) * 2.3 * (1 - Math.max(0, u - .7) / .3); m.g.position.y += Math.sin(u * Math.PI) * 28; m.legs[0].rotation.x = -1.6 * Math.sin(u * Math.PI); m.legs[1].rotation.x = .4; }
   if (p.runA > 0 && S.b.o && S.b.o.team === p.team && S.b.o !== p && S.ph === 'play') { m.arms[1].rotation.x = -2.7; m.arms[1].rotation.z = .25; if (m.arms[1].elbow) m.arms[1].elbow.rotation.x = 0; }
-  if (p.ped > 0) pedalPose(m, p.ped, p.pedS); else if (p.burst > 0) m.body.rotation.x += .12;
+  if (p.ped > 0) pedalPose(m, p.ped * 5 / 3, p.pedS); else if (p.burst > 0) m.body.rotation.x += .12;
   disputaPose(m, p, dt, now);
   if (S.ph === 'goal' && p.team === S.lastGoal && p.role !== 'gk') { m.arms[0].rotation.x = m.arms[1].rotation.x = -2.6; }
   if (S.ph === 'goal' && S.cel && S.cel.p === p) celPose(m, S.cel);
@@ -4426,10 +4426,10 @@ function jorAbre() {
   <div class="jcrq">⭐ Craque do jogo: <b>${esc(cap.nome)}</b> (nota ${cap.nt.toFixed(1).replace('.', ',')})${goleadores ? ` · ⚽ Gols: ${esc(goleadores)}` : ''}</div>`;
  $('jor').classList.remove('hidden'); conquista('jornal'); speak(tit.charAt(0) + tit.slice(1).toLowerCase() + '!');
 }
-const REP_P = { v: ['Que vitória! O que você achou do jogo?', [['😊', 'O time todo jogou muito bem! A vitória é de todos!', 'h'], ['😎', 'Eu já sabia que a gente ia ganhar!', 'c'], ['🤪', 'Foi tão fácil que eu quase dormi em campo!', 'e']]],
+const REP_P = { v: ['Que vitória! O que você achou do jogo?', [['😊', 'O time todo jogou muito bem! A vitória é de todos!', 'h'], ['😎', 'Eu já sabia que a gente ia ganhar!', 'c'], ['😅', 'Foi um jogo muito difícil, mas a gente lutou até o fim e ganhamos!', 'g'], ['🤪', 'Foi tão fácil que eu quase dormi em campo!', 'e']]],
  d: ['Não foi dessa vez. E agora?', [['💪', 'Vamos treinar muito e voltar mais fortes!', 'h'], ['😤', 'A gente merecia mais! Próximo jogo é nosso!', 'c'], ['🤣', 'Hoje a bola estava quadrada!', 'e']]],
  e: ['Empate! Foi justo?', [['🤝', 'Foi um jogão dos dois lados!', 'h'], ['😮', 'A gente merecia ganhar!', 'c'], ['😂', 'Pelo menos ninguém chorou!', 'e']]] };
-const REP_R = { h: 'Que craque humilde! A torcida adorou!', c: 'Olha a confiança! Esse vai longe!', e: 'Hahaha! Que resposta engraçada!' };
+const REP_R = { h: 'Que craque humilde! A torcida adorou!', c: 'Olha a confiança! Esse vai longe!', e: 'Hahaha! Que resposta engraçada!', g: 'Que garra! Vitória suada é a mais gostosa!' };
 function repAbre() {
  const J = JOR; if (!J) return; const k = J.ven ? 'v' : J.per ? 'd' : 'e', [q, R0] = REP_P[k], cap = J.P.find(x => x.cj) || J.P[0];
  $('repQ').innerHTML = `<span class="repm">🎤</span><div><small>Repórter, para ${esc(cap.nome)}:</small><b>${esc(q)}</b></div>`;
