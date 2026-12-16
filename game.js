@@ -118,7 +118,7 @@ const CONQ = [
  // títulos
  ['classif', '🎉', 'Classificado!', 'Passe de fase numa competição'], ['campeao', '👑', 'Campeão', 'Ganhe uma competição'], ['brasil', '🇧🇷', 'Campeão brasileiro', 'Ganhe o Brasileirão'],
  ['copabr', '🏆', 'Copa do Brasil', 'Ganhe a Copa do Brasil'], ['liberta', '🌎', 'Rei da América', 'Ganhe a Libertadores'], ['champions', '⭐', 'Campeão da Europa', 'Ganhe a Champions League'],
- ['mundo', '🌍', 'Campeão do mundo', 'Ganhe a Copa do Mundo'], ['carreira', '🌟', 'Carreira de campeão', 'Ganhe um título no modo Carreira'], ['tit3', '🏆', 'Colecionador de taças', 'Ganhe 3 competições'],
+ ['mundo', '🌍', 'Campeão do mundo', 'Ganhe a Copa do Mundo'], ['carreira', '🌟', 'Carreira de campeão', 'Ganhe um título no modo Carreira'], ['tit3', '🏆', 'Colecionador de taças', 'Ganhe 3 competições'], ['rei', '👑', 'Rei dos campeonatos', 'Ganhe 3 campeonatos e receba a coroa'], ['rei2', '👑', 'Coroa de prata', 'Ganhe 6 campeonatos'], ['rei3', '👑', 'Coroa de ouro', 'Ganhe 9 campeonatos'],
  ['bolaOuro', '🌟', 'Bola de Ouro', 'Um jogador seu ganha a Bola de Ouro de uma competição'],
  ['cabecaGol', '🗣️', 'Gol de cabeça', 'Faça um gol de cabeça no escanteio'], ['des1', '⭐', 'Missão cumprida', 'Complete um desafio do dia'], ['des7', '🌠', 'Desafiante', 'Complete 7 desafios do dia'],
  ['amigos', '👫', 'Copa dos Amigos', 'Termine uma Copa dos Amigos'], ['fig10', '📒', 'Colecionador', 'Tenha 10 figurinhas'], ['fig50', '📚', 'Álbum cheio de craques', 'Tenha 50 figurinhas'],
@@ -126,6 +126,12 @@ const CONQ = [
  ['moe5k', '💰', 'Cofrinho', 'Junte 5.000 moedas'], ['moe20k', '💎', 'Milionário', 'Junte 20.000 moedas'],
  // estádio
  ['obra', '🏗️', 'Mestre de obras', 'Faça 10 melhorias no estádio'], ['estadiomax', '🏟️', 'Estádio dos sonhos', 'Compre tudo para o estádio']];
+/* coroa: a cada 3 campeonatos o capitão (ou o craque da carreira) é coroado. 1 = bronze, 2 = prata, 3 = ouro */
+const COROA_N = ['', 'de bronze', 'de prata', 'de ouro'], COROA_COR = ['', '#cd7f3a', '#dfe6ef', '#ffc93a'];
+const coroaKey = (d, id) => d.nome ? d.nome : (id || d.t || '') + '#' + d.n;
+function coroaDe(d, id) { return d ? LS.get('ita-coroas', {})[coroaKey(d, id)] || 0 : 0; }
+function coroaGuarda(d, id, niv) { const c = LS.get('ita-coroas', {}), k = coroaKey(d, id); c[k] = Math.max(c[k] || 0, niv); LS.set('ita-coroas', c); }
+const coroaTag = n => n ? `<span class="coroa c${n}" title="Coroa ${COROA_N[n]}">👑</span>` : '';
 const CNT = (k, n) => { const c = LS.get('ita-cnt', {}); c[k] = (c[k] || 0) + (n == null ? 1 : n); LS.set('ita-cnt', c); return c[k]; };
 let CQ = null; const cqLe = () => CQ || (CQ = LS.get('ita-conq', {}));
 const DES = [['gol1', '⚽', 'Faça 1 gol'], ['vit1', '🏆', 'Vença uma partida'], ['falta', '🎯', 'Faça um gol de falta'], ['cavadinha', '🪂', 'Faça um gol de cavadinha'], ['efeitoGol', '🌀', 'Faça um gol com efeito'],
@@ -378,7 +384,8 @@ function cjDescansa() {
  const P = cjProx(); if (!P.adv || !TB[P.adv]) return; let sc = simMatch(P.me, P.adv); sc = [Math.max(0, sc[0] - (Math.random() < .35 ? 1 : 0)), sc[1]]; let pk = null;
  if (P.tipo === 'copa' && sc[0] === sc[1]) pk = Math.random() < .5 ? [5, 4] : [3, 4];
  if (P.tipo === 'liga') CJ.adv = null;
- const txt = cjFim(sc[0], sc[1], pk, { fora: true, ri: -1, gols: [], ctx: { mode: 'cj', copa: P.tipo === 'copa' ? P.ci : null, sel: P.tipo === 'sel' ? 1 : 0 }, me: P.me, op: P.adv, fotos: [], foto: null });
+ let txt = cjFim(sc[0], sc[1], pk, { fora: true, ri: -1, gols: [], ctx: { mode: 'cj', copa: P.tipo === 'copa' ? P.ci : null, sel: P.tipo === 'sel' ? 1 : 0 }, me: P.me, op: P.adv, fotos: [], foto: null });
+ if (CJ.campAgora && CJ.tits && CJ.tits % 3 === 0) { const cr = coroaPrep(P.me, null, CJ.tits); if (cr) txt += ` 👑 ${cr.nome} ganhou a coroa ${COROA_N[cr.niv]}! +${fmtM(cr.pr)} 🪙`; } /* descansando também ganha a coroa, sem cerimônia */
  CJ.campAgora = 0; CJ.ouro = null; cjSalva(); CJMSG = txt.trim(); CJTAB = 'tmp'; speak(CJMSG.replace(/[^\wÀ-ú ,.!%-]/g, ' ')); openCj();
 }
 function cjDec(P) { if (!P || P.tipo !== 'copa' || !CJ.copas) return ''; const C = CJ.copas.L[P.ci]; if (!C) return ''; return C.fase === 3 ? `Final da ${C.nome}` : C.fase === 2 ? `Semifinal da ${C.nome}` : ''; }
@@ -516,7 +523,7 @@ function openCj() {
   <div class="cjtot"><div><b>${CJ.jogos || 0}</b><small>Jogos na carreira</small></div><div><b>${CJ.gols || 0}</b><small>Gols na carreira</small></div><div><b>${(CJ.hist || []).filter(h => h.pos === 1).length}</b><small>Ligas ganhas</small></div><div><b>${(CJ.hist || []).filter(h => h.ouro).length}</b><small>Bolas de Ouro</small></div></div>
   ${(() => { const A = cjAlbLe(); return `<span class="l">📸 Álbum do craque</span>${A.length ? `<div class="cjalb">${A.map((f, i) => `<button class="cjft" data-a="foto" data-i="${i}"><img src="${f.u}" alt=""><small>${esc(f.leg)}</small></button>`).join('')}</div>` : '<p class="hint">Cada gol do craque e cada título viram uma foto aqui!</p>'}`; })()}
   ${cjOutrasHTML()}<button class="opb cjzera" data-a="zera">➕ Começar outra carreira</button>`;
- $('cjB').innerHTML = `<div class="cjl"><div class="cjc cjch" style="--c1:${t.c1};--c2:${t.c2}"><img src="${rostoURL(cjLook(), 120)}" alt=""><div class="cji"><div class="cjtop"><span class="cjo2">${CJ.ovr}</span><span class="cjp2">${esc(CJ.pos)}</span><span class="cjm2">${fmtM(CJ.din || 0)} 🪙</span></div><b>${esc(CJ.nome)} <em class="cjid">· ${cjIdade()} anos</em></b><small>${shield(t)} ${esc(t.n)} · ${CJ.n}</small>${(() => { const f = CJ.fol == null ? 100 : CJ.fol; return `<div class="cjfol${f < 35 || CJ.les > 0 ? ' baixo' : ''}"><span>${CJ.les > 0 ? '🩹 Lesão' : '🔋 Fôlego'}</span><i><u style="width:${f}%"></u></i><b>${f}%</b></div>`; })()}</div></div>
+ $('cjB').innerHTML = `<div class="cjl"><div class="cjc cjch" style="--c1:${t.c1};--c2:${t.c2}"><img src="${rostoURL(cjLook(), 120)}" alt=""><div class="cji"><div class="cjtop"><span class="cjo2">${CJ.ovr}</span><span class="cjp2">${esc(CJ.pos)}</span><span class="cjm2">${fmtM(CJ.din || 0)} 🪙</span></div><b>${coroaTag(coroaDe({ nome: CJ.nome }))}${esc(CJ.nome)} <em class="cjid">· ${cjIdade()} anos</em></b><small>${shield(t)} ${esc(t.n)} · ${CJ.n}</small>${(() => { const f = CJ.fol == null ? 100 : CJ.fol; return `<div class="cjfol${f < 35 || CJ.les > 0 ? ' baixo' : ''}"><span>${CJ.les > 0 ? '🩹 Lesão' : '🔋 Fôlego'}</span><i><u style="width:${f}%"></u></i><b>${f}%</b></div>`; })()}</div></div>
   ${CJ.fim ? `<div class="cjprox cjadeus"><span class="cjdec">👋 Lenda do clube</span><b>${esc(CJ.nome)} pendurou as chuteiras aos ${cjIdade()} anos</b><small>${CJ.jogos || 0} jogos · ${CJ.gols || 0} gols · ${(CJ.hist || []).length} temporadas</small><button class="go" data-a="zera">➕ Novo craque</button><button class="opb" data-a="tab" data-t="hist">📜 Ver a história</button></div>` : `<div class="cjprox"><small>Próximo jogo</small><div class="cjvs">${shield(TB[PX.me])}<b>x</b>${shield(TB[PX.adv])}</div><small class="cjrod">${esc(PX.rot)}${posLiga ? ' · você está em ' + posLiga : ''}</small>${cjDec(PX) ? `<span class="cjdec">🏆 ${esc(cjDec(PX))}</span>` : ''}${CJ.les > 0 ? `<button class="go cjles" data-a="desc">🩹 Recuperar da lesão (pula o jogo)</button>` : `<button class="go" data-a="jogar">▶ JOGAR</button><div class="cjbts"><button class="opb" data-a="treina"${CJ.trR === CJ.jogos ? ' disabled' : ''}>🏋️ ${CJ.trR === CJ.jogos ? 'Já treinou' : 'Treinar'}</button><button class="opb" data-a="desc">😴 Descansar</button></div>`}</div>`}</div>
   <div class="cjr"><div class="tabs cjtabs">${tabB('tmp', '🏠', 'Temporada', props.length)}${tabB('tab', '📊', 'Tabela')}${tabB('loja', '🛍️', 'Loja')}${tabB('hist', '📜', 'História')}</div>${corpo}</div>`;
  screen('cj');
@@ -3902,6 +3909,18 @@ function bolaOuroTrofeu() {
  const b = new T.Mesh(new T.SphereGeometry(5.4, 32, 20), ouro({ map: ballTex(), color: '#ffd24a' })); b.position.y = 5.6; g.add(b);
  return g;
 }
+function coroaMesh(niv) {
+ const T = THREE, g = new T.Group(), cor = COROA_COR[niv] || COROA_COR[3], mt = new T.MeshPhongMaterial({ color: cor, specular: '#ffffff', shininess: 140, emissive: niv === 1 ? '#3a1d05' : niv === 2 ? '#3c4450' : '#7a4e00', emissiveIntensity: .45, side: T.DoubleSide });
+ const aro = new T.Mesh(new T.CylinderGeometry(5.2, 4.8, 3, 28, 1, true), mt); g.add(aro);
+ const gemas = ['#e0263a', '#2f6bff', '#19c46b', '#e0263a', '#2f6bff'];
+ for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2, x = Math.cos(a) * 5, z = Math.sin(a) * 5;
+  const p = new T.Mesh(new T.ConeGeometry(1.25, 3.8, 10), mt); p.position.set(x, 3.3, z); g.add(p);
+  const b = new T.Mesh(new T.SphereGeometry(.65, 10, 8), mt); b.position.set(x, 5.3, z); g.add(b);
+  const gm = new T.Mesh(new T.SphereGeometry(.7, 10, 8), new T.MeshPhongMaterial({ color: gemas[i], specular: '#ffffff', shininess: 200, emissive: gemas[i], emissiveIntensity: .35 })); gm.position.set(x * 1.06, 0, z * 1.06); g.add(gm); }
+ return g;
+}
+/* topo da cabeça do jogador (sem contar placas/emojis), para assentar a coroa */
+function topoCabeca(m) { const T = THREE, bx = new T.Box3(), tmp = new T.Box3(); m.g.updateMatrixWorld(true); m.g.traverse(o => { if (!o.isMesh || o.isSprite || !o.visible || !o.geometry) return; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); tmp.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); bx.union(tmp); }); return bx.isEmpty() ? null : bx; }
 let PREM = null;
 /* ================= apresentação de reforço (campo à noite, fogos e torcida) ================= */
 function camisaMesh(d) {
@@ -3932,11 +3951,11 @@ function startPremio(info, fim) {
  pRoot.visible = false; ballM.visible = ringM.visible = coneM.visible = arrowG.visible = tgtM.visible = false;
  if (STANDS.n) STANDS.n.visible = STANDS.s.visible = true; if (SG) [...SG.userData.N, ...SG.userData.S].forEach(o => o.visible = true);
  const root = new T.Group(); scene.add(root);
- const apres = info.tipo === 'apres', ouro = info.tipo === 'ouro' || apres, m = cerBody(info.id, info.d), pr = mkPresidente(); root.add(m.g); root.add(pr.g);
- const bola = apres ? camisaMesh(info.d) : ouro ? bolaOuroTrofeu() : new T.Mesh(ballM.geometry, ballM.material);
+ const apres = info.tipo === 'apres', coroa = info.tipo === 'coroa', ouro = info.tipo === 'ouro' || apres || coroa, m = cerBody(info.id, info.d), pr = mkPresidente(); root.add(m.g); root.add(pr.g);
+ const bola = apres ? camisaMesh(info.d) : coroa ? coroaMesh(info.niv) : ouro ? bolaOuroTrofeu() : new T.Mesh(ballM.geometry, ballM.material);
  if (!ouro) bola.scale.setScalar(.6); // tamanho de bola de verdade perto do jogador
  root.add(bola);
- PREM = { root, m, pr, bola, ouro, apres, info, fim, t: 0, o: { ph: 0 }, po: { ph: 0 }, a: altura(info.d), fx: [], fog: 0, cam: { x: CAM.x, y: CAM.y, z: CAM.z, lx: CAM.lx, ly: 0, lz: CAM.lz } };
+ PREM = { root, m, pr, bola, ouro, apres, coroa, info, fim, t: 0, o: { ph: 0 }, po: { ph: 0 }, a: altura(info.d), fx: [], fog: 0, cam: { x: CAM.x, y: CAM.y, z: CAM.z, lx: CAM.lx, ly: 0, lz: CAM.lz } };
  $('cerT').innerHTML = ''; $('cerS').innerHTML = ''; $('cer').classList.remove('hidden'); ambOn(); sCrowd(.6);
 }
 function premTick(dt, now) {
@@ -3963,16 +3982,20 @@ function premTick(dt, now) {
   const w2 = Math.sin(now * 14); PA[0].rotation.x = PA[1].rotation.x = -1.35; PA[0].rotation.z = -.25 - w2 * .22; PA[1].rotation.z = .25 + w2 * .22; if (PA[0].elbow) PA[0].elbow.rotation.x = PA[1].elbow.rotation.x = -.5; }
  else { const u = cl((t - 4.2) / .6, 0, 1), mm = maosMeio(m); fr(A, C.apres ? -1.3 - u * .35 : -1.3 - u * 1.6, C.apres ? -.5 * (1 - u) : -.7 * (1 - u)); if (mm) pos(mm.x, mm.y + (C.apres ? -11 : 4), mm.z + (C.apres ? 4 : 0)); else pos(XF, 36 * a + u * 30 * a, Z + 11 - u * 9);
   const w = Math.sin(now * 14); PA[0].rotation.x = PA[1].rotation.x = -1.35; PA[0].rotation.z = -.25 - w * .22; PA[1].rotation.z = .25 + w * .22; if (PA[0].elbow) PA[0].elbow.rotation.x = PA[1].elbow.rotation.x = -.5; }
- if (C.apres) B.rotation.y = 0; else B.rotation.y += dt * (t > 4.2 && C.ouro ? 2.5 : t > 4.2 ? 0 : .6);
+ if (C.coroa) { if (t > 2.1 && t < 2.4 && !C.topo) { const bx = topoCabeca(m); if (bx) C.topo = { y: bx.max.y, x: (bx.min.x + bx.max.x) / 2, z: (bx.min.z + bx.max.z) / 2 }; }
+  if (t > 5.4) { const u = cl((t - 5.4) / .8, 0, 1), e = u * u * (3 - 2 * u), hx = XF, hz = Z, hy = (C.topo ? C.topo.y : 62 * a) - 2.2;
+   if (!C.de) C.de = B.position.clone(); B.position.set(C.de.x + (hx - C.de.x) * e, C.de.y + (hy - C.de.y) * e + Math.sin(Math.PI * e) * 6, C.de.z + (hz - C.de.z) * e);
+   if (u >= 1) { const w = Math.sin(now * 6); A[0].rotation.x = A[1].rotation.x = -2.7; A[0].rotation.z = -.55 - w * .12; A[1].rotation.z = .55 + w * .12; if (A[0].elbow) A[0].elbow.rotation.x = A[1].elbow.rotation.x = -.15; if (!C.pos) { C.pos = 1; sCrowd(1); confetti(); fogos(C.root, C.fx); fogos(C.root, C.fx); } } } }
+ if (C.coroa) B.rotation.y = t > 5.4 ? 0 : B.rotation.y + dt * 2; else if (C.apres) B.rotation.y = 0; else B.rotation.y += dt * (t > 4.2 && C.ouro ? 2.5 : t > 4.2 ? 0 : .6);
  if (t > 3.3 && !C.fala) { C.fala = 1; const I = C.info;
-  $('cerT').innerHTML = C.apres ? (C.info.titulo || '🎉 BEM-VINDO! 🎉') : C.ouro ? '🌟 BOLA DE OURO 🌟' : '⚽ BOLA DO JOGO ⚽'; $('cerS').innerHTML = `${TB[I.id] ? shield(TB[I.id]) : ''}<span>${esc(I.nome)} — ${esc(I.sub)}</span>`;
+  $('cerT').innerHTML = C.coroa ? `👑 COROA ${COROA_N[C.info.niv].toUpperCase()} 👑` : C.apres ? (C.info.titulo || '🎉 BEM-VINDO! 🎉') : C.ouro ? '🌟 BOLA DE OURO 🌟' : '⚽ BOLA DO JOGO ⚽'; $('cerS').innerHTML = `${TB[I.id] ? shield(TB[I.id]) : ''}<span>${esc(I.nome)} — ${esc(I.sub)}</span>`;
   const el = $('cerT'); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); speak(I.fala); confetti(); sCrowd(1); palmasLongas(2.2, .09); }
  if (C.ouro && t > (C.apres ? 3.3 : 4.2)) { C.fog -= dt; if (C.fog <= 0) { fogos(C.root, C.fx); if (C.apres && Math.random() < .5) fogos(C.root, C.fx); C.fog = C.apres ? rnd(.15, .35) : rnd(.3, .6); } }
  if (C.apres && t > 4.4 && !C.canto) { C.canto = 1; cantoApres(C.info.nome); }
  if (C.apres && t > 3.3) { C.grito = (C.grito || 0) - dt; if (C.grito <= 0) { C.grito = rnd(1.8, 2.8); sCrowd(rnd(.7, 1)); } }
  C.fx = C.fx.filter(f => { f.t += dt; const p = f.pts.geometry.attributes.position; for (let i = 0; i < f.vel.length; i++) { const v = f.vel[i]; v[1] -= 45 * dt; p.array[i * 3] += v[0] * dt; p.array[i * 3 + 1] += v[1] * dt; p.array[i * 3 + 2] += v[2] * dt; } p.needsUpdate = true; f.pts.material.opacity = Math.max(0, 1 - f.t / 1.6); if (f.t > 1.6) { C.root.remove(f.pts); f.pts.geometry.dispose(); f.pts.material.dispose(); return false; } return true; });
  for (const f of S.cf) { f.x += f.vx * dt; f.y += f.vy * dt; f.r += f.vr * dt; f.l -= dt; } S.cf = S.cf.filter(f => f.l > 0);
- if (t > (C.apres ? 12 : 10)) premEnd();
+ if (t > (C.apres ? 12 : C.coroa ? 11 : 10)) premEnd();
 }
 function premEnd() {
  const C = PREM; if (!C) return; PREM = null; if (!C.ouro) C.root.remove(C.bola);
@@ -4426,12 +4449,19 @@ function jorAbre() {
   <div class="jcrq">⭐ Craque do jogo: <b>${esc(cap.nome)}</b> (nota ${cap.nt.toFixed(1).replace('.', ',')})${goleadores ? ` · ⚽ Gols: ${esc(goleadores)}` : ''}</div>`;
  $('jor').classList.remove('hidden'); conquista('jornal'); speak(tit.charAt(0) + tit.slice(1).toLowerCase() + '!');
 }
-const REP_P = { v: ['Que vitória! O que você achou do jogo?', [['😊', 'O time todo jogou muito bem! A vitória é de todos!', 'h'], ['😎', 'Eu já sabia que a gente ia ganhar!', 'c'], ['😅', 'Foi um jogo muito difícil, mas a gente lutou até o fim e ganhamos!', 'g'], ['🤪', 'Foi tão fácil que eu quase dormi em campo!', 'e']]],
+const REP_P = { r: ['Você ganhou a coroa! Como é ser o rei dos campeonatos?', [['😊', 'Essa coroa é do time todo! Sem os meus companheiros eu não ganhava nada!', 'h'], ['😎', 'Eu já sabia que essa coroa ia ser minha!', 'c'], ['😅', 'Foi muito difícil chegar até aqui, mas a gente lutou e conseguiu!', 'g'], ['🤪', 'Hoje eu vou dormir de coroa!', 'e']]], v: ['Que vitória! O que você achou do jogo?', [['😊', 'O time todo jogou muito bem! A vitória é de todos!', 'h'], ['😎', 'Eu já sabia que a gente ia ganhar!', 'c'], ['😅', 'Foi um jogo muito difícil, mas a gente lutou até o fim e ganhamos!', 'g'], ['🤪', 'Foi tão fácil que eu quase dormi em campo!', 'e']]],
  d: ['Não foi dessa vez. E agora?', [['💪', 'Vamos treinar muito e voltar mais fortes!', 'h'], ['😤', 'A gente merecia mais! Próximo jogo é nosso!', 'c'], ['🤣', 'Hoje a bola estava quadrada!', 'e']]],
  e: ['Empate! Foi justo?', [['🤝', 'Foi um jogão dos dois lados!', 'h'], ['😮', 'A gente merecia ganhar!', 'c'], ['😂', 'Pelo menos ninguém chorou!', 'e']]] };
 const REP_R = { h: 'Que craque humilde! A torcida adorou!', c: 'Olha a confiança! Esse vai longe!', e: 'Hahaha! Que resposta engraçada!', g: 'Que garra! Vitória suada é a mais gostosa!' };
+/* coroa a cada 3 campeonatos: guarda no jogador, dá conquista e moedas, e prepara a cerimônia */
+function coroaPrep(me, d, n) {
+ if (!d) { const r0 = applyElen(TB[me], mkRoster(TB[me])); if (CJ) cjInjeta(r0); d = r0.find(x => x.cj); }
+ if (!d) return null; const niv = Math.min(3, Math.floor(n / 3)), nome = nomeD(d) || (d.cj && CJ ? CJ.nome : `Camisa ${d.n}`), pr = 500 * niv;
+ coroaGuarda(d, me, niv); conquista('rei'); if (niv >= 2) conquista('rei2'); if (niv >= 3) conquista('rei3'); CL.m += pr; saveCL();
+ return { tipo: 'coroa', id: me, d, nome, niv, pr, n, sub: `${n} campeonatos · coroa ${COROA_N[niv]}`, fala: `${n} títulos! ${nome} recebe a coroa ${COROA_N[niv]}! É o rei dos campeonatos!` };
+}
 function repAbre() {
- const J = JOR; if (!J) return; const k = J.ven ? 'v' : J.per ? 'd' : 'e', [q, R0] = REP_P[k], cap = J.P.find(x => x.cj) || J.P[0];
+ const J = JOR; if (!J) return; const k = J.coroa ? 'r' : J.ven ? 'v' : J.per ? 'd' : 'e', [q, R0] = REP_P[k], cap = J.coroa ? { nome: J.coroa } : J.P.find(x => x.cj) || J.P[0];
  $('repQ').innerHTML = `<span class="repm">🎤</span><div><small>Repórter, para ${esc(cap.nome)}:</small><b>${esc(q)}</b></div>`;
  $('repA').innerHTML = J.ok.rep ? `<p class="repr">${esc(J.ok.rep)}</p>` : R0.map(([e, t, tp]) => `<button data-tp="${tp}" data-t="${esc(t)}"><span>${e}</span>${esc(t)}</button>`).join('');
  $('rep').classList.remove('hidden'); if (!J.ok.rep) speak(q);
@@ -4480,14 +4510,16 @@ function finishMatch() {
     else { title = 'CLASSIFICADO!'; emo = '🎉'; msg += ` Próximo jogo: ${COPA_F[v.copa.f]} contra o ${(TB[v.copa.ops[v.copa.f]] || {}).n || ''}.`; } }
    else { v.copa = null; title = 'Eliminado!'; emo = '💪'; msg += ` A Copa acabou na ${COPA_F[f]}. Tente de novo!`; }
    const i = MEUS.findIndex(x => x.id === me); if (i >= 0) MEUS[i].ev = v; LS.set('ita-meus', MEUS); regEstMeus(); } }
- if (ctx.mode === 'cj' && CJ && !NET.on) { msg += cjFim(a, c, pk); btn = 'Ver carreira'; endGo = () => openCj(); if (CJ.campAgora) { CJ.campAgora = 0; cjSalva(); title = 'CAMPEÃO!'; emo = '🏆'; }
+ let coroa = null;
+ if (ctx.mode === 'cj' && CJ && !NET.on) { msg += cjFim(a, c, pk); btn = 'Ver carreira'; endGo = () => openCj(); if (CJ.campAgora) { CJ.campAgora = 0; cjSalva(); title = 'CAMPEÃO!'; emo = '🏆'; if (CJ.tits && CJ.tits % 3 === 0) coroa = coroaPrep(me, null, CJ.tits); }
   if (CJ.ouro) { const r0 = applyElen(TB[me], mkRoster(TB[me])); cjInjeta(r0); const d = r0.find(x => x.cj); if (d) { ouro = { tipo: 'ouro', id: me, d, nome: CJ.nome, sub: `${CJ.ouro.gols} gols na temporada ${CJ.ouro.temp}`, fala: `A Bola de Ouro da temporada vai para ${CJ.nome}! Foram ${CJ.ouro.gols} gols! Que craque!` }; title = 'BOLA DE OURO!'; emo = '🌟'; } } }
  if (ctx.mode === 'amg' && AMG && AMG.j[ctx.j]) { const g = AMG.j[ctx.j]; g.ga = a; g.gb = c; amgSalva(); btn = 'Ver a Copa'; endGo = () => openAmg(); }
  if (hat) msg += ` ⚽ ${hat.nome} fez ${hat.n} gols e levou a bola do jogo!`;
  if (hat && hat.id === me) conquista('hat');
  if (title.includes('CAMPEÃO') && ctx.mode === 'tor' && !NET.guest) { const T = torDe(ctx.tid); trofeuAdd((cerInfo && cerInfo.nome) || (T && T.nome) || 'Campeonato', me, op, a, c, pk); }
- if (title.includes('CAMPEÃO') && ctx.mode === 'tor') { conquista('campeao'); if (CNT('tit') >= 3) conquista('tit3'); const T = torDe(ctx.tid), tp = T && T.tipo; if (tp === 'bra') conquista('brasil'); if (tp === 'wc') conquista('mundo'); if (tp === 'lib') conquista('liberta'); if (tp === 'cdb') conquista('copabr'); if (tp === 'ucl') conquista('champions'); if (tp === 'car') { conquista('carreira'); const e = T.etapa; if (e === 'bra') conquista('brasil'); if (e === 'lib') conquista('liberta'); } }
+ if (title.includes('CAMPEÃO') && ctx.mode === 'tor') { conquista('campeao'); { const nT = CNT('tit'); if (nT >= 3) conquista('tit3'); if (nT % 3 === 0 && !NET.guest && !NET.on) { const L = cerRoster(me), cp = L.find(d => d.cap && !d.red) || L.find(d => d.role !== 'gk'); if (cp) coroa = coroaPrep(me, cp, nT); } } const T = torDe(ctx.tid), tp = T && T.tipo; if (tp === 'bra') conquista('brasil'); if (tp === 'wc') conquista('mundo'); if (tp === 'lib') conquista('liberta'); if (tp === 'cdb') conquista('copabr'); if (tp === 'ucl') conquista('champions'); if (tp === 'car') { conquista('carreira'); const e = T.etapa; if (e === 'bra') conquista('brasil'); if (e === 'lib') conquista('liberta'); } }
  if (title.includes('CLASSIFICADO')) conquista('classif');
+ if (coroa) { msg += ` 👑 ${coroa.nome} ganhou a coroa ${COROA_N[coroa.niv]}! +${fmtM(coroa.pr)} 🪙`; if (JOR) JOR.coroa = coroa.nome; }
  if (ouro && ouro.id === me) conquista('bolaOuro');
  const fim = () => {
  if (title.includes('CAMPEÃO')) speak('Você é campeão!'); else if (a > c && !cerInfo) speak('Parabéns!');
@@ -4499,7 +4531,7 @@ function finishMatch() {
  $('eExtra').classList.toggle('hidden', !JOR); $('eHl').classList.toggle('hidden', !(S && S.hl && S.hl.length) || NET.on); screen('end'); if (JOR && Math.random() < .35) setTimeout(() => { if (JOR && !$('end').classList.contains('hidden') && $('jor').classList.contains('hidden')) repAbre(); }, 2200); };
  show(['hud', 'ctl', 'bPause', 'bMute', 'msg', 'card'], false); document.body.classList.remove('playing');
  const passos = [];
- if (R && !NET.on) { if (hat) passos.push(f => startPremio(hat, f)); if (cerInfo && cerInfo.top.length) passos.push(f => startCer(cerInfo, f)); if (ouro) passos.push(f => startPremio(ouro, f)); }
+ if (R && !NET.on) { if (hat) passos.push(f => startPremio(hat, f)); if (cerInfo && cerInfo.top.length) passos.push(f => startCer(cerInfo, f)); if (ouro) passos.push(f => startPremio(ouro, f)); if (coroa) passos.push(f => startPremio(coroa, f)); }
  const segue = () => { const p = passos.shift(); if (p) p(segue); else fim(); }; segue();
 }
 $('eGo').onclick = () => { const f = endGo; S = null; f && f(); };
@@ -5227,7 +5259,7 @@ const precoC = c => c.h ? 2500 + Math.max(0, c.ovr - 88) * 400 : preco(c.ovr); /
 addEventListener('click', e => { const f = e.target.closest && e.target.closest('.fc[data-fala]'); if (f && f.dataset.fala && !f.classList.contains('fant')) lerAlto(f.dataset.fala); });
 function cardHTML(c, extra) {
  const t = TB[c.t], nm = (c.nome || `Camisa ${c.n || ''}`).split(' '), curto = nm.length > 1 && (nm.join(' ').length > 13) ? nm[nm.length - 1] : nm.join(' ');
- return `<div class="fc ${c.h ? 'icone' : nivel(c.ovr)}${extra || ''}" data-fala="${esc(c.nome || '')}"><div class="fo"><b>${c.ovr}</b><i>${c.pos}</i></div><img class="ff" src="${rostoURL(Object.assign({}, c.look, { cam: t ? t.c1 : c.h ? '#f4f1e8' : '#2b3a66', gola: t ? t.c2 : c.h ? '#c9a24a' : null }), 112)}" alt=""><div class="fn">${esc(curto)}</div><div class="fx">${c.h ? `<span>${c.h}</span>` : t ? `<span class="fe" style="background:${bgOf(t)}"></span><span>${t.a}</span>` : ''}${c.n ? `<span>${c.n}</span>` : ''}</div></div>`;
+ return `<div class="fc ${c.h ? 'icone' : nivel(c.ovr)}${extra || ''}" data-fala="${esc(c.nome || '')}"><div class="fo"><b>${c.ovr}</b><i>${c.pos}</i></div><img class="ff" src="${rostoURL(Object.assign({}, c.look, { cam: t ? t.c1 : c.h ? '#f4f1e8' : '#2b3a66', gola: t ? t.c2 : c.h ? '#c9a24a' : null }), 112)}" alt=""><div class="fn">${coroaTag(coroaDe(c, c.t))}${esc(curto)}</div><div class="fx">${c.h ? `<span>${c.h}</span>` : t ? `<span class="fe" style="background:${bgOf(t)}"></span><span>${t.a}</span>` : ''}${c.n ? `<span>${c.n}</span>` : ''}</div></div>`;
 }
 // todos os jogadores de verdade que podem virar card
 let POOL = null;
