@@ -701,6 +701,8 @@ body.simples #b1,body.simples #sk{display:none!important}
 }
 /* coroa dos campeonatos ao lado do nome (bronze, prata, ouro) */
 .coroa{display:inline-block;margin-right:2px;font-style:normal;filter:drop-shadow(0 1px 1px #0008)}.coroa.c1{filter:sepia(1) saturate(2.2) hue-rotate(-18deg) brightness(.8) drop-shadow(0 1px 1px #0008)}.coroa.c2{filter:grayscale(1) brightness(1.35) drop-shadow(0 1px 1px #0008)}
+/* online juntos */
+.onj{margin-top:8px;background:linear-gradient(#5ce08a,#23a356)!important}.oncoop{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:10px}.oncoop span{font-size:14px}
 #escEsc{position:fixed;inset:0;z-index:80;background:#000b;display:flex;align-items:center;justify-content:center;padding:12px}#escEsc.hidden{display:none}
 .escAs{display:grid;grid-template-columns:1fr 1fr;gap:10px}.escAs .mode{flex-direction:column;align-items:center;text-align:center;min-height:130px;color:#fff}.escAs .ic{font-size:44px}.escAs b{font-size:18px}
 /* escolinha */
@@ -929,7 +931,7 @@ body:not(.playing) #escP{display:none}
 <div class="screen hidden" id="onl">
  <div class="top"><button class="back" id="onBack" aria-label="Voltar">←</button><h2>Online com amigo</h2><button class="eqt" id="onTeam"></button></div>
  <div class="onw" id="onW">
-  <div class="onc"><b>Criar sala</b><p>Você recebe um código para passar ao seu amigo.</p><button class="go" id="onCreate">Criar sala</button></div>
+  <div class="onc"><b>Criar sala</b><p>Você recebe um código para passar ao seu amigo.</p><button class="go" id="onCreate">⚔️ Um contra o outro</button><button class="go onj" id="onCreateJ">🤝 Juntos contra a máquina</button></div>
   <div class="onc"><b>Entrar na sala</b><p>Digite o código que o seu amigo recebeu.</p><input id="onCode" inputmode="numeric" maxlength="5" placeholder="00000" autocomplete="off"><button class="go" id="onJoin">Entrar</button></div>
  </div>
  <div class="onbig hidden" id="onBig"></div>
