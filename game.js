@@ -193,6 +193,14 @@ const stars = r => r >= 86 ? 5 : r >= 81 ? 4 : r >= 78 ? 3 : r >= 75 ? 2 : 1;
 
 /* ================= telas ================= */
 const SCR = ['menu', 'pick', 'hub', 'comp', 'pause', 'end', 'subs', 'ctls', 'eqp', 'onl', 'cria', 'mer', 'conq', 'amg', 'fig', 'trof', 'cj', 'evo'];
+/* janela de confirmação para tudo que é decisivo (apagar, vender, restaurar, sair...) */
+function pergunta(txt, sim, fn, nao) {
+ audio(); let d = $('perg'); if (d) d.remove(); d = document.createElement('div'); d.id = 'perg';
+ d.innerHTML = `<div class="pgc"><div class="pgi">⚠️</div><div class="pgt">${txt}</div><div class="pgb"><button class="pgn">${nao || 'Não'}</button><button class="pgs">${sim || 'Sim'}</button></div></div>`;
+ document.body.appendChild(d); const fecha = () => d.remove();
+ d.querySelector('.pgn').onclick = fecha; d.onclick = e => { if (e.target === d) fecha(); }; d.querySelector('.pgs').onclick = () => { fecha(); fn(); };
+}
+{ const st = document.createElement('style'); st.textContent = '#perg{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:#000a;padding:16px}#perg .pgc{max-width:420px;width:100%;background:linear-gradient(#16265a,#0b1330);border:2px solid #ffffff40;border-radius:22px;padding:18px 18px 16px;text-align:center;color:#fff;box-shadow:0 12px 40px #000c;font:800 17px Nunito,sans-serif}#perg .pgi{font-size:34px;line-height:1}#perg .pgt{margin:8px 0 16px;line-height:1.3}#perg .pgb{display:flex;gap:10px}#perg button{flex:1;min-height:50px;border-radius:16px;font:20px \'Lilita One\',Impact,sans-serif;cursor:pointer}#perg .pgn{background:transparent;border:2px solid #ffffff70;color:#fff}#perg .pgs{border:0;background:linear-gradient(#ff7a6a,#d83a2a);color:#fff;box-shadow:0 4px 0 #8a1f14}'; document.head.appendChild(st); }
 const screen = id => { SCR.forEach(s => $(s).classList.toggle('hidden', s !== id)); TELA_T = 1e12; setTimeout(() => { TELA_T = performance.now(); }, 0); };
 /* toques dados enquanto o jogo carregava não podem cair na tela nova (ex.: o 2º toque em "Começar" virava "Jogar!" na escalação) */
 let TELA_T = 0;
@@ -256,8 +264,8 @@ function progJSON() { const o = {}; for (let i = 0; i < localStorage.length; i++
 let progUlt = ''; function progAuto() { if (!NATIVO || ITA_NOVO) return; /* instalação nova: só salva depois de decidir se recupera o antigo */ try { const d = progJSON(), j = JSON.stringify(d); if (j === progUlt || j.length < 30) return; progUlt = j; NATIVO.salvar(JSON.stringify({ app: 'ItaFC27', t: Date.now(), d })); } catch (e) {} }
 if (NATIVO) { setTimeout(progAuto, 4000); setInterval(progAuto, 20000); addEventListener('visibilitychange', () => { if (document.hidden) progAuto(); }); }
 window.itaRecuperou = t => { let o = null; try { o = JSON.parse(t); } catch (e) {} if (!o || o.app !== 'ItaFC27' || !o.d) { $('prog').classList.remove('hidden'); $('prMsg').textContent = '❌ Esse arquivo não é um progresso do Ita FC27. Procure o arquivo ' + (NATIVO ? NATIVO.onde() : '') + '.'; return; }
- const dt = new Date(o.t || 0).toLocaleDateString('pt-BR'); if (!ITA_NOVO && !confirm(`Trocar o progresso deste celular pelo do arquivo (salvo em ${dt})?`)) return;
- for (const k of Object.keys(localStorage)) if (k.startsWith('ita') && !PROG_FORA.includes(k)) localStorage.removeItem(k); for (const k in o.d) if (k.startsWith('ita')) localStorage.setItem(k, o.d[k]); progUlt = ''; location.reload(); };
+ const dt = new Date(o.t || 0).toLocaleDateString('pt-BR'); const vai = () => { for (const k of Object.keys(localStorage)) if (k.startsWith('ita') && !PROG_FORA.includes(k)) localStorage.removeItem(k); for (const k in o.d) if (k.startsWith('ita')) localStorage.setItem(k, o.d[k]); progUlt = ''; location.reload(); };
+ if (ITA_NOVO) vai(); else pergunta(`Trocar o progresso deste celular pelo do arquivo (salvo em ${dt})? O progresso de agora vai sumir.`, 'Trocar', vai); };
 async function progAbrir(modo) {
  $('prog').classList.remove('hidden'); $('prT').textContent = modo === 's' ? '💾 Salvar meu progresso' : '📥 Recuperar progresso';
  $('prTx').value = modo === 's' ? 'Gerando…' : ''; $('prTx').readOnly = modo === 's'; $('prMsg').textContent = modo === 's' ? 'Copie este código e guarde (no WhatsApp, e-mail ou bloco de notas). Ele traz de volta moedas, times, figurinhas e troféus (os vídeos do álbum de golaços não vão junto).' : 'Cole aqui o código que você guardou. O progresso atual deste celular será trocado por ele.';
@@ -269,7 +277,7 @@ if (ITA_NOVO) setTimeout(() => { if ($('menu').classList.contains('hidden')) ret
 $('opSalv').onclick = () => progAbrir('s'); $('opRec').onclick = () => progAbrir('r'); $('prX').onclick = () => { $('prog').classList.add('hidden'); $('prog').classList.remove('soArq'); $('prArq').innerHTML = '📂 Escolher arquivo do celular'; if (ITA_NOVO) { ITA_NOVO = false; setTimeout(progAuto, 3000); } };
 $('prCop').onclick = async () => { const t = $('prTx'); let ok = false; try { await navigator.clipboard.writeText(t.value); ok = true; } catch (e) { t.select(); try { ok = document.execCommand('copy'); } catch (_) {} } $('prMsg').textContent = ok ? '✅ Código copiado! Agora cole no WhatsApp ou num bloco de notas para guardar.' : 'Segure o dedo no código e escolha Copiar.'; };
 $('prShr').onclick = () => { try { navigator.share({ title: 'Progresso Ita FC27', text: $('prTx').value }); } catch (e) {} };
-$('prOk').onclick = async () => { const o = await progLer($('prTx').value); if (!o) { $('prMsg').textContent = '❌ Esse código não é válido. Confira se copiou ele inteiro.'; return; } if (!confirm('Trocar o progresso deste celular pelo do código?')) return; for (const k of Object.keys(localStorage)) if (k.startsWith('ita') && !PROG_FORA.includes(k)) localStorage.removeItem(k); for (const k in o) if (k.startsWith('ita')) localStorage.setItem(k, o[k]); location.reload(); };
+$('prOk').onclick = async () => { const o = await progLer($('prTx').value); if (!o) { $('prMsg').textContent = '❌ Esse código não é válido. Confira se copiou ele inteiro.'; return; } pergunta('Trocar o progresso deste celular pelo do código? O progresso de agora vai sumir.', 'Trocar', () => { for (const k of Object.keys(localStorage)) if (k.startsWith('ita') && !PROG_FORA.includes(k)) localStorage.removeItem(k); for (const k in o) if (k.startsWith('ita')) localStorage.setItem(k, o[k]); location.reload(); }); };
 $('escA1').onclick = () => { $('escEsc').classList.add('hidden'); escIr(1); }; $('escA2').onclick = () => { $('escEsc').classList.add('hidden'); escIr(2); }; $('escX').onclick = () => $('escEsc').classList.add('hidden');
 $('mEsc').onclick = () => { $('escA2s').textContent = LS.get('ita-esc2', 0) ? '✅ Já completou' : 'Elástico, chapéu, puxada e roubar a bola'; $('escA1s').textContent = LS.get('ita-esc1', 0) ? '✅ Já completou' : 'Conduzir, cortar, passar e chutar'; $('escEsc').classList.remove('hidden'); speak('Escolha a aula'); };
 function escIr(aula) { const l = LS.get('ita-last', 'fla'), me = TB[l] ? l : TEAMS[0].id, op = TEAMS.filter(t => t.id !== me && t.g === TB[me].g).sort((a, c) => a.r - c.r)[0] || TEAMS.find(t => t.id !== me); startMatch(me, op.id, { mode: 'esc', clima: 'dia', aula }); }
@@ -544,7 +552,7 @@ function cjCriaRender() {
 $('cjB').onclick = e => {
  const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a;
  if (a === 'troca') { audio(); const L = cjsLe(), x = L.find(c => c.uid === b.dataset.u); if (!x) return; const rest = L.filter(c => c.uid !== x.uid); if (CJ && CJ.time) { CJ.uid = CJ.uid || cjUid(); rest.unshift(CJ); } LS.set('ita-cjs', rest); CJ = x; CJD = null; cjSalva(); speak(`Voltando para a carreira de ${CJ.nome}!`); openCj(); return; }
- if (a === 'apaga') { audio(); if (CJAPAGA !== b.dataset.u) { CJAPAGA = b.dataset.u; if (CJD) cjCriaRender(); else openCj(); setTimeout(() => { CJAPAGA = null; }, 4000); return; } LS.set('ita-cjs', cjsLe().filter(c => c.uid !== b.dataset.u)); CJAPAGA = null; if (CJD) cjCriaRender(); else openCj(); return; }
+ if (a === 'apaga') { const u = b.dataset.u; pergunta('Apagar esta carreira? Ela vai sumir e não dá para desfazer.', 'Apagar', () => { LS.set('ita-cjs', cjsLe().filter(c => c.uid !== u)); CJAPAGA = null; if (CJD) cjCriaRender(); else openCj(); }); return; }
  if (CJD) { if (a === 'pos') { CJD.pos = b.dataset.p; CJD.n = +b.dataset.n; cjCriaRender(); }
   else if (a === 'num') { CJD.n = +b.dataset.n; cjCriaRender(); }
   else if (a === 'nmais' || a === 'nmenos') { CJD.n = (CJD.n + (a === 'nmais' ? 1 : 98)) % 99 || 99; cjCriaRender(); }
@@ -728,10 +736,10 @@ $('evL').onclick = e => {
  const t = MEUS.find(x => x.id === EVSEL); if (!t) return; const v = evDe(t), salva = () => { const i = MEUS.findIndex(x => x.id === t.id); if (i >= 0) MEUS[i].ev = v; LS.set('ita-meus', MEUS); regEstMeus(); };
  const moeda = () => { try { tone(1320, 1760, .12, .1); setTimeout(() => tone(1760, 2093, .2, .1), 110); } catch (er) {} };
  if (b.dataset.des) { const d = EVDES.find(x => x[0] === b.dataset.des); if (!d || (v.des || {})[d[0]]) return; const [a0, b0] = d[3](v); if (a0 < b0) return; (v.des = v.des || {})[d[0]] = 1; v.cofre += d[4]; v.fama = cl((v.fama || 0) + 2, 0, 40); salva(); audio(); moeda(); speak(`Desafio completo! Mais ${fmtM(d[4])} moedas no cofre!`); if (evDesFeitos(v) === 5) setTimeout(() => speak('Você liberou a estátua de ouro! Veja nas obras.'), 2600); renderEvo(); return; }
- if (b.dataset.prod) { const x = LOJ.find(y => y.id === b.dataset.prod); if (!x) return; audio(); if (v.cofre < x.c) { speak(`Faltam ${fmtM(x.c - v.cofre)} moedas no cofre.`); return; } v.cofre -= x.c; (v.prod = v.prod || {})[x.id] = 1; salva(); moeda(); speak(`${x.n} à venda na loja do clube!`); renderEvo(); return; }
+ if (b.dataset.prod) { const x = LOJ.find(y => y.id === b.dataset.prod); if (!x) return; audio(); if (v.cofre < x.c) { speak(`Faltam ${fmtM(x.c - v.cofre)} moedas no cofre.`); return; } pergunta(`Comprar ${x.n} por ${fmtM(x.c)} moedas do cofre?`, 'Comprar', () => { v.cofre -= x.c; (v.prod = v.prod || {})[x.id] = 1; salva(); moeda(); speak(`${x.n} à venda na loja do clube!`); renderEvo(); }); return; }
  const act = b.dataset.act; audio();
  if (act === 'obras') { EVTAB = 'obras'; renderEvo(); return; }
- if (act === 'copaX') { v.copa = null; salva(); renderEvo(); return; }
+ if (act === 'copaX') { pergunta('Desistir da Copa do Estádio? Os jogos que você já ganhou nela vão sumir.', 'Desistir', () => { v.copa = null; salva(); renderEvo(); }); return; }
  if (act === 'copa') { if (!v.copa) { v.copa = copaNova(t); salva(); renderEvo(); speak('A Copa do Estádio vai começar! Primeiro jogo: ' + COPA_F[0] + '!'); return; } const op = v.copa.ops[v.copa.f]; if (!TB[op]) { v.copa = null; salva(); renderEvo(); return; } LS.set('ita-last', t.id); startMatch(t.id, op, { mode: 'copaest', est: 'e_' + t.id, fase: v.copa.f, final: v.copa.f === 2 }); }
 };
 $('evTab').onclick = e => { const b = e.target.closest('button'); if (!b) return; audio(); EVTAB = b.dataset.t; renderEvo(); };
@@ -905,9 +913,8 @@ $('crSalva').onclick = () => {
  LS.set('ita-last', o.id); openEqp(); // agora monta os jogadores: nomes, números, visual e capitão
 };
 $('crApaga').onclick = () => {
- if (!crApArm) { crApArm = true; $('crApaga').textContent = 'Toque de novo para apagar'; return; }
- const id = CR.id; MEUS = MEUS.filter(x => x.id !== id); LS.set('ita-meus', MEUS); delete ELEN[id]; saveElen(); regMeus(); regEstMeus();
- if (LS.get('ita-last', '') === id) LS.set('ita-last', 'fla'); openCria(null);
+ const id = CR.id; pergunta('Apagar este time? Ele vai sumir e não dá para desfazer.', 'Apagar', () => { MEUS = MEUS.filter(x => x.id !== id); LS.set('ita-meus', MEUS); delete ELEN[id]; saveElen(); regMeus(); regEstMeus();
+ if (LS.get('ita-last', '') === id) LS.set('ita-last', 'fla'); openCria(null); });
 };
 
 /* --- escolha de times --- */
@@ -1219,7 +1226,7 @@ $('hubB').onclick = e => {
  if (b.id === 'hubSim') { simulaResto(T); saveTors(); renderHub(); }
  if (b.id === 'hubProx') { T.anos.push({ temp: T.temp, hist: T.hist }); Object.assign(T, { temp: T.temp + 1, etapa: 'bra', hist: [], fases: NOVO.car(T.my), fi: 0, done: false, champ: null, est: {}, ult: [], uclW: null }); HUBV = null; saveTors(); renderHub(); return; }
  if (b.id === 'hubNew') { const nt = novoTorneio(T.tipo, T.my); openHub(nt.id); }
- if (b.id === 'hubQuit') { if (!quitArm) { quitArm = true; b.textContent = 'Toque de novo para apagar'; return; } TORS = TORS.filter(t => t !== T); saveTors(); openComp(); }
+ if (b.id === 'hubQuit') { pergunta('Apagar esta competição? Todo o progresso dela vai sumir.', 'Apagar', () => { TORS = TORS.filter(t => t !== T); saveTors(); openComp(); }); }
 };
 $('hubBack').onclick = () => openComp();
 // tela de competições: as salvas e as novas
@@ -1256,7 +1263,7 @@ $('amgGo').onclick = () => {
  if (g.a === 0 && g.b === 1) { const jog = AMG.du && AMG.du.g1 != null ? 2 : 1; startMatch(AMG.t[jog - 1], AMG.t[2 + (jog - 1)], { mode: 'duelo', jog, j: prox }); return; }
  startMatch(AMG.t[g.a], AMG.t[g.b], { mode: 'amg', j: prox });
 };
-$('amgBack').onclick = () => openComp(); $('amgFim').onclick = () => { AMG = null; amgSalva(); openComp(); };
+$('amgBack').onclick = () => openComp(); $('amgFim').onclick = () => pergunta('Encerrar esta disputa? O placar dela vai sumir.', 'Encerrar', () => { AMG = null; amgSalva(); openComp(); });
 function openComp() {
  audio(); const fx = T => T.tipo === 'car' ? `Temporada ${T.temp} · ${T.done ? 'fim da temporada' : fase(T).nome}` : T.done ? (T.champ === T.my ? '🏆 Campeão!' : `Encerrada · campeão ${TB[T.champ].a}`) : eliminado(T) ? 'Eliminado · ver o resto' : `${fase(T).nome}${fase(T).tipo === 'liga' && fase(T).dias.length > 1 ? ` · rodada ${fase(T).d + 1}/${fase(T).dias.length}` : ''}`;
  $('compL').innerHTML = TORS.length ? TORS.filter(T => TB[T.my]).map(T => `<button class="mode" data-t="${T.id}"><span class="ic">${COMP[T.tipo] ? COMP[T.tipo].ic : '🏆'}</span>${shield(TB[T.my])}<span><b>${esc(T.nome)}</b><small>${esc(TB[T.my].n)} · ${fx(T)}</small></span></button>`).join('') : '';
@@ -1927,6 +1934,8 @@ function defTroca(team, c) {
  return [60, .5];   // igual em ataque e defesa (troca rápida alternava demais)
 }
 function nearest(team, excl, excl2) { let best = null, bd = 1e9; for (const p of S.P) { if (p.team !== team || p.role === 'gk' || p === excl || (excl2 && p === excl2) || busy(p)) continue; const d = hyp(p.x - S.b.x - S.b.vx * .25, p.y - S.b.y - S.b.vy * .25); if (d < bd) { bd = d; best = p; } } return best; }
+/* online juntos: quem pega a bola é quem já está nela; senão, o humano mais perto */
+function tomaH(p) { if (!NET.coop) { S.ctrl = p; return; } if (p === S.ctrl || p === S.ctrl2) return; const a = S.ctrl, c = S.ctrl2; if (c && c.team === p.team && (!a || hyp(c.x - p.x, c.y - p.y) < hyp(a.x - p.x, a.y - p.y))) S.ctrl2 = p; else S.ctrl = p; }
 function switchNear() { const n = nearest(HUMT, S.ctrl, outroH()); if (n) { S.ctrl = n; S.swT = .5; } }
 function farCorner(p) { const gk = S.P.find(q => q.role === 'gk' && q.team !== p.team), gy = gk ? gk.y : H / 2 + rnd(-1, 1), o = GW * .36; return Math.abs(gy - (H / 2 - o)) > Math.abs(gy - (H / 2 + o)) ? H / 2 - o : H / 2 + o; }
 function aimDir(p, k, mx, my, m) { if (m > .2) return [mx / m, my / m]; if (k === 'A') { const dx = goalX(p) - S.b.x, dy = farCorner(p) - S.b.y, d = hyp(dx, dy) || 1; return [dx / d, dy / d]; } return [Math.cos(p.dir), Math.sin(p.dir)]; }
@@ -2580,7 +2589,7 @@ function ckCross(tk, x, y) {
  const b = S.b, run = S.P.filter(p => p.team === tk.team && p !== tk && p.role !== 'gk').sort((p, q) => hyp(p.x - x, p.y - y) - hyp(q.x - x, q.y - y))[0];
  const d = hyp(x - b.x, y - b.y), v = cl(420 + d * .35, 480, 720), tg = -Math.log(Math.max(.2, 1 - .3 * d / v)) / .3, vh = (40 + 475 * tg * tg) / tg;
  kick(tk, x + rnd(-1, 1) * 14, y + rnd(-1, 1) * 14, v, vh); S.ckAim = null;
- if (run) { S.cab = { p: run, x, y, t: tg + .5, team: tk.team, forte: false }; if (tk.team === 0 && !S.coach) S.ctrl = run; }
+ if (run) { S.cab = { p: run, x, y, t: tg + .5, team: tk.team, forte: false }; if (tk.team === 0 && !S.coach) tomaH(run); }
  setMsg('Cruzou!', .7);
 }
 const CABH = 41; // altura da bola quando bate na testa (pés no chão)
@@ -2659,7 +2668,7 @@ function contacts(dt) {
     const pf = p.role === 'gk' ? 0 : p.lunge > 0 ? .07 * (1.35 - p.d.at.def / 100) * (p.team === 0 ? D.fk : 1) : p.team ? .03 : 0;
     if (Math.random() < pf) { foul(p, o, false, false); return; }
     if (S.varFalta && S.varFalta.team !== p.team) S.varFalta = null; if (S.ph === 'play' && p.role !== 'gk' && (p.x - W / 2) * sgn(p) > 0 && Math.random() < .2) S.varFalta = { team: p.team, pos: [o.x, o.y], fr: recRef() };
-    b.o = p; p.prot = p.role === 'gk' ? 99 : .5; p.hold = .9; o.sc = .8; o.stun = p.lunge > 0 ? .6 : .35; if (p.role !== 'gk') { const ca = Math.atan2(o.y - p.y, o.x - p.x); p.dir = ca; p.ka = Math.max(p.ka || 0, .12); } b.want = null; b.shot = null; sTackle(); if (p.team === 0 && talvez) talvez(.45, 'desarme'); if (p.team === 0 && p.role !== 'gk') S.ctrl = p; break;
+    b.o = p; p.prot = p.role === 'gk' ? 99 : .5; p.hold = .9; o.sc = .8; o.stun = p.lunge > 0 ? .6 : .35; if (p.role !== 'gk') { const ca = Math.atan2(o.y - p.y, o.x - p.x); p.dir = ca; p.ka = Math.max(p.ka || 0, .12); } b.want = null; b.shot = null; sTackle(); if (p.team === 0 && talvez) talvez(.45, 'desarme'); if (p.team === 0 && p.role !== 'gk') tomaH(p); break;
    }
   }
   return;
@@ -2694,7 +2703,7 @@ function contacts(dt) {
   toque(best); b.o = best; b.want = null; best.prot = .35; b.h = 0; b.vh = 0;
   if (best.role !== 'gk') { best.dom = cl(sp / 900, .1, .6) * (1.3 - best.d.at.dri / 100); if (best.team === 0 && best === S.ctrl && !S.coach) { const v = inputVec(), mm = hyp(v.x, v.y); if (mm > .5) { best.dir = Math.atan2(v.y, v.x); best.burst = Math.max(best.burst || 0, .3); } } }
   if (best.role === 'gk') { if (best.team === 0 && S.penT > 0 && sp > 380 && !NET.on) conquista('pegou'); best.hold = .9; best.prot = 99; best.hands = true; S.restart = { team: best.team, p: best, x: best.x, y: best.y, t: 0, box: true }; if (sp > 380 && b.last && b.last.team !== best.team) { setMsg('Defesa!', 1.1); sCrowd(.35); hlMark('defesa'); if (onSave) onSave(best); } }
-  else if (best.team === 0) { S.ctrl = best; if (b.last && b.last.team === 1 && talvez) talvez(.3, 'posse', { P: nomeP(best) }); }
+  else if (best.team === 0) { tomaH(best); if (b.last && b.last.team === 1 && talvez) talvez(.3, 'posse', { P: nomeP(best) }); }
   b.shot = null;
  }
 }
@@ -2994,7 +3003,7 @@ function update(dt, now) { if (S && S.slCd > 0) S.slCd -= dt;
  S.ch = [nearest(0, S.ctrl), nearest(1)];
  if (ctlOpt().gk === 'eu') { const g = S.P.find(p => p.team === 0 && p.role === 'gk'); if (g) {
   // só com a bola no pé do goleiro (saída de bola); soltou, volta pro time
-  if (b.o === g && S.ctrl !== g) { S.ctrl = g; lastMode = ''; } else if (S.ctrl === g && b.o !== g) { if (!(b.want && b.want.team === 0)) S.ctrl = S.P.filter(q => q.team === 0 && q !== g).sort((m, n) => hyp(m.x - b.x, m.y - b.y) - hyp(n.x - b.x, n.y - b.y))[0] || S.ctrl; lastMode = ''; } } }
+  if (b.o === g && S.ctrl !== g && S.ctrl2 !== g) { tomaH(g); lastMode = ''; } else if (S.ctrl === g && b.o !== g) { if (!(b.want && b.want.team === 0)) S.ctrl = S.P.filter(q => q.team === 0 && q !== g && !(NET.coop && q === S.ctrl2)).sort((m, n) => hyp(m.x - b.x, m.y - b.y) - hyp(n.x - b.x, n.y - b.y))[0] || S.ctrl; lastMode = ''; } } }
  // goleiro com a bola (na mão ou tiro de meta) tem 6 s para repor; depois repõe sozinho
  if (b.o && b.o.role === 'gk' && b.o === S.ctrl && !S.coach && S.ph === 'play') {
   S.gkT = (S.gkT || 0) + dt; const left = 6 - S.gkT;
@@ -4551,7 +4560,8 @@ $('repA').onclick = e => { const b = e.target.closest('button'); if (!b || !JOR 
 $('eHl').onclick = () => hlPlay();
 $('eMenu').onclick = () => { netClose(); goMenu(); };
 $('bPause').onclick = pauseGame; $('resume').onclick = resume;
-$('quit').onclick = () => { if (NET.on && pzDono === 'eu') netR({ t: 'pz', on: 0 }); pzDono = null; pzBotao(); netClose(); const m = S && S.ctx.mode, tid = S && S.ctx.tid; stopMatch(); if (m === 'tor') openHub(tid); else if (m === 'amg' || m === 'duelo') openAmg(); else if (m === 'cj') openCj(); else goMenu(); };
+$('quit').onclick = () => pergunta(S && S.ph !== 'end' ? 'Sair da partida? Este jogo não vai valer.' : 'Sair da partida?', 'Sair', sairPartida);
+function sairPartida() { if (NET.on && pzDono === 'eu') netR({ t: 'pz', on: 0 }); pzDono = null; pzBotao(); netClose(); const m = S && S.ctx.mode, tid = S && S.ctx.tid; stopMatch(); if (m === 'tor') openHub(tid); else if (m === 'amg' || m === 'duelo') openAmg(); else if (m === 'cj') openCj(); else goMenu(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); });
 window.onBack = () => { if (!$('opc').classList.contains('hidden')) { opcFecha(); return true; } if (NET.on && S) { const n = performance.now(); if (n - NET.backAt < 2200) { netClose(); goMenu(); } else { NET.backAt = n; setMsg('Aperte voltar de novo para sair', 1.6); } return true; } if (!$('onl').classList.contains('hidden')) { netClose(); goMenu(); return true; } if (!$('ctls').classList.contains('hidden')) { $('cOk').click(); return true; } if (S && S.lineup) { $('subBack').click(); return true; } if (S && run && !paused) { pauseGame(); return true; } if (paused && !$('subs').classList.contains('hidden')) { screen('pause'); return true; } if (paused) { resume(); return true; } if (!$('menu').classList.contains('hidden')) return false; goMenu(); return true; };
 let last = 0, ck = '';
@@ -4968,7 +4978,7 @@ $('tA').onclick = () => { ctlTab = 'a'; renderCtl(); }; $('tD').onclick = () => 
 document.querySelectorAll('#ctls .cyc').forEach(b => b.onclick = () => { const k = b.dataset.k, L = CYC[k], i = L.findIndex(x => x[0] === ctlOpt()[k]); ctlOpt()[k] = L[(i + 1) % L.length][0]; renderCtl(); });
 $('rOp').oninput = e => { ctlOpt().op = e.target.value / 100; renderCtl(); };
 $('rSz').oninput = e => { ctlOpt().sz = e.target.value / 100; renderCtl(); };
-$('cReset').onclick = () => { opt.ctl = null; ctlOpt(); renderCtl(); };
+$('cReset').onclick = () => pergunta('Voltar os botões para o jeito padrão? O que você arrumou vai sumir.', 'Restaurar', () => { opt.ctl = null; ctlOpt(); renderCtl(); });
 $('cOk').onclick = () => { saveOpt(); applyCtl(); lastMode = ''; if (ctlBack === 'pause' && S) screen('pause'); else goMenu(); };
 /* ================= online com amigo =================
    Conexão direta entre os aparelhos (WebRTC). O servidor gratuito do PeerJS só
@@ -5232,7 +5242,7 @@ $('eqList').onchange = ev => {
  else { const n = cl(Math.round(+el.value || e.num[i]), 1, 99), j = e.num.indexOf(n); if (j >= 0 && j !== i) e.num[j] = e.num[i]; e.num[i] = n; }
  saveElen(); renderEqp();
 };
-$('eqReset').onclick = () => { delete ELEN[EQ.id]; saveElen(); EQ.sel = null; renderEqp(); };
+$('eqReset').onclick = () => pergunta('Restaurar o time como era no começo? A escalação e os jogadores que você colocou vão sumir deste time.', 'Restaurar', () => { delete ELEN[EQ.id]; saveElen(); EQ.sel = null; renderEqp(); });
 $('eqTabs').onclick = ev => { const b = ev.target.closest('button'); if (!b) return; EQ.tab = b.dataset.t; EQ.sel = null; renderEqp(); };
 
 /* ================= cards dos jogadores ================= */
@@ -5357,11 +5367,11 @@ $('merCat').onclick = e => { const b = e.target.closest('button'); if (!b) retur
 $('merTimes').onclick = e => { const b = e.target.closest('button'); if (!b) return; MER.tid = b.dataset.id; MER.arm = null; renderMer(); };
 $('merG').onclick = e => {
  const b = e.target.closest('button.prc'); if (!b) return;
- if (b.dataset.v) { const k = b.dataset.v; if (MER.arm !== 'v' + k) { MER.arm = 'v' + k; renderMer(); return; }
-  const c = CL.cards.find(x => x.k === k); if (c) { CL.m += Math.round(precoC(c) / 2); CL.cards = CL.cards.filter(x => x.k !== k); for (const id in ELEN) { const ee = ELEN[id]; if (ee.cards) ee.cards = ee.cards.map(x => x === k ? null : x); } saveElen(); saveCL(); } MER.arm = null; renderMer(); return; }
+ if (b.dataset.v) { const k = b.dataset.v, c = CL.cards.find(x => x.k === k); if (!c) return;
+  pergunta(`Vender ${esc(c.nome || 'este jogador')} por ${fmtM(Math.round(precoC(c) / 2))} moedas? Ele sai do seu clube.`, 'Vender', () => { if (!CL.cards.includes(c)) return; CL.m += Math.round(precoC(c) / 2); CL.cards = CL.cards.filter(x => x.k !== k); for (const id in ELEN) { const ee = ELEN[id]; if (ee.cards) ee.cards = ee.cards.map(x => x === k ? null : x); } saveElen(); saveCL(); MER.arm = null; renderMer(); }); return; }
  const k = b.dataset.k; if (temCarta(k)) return; const c = (k.startsWith('hist:') ? lendas() : pool()).find(x => x.k === k); if (!c) return; const p = precoC(c);
  if (CL.m < p) { b.textContent = `Faltam ${fmtM(p - CL.m)} 🪙`; return; }
- if (MER.arm !== k) { MER.arm = k; renderMer(); return; }
+ if (MER.arm !== k) { pergunta(`Comprar ${esc(c.nome || 'este jogador')} por ${fmtM(p)} moedas?`, 'Comprar', () => { MER.arm = k; b.click(); }); return; }
  CL.m -= p; CL.cards.push(Object.assign({}, c)); saveCL(); conquista('compra'); if (CL.cards.length >= 10) conquista('fig10'); if (CL.cards.length >= 50) conquista('fig50'); MER.arm = null; sCrowd && sCrowd(.5); renderMer(); apresentaCarta(c);
 };
 // ---- escalação no campo (Meu time) ----
